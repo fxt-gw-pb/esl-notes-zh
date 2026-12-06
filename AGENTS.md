@@ -19,6 +19,7 @@
 - 各卷的 `sections/` 是源文件，`code/` 是 R 复现和补充图脚本（文件名以任务号开头）。卷末附录依次是术语表、与原书的差异说明（勘误）、自测提示、习题解答提要。
 - 术语表：`common/glossary.yaml`。数据：`common/data/ElemStatLearn/`。
 - 英文原书：`../ESL/book/The Elements of Statistical Learning.pdf`（印刷页 = PDF 页 − 19）。阅读规划：`../ESL译注规划.md` 第 3 节。
+- GitHub 私有仓库：`fxt-gw-pb/esl-notes-zh`，仓库根目录就是本目录。仓库只放译注笔记：`src/`、`board/`、`STATUS.md`、`common/prompts/`、`common/scripts/`、`_preview/` 和两份样章都被 `.gitignore` 排除。修订讲义后要提交并推送。
 
 ## 三、答疑时怎样快速定位
 
