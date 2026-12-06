@@ -1,0 +1,9 @@
+% S10 章末：自测（第 6 章）
+\begin{selftest}[自测与动手（第 6 章）]
+先自己做，再看书末附录的提示。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item \textbf{理论}：在式 (6.14) 中取对角矩阵 $\mathbf{A} = \mathrm{diag}(a_1, \ldots, a_p)$。$a_j$ 变小意味着什么？$a_j = 0$ 时，局部回归在 $X_j$ 方向上相当于做了什么？把各变量先标准化、再取 $\mathbf{A} = \mathbf{I}$，相当于取了哪个 $\mathbf{A}$？如果 $X$ 里同时有以 mmHg 计的血压和以岁计的年龄，不标准化会怎样？
+  \item \textbf{动手}：在男生骨密度数据（\texttt{bone}，\texttt{gender == "male"}）上用 \texttt{loess(spnbmd \textasciitilde{} age, span = s, degree = 1)} 拟合，$s$ 取 0.2 到 0.9。用 \texttt{fit\$trace.hat} 作为有效自由度，按 $\mathrm{GCV} = N \cdot \mathrm{RSS} / (N - \mathrm{df})^2$ 选 $s$；再把 \texttt{degree} 改成 0 和 2，在同样的 df 下比较三条曲线在年龄两端的差别。选出的 df 与第 5 章用 \texttt{smooth.spline} 选出的相差多少？
+  \item \textbf{迁移到医学数据}：一位同事用朴素贝叶斯预测住院死亡，特征里同时放了收缩压、舒张压和平均动脉压，报告的分类准确率不错，并打算把预测概率直接给临床医生作参考。你会提醒什么？应当怎样检查，又可以怎样改？
+\end{enumerate}
+\end{selftest}

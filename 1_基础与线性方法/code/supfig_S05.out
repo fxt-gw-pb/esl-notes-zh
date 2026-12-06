@@ -1,0 +1,5 @@
+多变量 OR： {'sbp': np.float64(1.13), 'tobacco': np.float64(1.44), 'ldl': np.float64(1.47), 'famhist': np.float64(2.56), 'obesity': np.float64(0.86), 'alcohol': np.float64(1.01), 'age': np.float64(1.86)}
+假设成立时 logistic / LDA 的超额错误率之比： [1.31 1.22 1.18 1.12 1.19 1.13]
+有离群点时的超额错误率（LDA, logistic）： [[0.043, 0.017], [0.028, 0.01], [0.025, 0.004], [0.029, 0.002], [0.028, 0.001], [0.028, 0.0]]
+三个方向的相对 Fisher 准则： [0.13, 0.29, 1.0]
+done

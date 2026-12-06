@@ -1,0 +1,60 @@
+\begin{enumerate}[label=\textbf{18.\arabic*}, leftmargin=*, start=12]
+  \item 假设我们希望在 $p \gg N$ 的情形下通过 10 折交叉验证选择岭参数 $\lambda$（对任意线性模型）。我们希望使用 18.3.5 节所述的计算捷径。证明我们只需将 $N \times p$ 矩阵 $\mathbf{X}$ 缩减为 $N \times N$ 矩阵 $\mathbf{R}$ \emph{一次}，即可将其用于所有交叉验证轮次。
+
+  \item 假设我们的 $p > N$ 个预测变量以 $N \times N$ 内积矩阵 $\mathbf{K} = \mathbf{X}\mathbf{X}^T$ 给出，我们希望拟合的模型等价于原始特征上带二次正则化的线性 logistic 回归模型。我们的预测也利用内积给出；新的 $x_0$ 表示为 $k_0 = \mathbf{X}x_0$。设 $\mathbf{K} = \mathbf{U}\mathbf{D}^2\mathbf{U}^T$ 为 $\mathbf{K}$ 的特征分解。证明预测值由 $\hat{f}_0 = k_0^T \hat{\alpha}$ 给出，其中
+  \begin{enumerate}[label=(\alph*)]
+    \item $\hat{\alpha} = \mathbf{U}\mathbf{D}^{-1}\hat{\beta}$，且
+    \item $\hat{\beta}$ 是以 $\mathbf{R} = \mathbf{U}\mathbf{D}$ 为输入矩阵的岭 logistic 回归估计值。
+  \end{enumerate}
+  论证同样的方法可用于任意合适的核矩阵 $\mathbf{K}$。
+
+  \item \emph{距离加权 1-NN 分类。}考虑两类分类问题中的 1 近邻方法（13.3 节）。设 $d_+(x_0)$ 为到类别 $+1$ 中训练观测的最短距离，类似地，$d_-(x_0)$ 为类别 $-1$ 的最短距离。设 $N_-$ 为类别 $-1$ 的样本数，$N_+$ 为类别 $+1$ 的样本数，且 $N = N_- + N_+$。
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明
+    \begin{equation}
+      \delta(x_0) = \log \frac{d_-(x_0)}{d_+(x_0)} \tag{18.57}
+    \end{equation}
+    可视为对应于 1-NN 分类的非参数判别函数。［\emph{提示：}证明 $\hat{f}_+(x_0) = \frac{1}{N_+ d_+(x_0)}$ 可视为类别 $+1$ 在 $x_0$ 处密度的非参数估计值。］\footnote{译注：照原书。$p$ 维时这种最近邻密度估计应与 $1/[N_+ d_+(x_0)^p]$ 成正比，乘上样本先验 $N_\pm/N$ 后，两类后验概率之比的对数是式 (18.57) 的 $p$ 倍，(a) 中判别的正负号不变。}
+    \item 应如何修改该函数，以引入不同于样本先验 $N_+/N$ 和 $N_-/N$ 的类别先验概率 $\pi_+$ 和 $\pi_-$？
+    \item 应如何将这一方法推广到 K-NN 分类？
+  \end{enumerate}
+
+  \item \emph{核 PCA。}在 18.5.2 节中，我们展示了如何从未中心化的内积矩阵 $\mathbf{K}$ 计算主成分变量 $\mathbf{Z}$。我们计算特征分解 $(\mathbf{I} - \mathbf{M})\mathbf{K}(\mathbf{I} - \mathbf{M}) = \mathbf{U}\mathbf{D}^2\mathbf{U}^T$，其中 $\mathbf{M} = \mathbf{1}\mathbf{1}^T/N$，再取 $\mathbf{Z} = \mathbf{U}\mathbf{D}$。假设我们有内积向量 $\mathbf{k}_0$，包含新点 $x_0$ 与我们训练集中每个 $x_i$ 之间的 $N$ 个内积。证明 $x_0$ 在各主成分方向上的（中心化）投影为
+  \begin{equation}
+    \mathbf{z}_0 = \mathbf{D}^{-1}\mathbf{U}^T(\mathbf{I} - \mathbf{M})[\mathbf{k}_0 - \mathbf{K}\mathbf{1}/N]. \tag{18.58}
+  \end{equation}
+
+  \item \emph{多重比较的 Bonferroni 方法。}假设我们处于多重检验情景中，有原假设 $H_{0j}$（$j = 1, 2, \ldots, M$）以及对应的 P 值 $p_j$（$j = 1, 2, \ldots, M$）。\footnote{译注：原书作 $i = 1, 2, \ldots, M$。}设 $A$ 为至少有一个原假设被错误拒绝的事件，设 $A_j$ 为第 $j$ 个原假设被错误拒绝的事件。假设我们使用 Bonferroni 方法，当 $p_j < \alpha/M$ 时拒绝第 $j$ 个原假设。
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明 $\Pr(A) \le \alpha$。［\emph{提示：}$\Pr(A_j \cup A_{j'}) = \Pr(A_j) + \Pr(A_{j'}) - \Pr(A_j \cap A_{j'})$］
+    \item 若假设 $H_{0j}$（$j = 1, 2, \ldots, M$）相互独立，则 $\Pr(A) = 1 - \Pr(A^C) = 1 - \prod_{j=1}^M \Pr(A_j^C) = 1 - (1 - \alpha/M)^M$。利用此式证明在该情形下 $\Pr(A) \approx \alpha$。
+  \end{enumerate}
+
+  \item \recmark{}\emph{Benjamini--Hochberg 方法与代入方法的等价性。}
+  \begin{enumerate}[label=(\alph*)]
+    \item 采用算法 18.2 的记号，证明对于拒绝阈值 $p_0 = p_{(L)}$，置换值 $t_j^k$ 中超过 $|T|_{(L)}$ 的比例至多为 $p_0$，其中 $|T|_{(L)}$ 是各 $|t_j|$ 中第 $L$ 大的值。由此证明 FDR 的代入估计值 $\widehat{\mathrm{FDR}}$ 小于等于 $p_0 \cdot M/L = \alpha$。\footnote{译注：照原书。按算法 18.3，这里的置换值应取绝对值 $|t_j^k|$；另外由式 (18.44)，$p_0 \cdot M/L < \alpha$。}
+    \item 证明切点 $|T|_{(L+1)}$ 产生的检验，其 FDR 估计值大于 $\alpha$。
+  \end{enumerate}
+
+  \item 利用结果 (18.53) 证明
+  \begin{equation}
+    \mathrm{pFDR} = \frac{\pi_0 \cdot \{\Gamma \text{ 的第一类错误}\}}{\pi_0 \cdot \{\Gamma \text{ 的第一类错误}\} + \pi_1 \{\Gamma \text{ 的效能}\}} \tag{18.59}
+  \end{equation}
+  （Storey，2003）。
+
+  \item 考虑 18.7 节表 18.4 中的数据，该数据可从本书网站获取。
+  \begin{enumerate}[label=(\alph*)]
+    \item 使用基于 $t$ 统计量的对称双侧拒绝域，对不同的切点取值计算 FDR 的代入估计值。
+    \item 对不同的 FDR 水平 $\alpha$ 执行 BH 方法，并验证你的结果与 (a) 中结果等价。
+    \item 设 $(q_{0.25}, q_{0.75})$ 为置换数据集所得 $t$ 统计量的四分位数。令 $\hat{\pi}_0 = \{\# t_j \in (q_{0.25}, q_{0.75})\}/(0.5M)$，并取 $\hat{\pi}_0 = \min(\hat{\pi}_0, 1)$。将 (a) 中的 FDR 估计值乘以 $\hat{\pi}_0$，并考察所得结果。
+    \item 给出 (c) 中估计值的动机。
+  \end{enumerate}
+  （Storey，2003）
+
+  \item \recmark{}\emph{结果 (18.53) 的证明。}写出
+  \begin{align}
+    \mathrm{pFDR} &= \mathrm{E}\left(\frac{V}{R} \,\middle|\, R > 0\right) \tag{18.60} \\
+                  &= \sum_{k=1}^{M} \mathrm{E}\left[\frac{V}{R} \,\middle|\, R = k\right] \Pr(R = k \mid R > 0) \tag{18.61}
+  \end{align}
+  利用如下事实完成证明：给定 $R = k$ 时，$V$ 是试验次数为 $k$、成功概率为 $\Pr(H = 0 \mid T \in \Gamma)$ 的二项随机变量。\footnote{译注：这里的 $H$、$T$ 即 18.7.3 节的 $Z_j$、$t_j$，与表 18.5 中的 $T$ 无关。}
+\end{enumerate}

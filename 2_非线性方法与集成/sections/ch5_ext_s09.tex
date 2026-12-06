@@ -1,0 +1,9 @@
+% S09 章末：自测（5.6–5.8 节）。样条在临床研究中的用法见本章末的配套译读（Harrell RMS 2.4 节），这里不另设延伸框。
+\begin{selftest}[自测与动手（5.6--5.8 节）]
+先自己做，再看书末附录的提示。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item \textbf{理论}：说明为什么式 (5.33)--(5.34) 的每一步都是对工作响应 $z$ 做一次加权平滑样条。权重 $w_i = p_i(1 - p_i)$ 在拟合概率接近 0 或 1 的地方有多大？这对那些地方的拟合意味着什么？
+  \item \textbf{动手}：在南非心脏病数据上用 \texttt{mgcv::gam(chd \textasciitilde{} s(sbp) + s(tobacco) + s(ldl) + famhist + s(obesity) + s(age), family = binomial, method = "REML")} 拟合加性 logistic 模型。看 \texttt{summary()} 里每一项的有效自由度，与 5.2.2 节每项固定 4 个自由度的做法比较；再用 \texttt{plot()} 画出各项，与图 5.4 对照。
+  \item \textbf{迁移到医学数据}：研究者想知道年龄与 BMI 对收缩压的作用有没有交互（例如 BMI 的作用是否随年龄变化）。比较三种做法：加性样条 \texttt{s(age) + s(bmi)}、张量积 \texttt{te(age, bmi)}、薄板样条 \texttt{s(age, bmi)}。各自假设了什么？两个变量单位不同时哪种做法有问题？怎样检验交互，又怎样把结果画给临床读者看？
+\end{enumerate}
+\end{selftest}

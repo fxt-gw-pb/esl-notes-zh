@@ -1,0 +1,119 @@
+\subsection{平滑参数的自动选择}
+
+回归样条的平滑参数包括样条的次数，以及结点的个数与位置。对于平滑样条，我们只需选择惩罚参数 $\lambda$，因为结点就设在所有互异的训练 $X$ 处，且实践中几乎总是取三次。
+
+为回归样条选择结点的位置与个数在组合上可能十分复杂，除非施加某些简化。第 9 章中的 MARS 过程采用贪心算法并配合若干额外近似，以达成实用的折中。此处我们不再进一步讨论。
+
+\subsubsection{固定自由度}
+
+对于平滑样条，由于 $\mathrm{df}_\lambda = \mathrm{trace}(\mathbf{S}_\lambda)$ 关于 $\lambda$ 单调，我们可以反解这一关系，通过固定 $\mathrm{df}$ 来指定 $\lambda$。实践中这可用简单的数值方法实现。例如，在 R 中，可以用 \texttt{smooth.spline(x,y,df=6)} 来指定平滑程度。这鼓励了一种更传统的模型选择方式：我们可以尝试几个不同的 $\mathrm{df}$ 取值，再依据近似 $F$ 检验、残差图以及其他更主观的准则从中择一。以这种方式使用 $\mathrm{df}$，为比较许多不同的平滑方法提供了统一途径。它在\term{广义加性模型}{generalized additive models}（第 9 章）中尤其有用，因为一个模型中可以同时使用多种平滑方法。
+
+\begin{supfig}{$\lambda$ 的大小本身没有含义，$\mathrm{df}_\lambda$ 才有}
+\supgraphic[0.72]{S08-lambda-df.pdf}
+仍是男生骨密度数据。把年龄分别缩放到 $[0, 1]$、以“岁”计、以“月”计，画出 $\mathrm{df}_\lambda$ 随 $\lambda$ 的变化：三条曲线形状相同，只是左右平移。
+\begin{itemize}[leftmargin=1.5em]
+  \item 罚项有单位。把 $X$ 乘以 $a$（$\tilde{t} = at$），同一条曲线的二阶导数变为原来的 $1/a^2$，积分区间变为 $a$ 倍，所以 $\int \tilde{f}''(\tilde{t})^2 \, d\tilde{t} = a^{-3} \int f''(t)^2 \, dt$。要得到同一个拟合，$\lambda$ 必须乘以 $a^3$。
+  \item 取 $\mathrm{df}_\lambda = 12$（图 5.6）：$[0, 1]$ 尺度下 $\lambda = 0.000222$，与原书的 0.00022 以及 R 的 \texttt{smooth.spline(df = 12)} 给出的值一致，可见原书报告的是 $[0, 1]$ 尺度上的 $\lambda$。以岁计 $\lambda = 0.844$，是前者的 3796 倍，正好是年龄跨度（15.6 岁）的立方；以月计再乘以 $12^3 = 1728$。
+  \item 所以单看 $\lambda = 0.00022$ 说不出拟合有多光滑。$\mathrm{df}_\lambda$ 不随单位改变，介于 2（直线）和不同 $x_i$ 的个数（插值）之间，含义直观，这正是本节建议直接指定 df 的原因。
+\end{itemize}
+\end{supfig}
+
+\subsubsection{偏倚--方差权衡}
+
+图 5.9 展示了在一个简单例子中使用平滑样条时，选择 $\mathrm{df}_\lambda$ 的效果：
+\begin{equation}
+\begin{gathered}
+  Y = f(X) + \varepsilon, \\
+  f(X) = \frac{\sin(12(X + 0.2))}{X + 0.2},
+\end{gathered} \tag{5.22}
+\end{equation}
+其中 $X \sim U[0, 1]$，$\varepsilon \sim N(0, 1)$。我们的训练样本由从该模型中独立抽取的 $N = 100$ 对 $x_i, y_i$ 组成。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-9.pdf}   % book: Figure 5.9
+  \caption{左上图展示了非线性加性误差模型 (5.22) 一次实现的 $\mathrm{EPE}(\lambda)$ 与 $\mathrm{CV}(\lambda)$ 曲线。其余各图对应 $\mathrm{df}_\lambda$ 的三个不同取值，展示了数据、真实函数（紫色），以及带黄色阴影 $\pm 2\times$ 标准误带的拟合曲线（绿色）。}
+\end{figure}
+
+图中给出了三个不同 $\mathrm{df}_\lambda$ 取值对应的拟合样条。图中的黄色阴影区域表示 $\hat{f}_\lambda$ 的逐点标准误，即我们将 $\hat{f}_\lambda(x) \pm 2 \cdot \mathrm{se}(\hat{f}_\lambda(x))$ 之间的区域标为阴影。由于 $\hat{\mathbf{f}} = \mathbf{S}_\lambda \mathbf{y}$，有
+\begin{align}
+  \mathrm{Cov}(\hat{\mathbf{f}}) &= \mathbf{S}_\lambda \mathrm{Cov}(\mathbf{y}) \mathbf{S}_\lambda^T \notag \\
+                                 &= \mathbf{S}_\lambda \mathbf{S}_\lambda^T. \tag{5.23}
+\end{align}
+其对角元包含训练点 $x_i$ 处的逐点方差。偏倚由下式给出：
+\begin{align}
+  \mathrm{Bias}(\hat{\mathbf{f}}) &= \mathbf{f} - \mathrm{E}(\hat{\mathbf{f}}) \notag \\
+                                  &= \mathbf{f} - \mathbf{S}_\lambda \mathbf{f}, \tag{5.24}
+\end{align}
+其中 $\mathbf{f}$ 是真实函数 $f$ 在训练 $X$ 处取值的（未知）向量。这些期望与方差均就从模型 (5.22) 重复抽取、样本量为 $N = 100$ 的样本而言。类似地，可在任意点 $x_0$ 处计算 $\mathrm{Var}(\hat{f}_\lambda(x_0))$ 和 $\mathrm{Bias}(\hat{f}_\lambda(x_0))$（习题 5.10）。图中展示的三个拟合直观演示了选择平滑参数时的偏倚--方差权衡。
+
+\begin{description}
+  \item[$\mathrm{df}_\lambda = 5$：] 样条欠拟合，明显\emph{削平了波峰、填平了波谷}。这会带来偏倚，且在高曲率区域最为剧烈。标准误带非常窄，因此我们极其可靠地估计出了一个严重有偏的真实函数版本！
+  \item[$\mathrm{df}_\lambda = 9$：] 此时拟合函数接近真实函数，不过仍可见少许偏倚。方差并未明显增大。
+  \item[$\mathrm{df}_\lambda = 15$：] 拟合函数略显波动，但接近真实函数。这种波动也解释了标准误带变宽的原因——曲线开始过于紧贴某些个别数据点。
+\end{description}
+
+注意到在这些图中，每种情形下我们看到的都是数据的单次实现，从而也是拟合样条 $\hat{f}$ 的单次实现，而偏倚涉及期望 $\mathrm{E}(\hat{f})$。我们将计算同时展示偏倚的类似图形留作一道习题（习题 5.10）。中间那条曲线似乎“恰到好处”，因为它在偏倚与方差之间取得了良好的折中。
+
+\begin{supfig}{“极其可靠地估计出一个有偏的函数”：$\pm 2$ SE 带能盖住真函数吗}
+\supgraphic[0.72]{S08-band-coverage.pdf}
+按模型 (5.22) 固定一组 $x$（$N = 100$），重复生成 4000 组 $y$，每组分别用 $\mathrm{df}_\lambda = 5$、9、15 的平滑样条拟合，统计每个 $x$ 处 $\hat{f}_\lambda(x) \pm 2\,\mathrm{se}(\hat{f}_\lambda(x))$ 盖住真值 $f(x)$ 的比例。se 取式 (5.23) 对角元的平方根（$\sigma = 1$ 已知）。上图是真函数的 $|f''(x)|$，即正文说的曲率。
+\begin{itemize}[leftmargin=1.5em]
+  \item $\mathrm{df}_\lambda = 5$：带子很窄，而中心 $\mathrm{E}\hat{f}_\lambda(x)$ 偏离 $f(x)$ 最多达 8 个 SE，大片区域覆盖率为 0，平均只有 0.41；只在偏倚恰好变号的几处出现尖峰。正文“极其可靠地估计出了一个严重有偏的版本”说的就是这个。
+  \item $\mathrm{df}_\lambda = 9$：平均 0.94，只在左端最弯的一段降到 0.8 左右。$\mathrm{df}_\lambda = 15$：处处接近 0.95。
+  \item 逐点 $\pm 2$ SE 带只反映方差，不含偏倚。按 EPE 选出的平滑度（这里约为 9）下，覆盖率在最弯处仍达不到名义水平。医学文献中限制性立方样条或广义加性模型曲线的置信带，也应当这样理解。
+\end{itemize}
+\end{supfig}
+
+积分平方预测误差（EPE）将偏倚与方差合并为单一汇总量：
+\begin{align}
+  \mathrm{EPE}(\hat{f}_\lambda) &= \mathrm{E}(Y - \hat{f}_\lambda(X))^2 \notag \\
+                                &= \mathrm{Var}(Y) + \mathrm{E}\left[\mathrm{Bias}^2(\hat{f}_\lambda(X)) + \mathrm{Var}(\hat{f}_\lambda(X))\right] \notag \\
+                                &= \sigma^2 + \mathrm{MSE}(\hat{f}_\lambda). \tag{5.25}
+\end{align}
+
+注意到这是同时对训练样本（由此产生 $\hat{f}_\lambda$）以及（独立选取的）预测点 $(X, Y)$ 的取值取平均。EPE 是一个自然受关注的量，且确实在偏倚与方差之间形成了权衡。图 5.9 左上图中的橙色点表明，$\mathrm{df}_\lambda = 9$ 恰如其分！\footnote{译注：原书此处写“蓝点”。图 5.9 的图例中 EPE 是橙色点；而且本例 $\sigma^2 = 1$，EPE $= \sigma^2 + \mathrm{MSE} \ge 1$，最低处低于 1 的蓝点只能是 CV。}
+
+\begin{supderiv}[补充推导：式 (5.23)--(5.24) 的协方差与偏倚及式 (5.25) 与式 (7.9) 的联系]
+在加性误差模型 (5.22) 中，$y_i = f(x_i) + \varepsilon_i$（$i = 1, \ldots, N$），其中误差 $\varepsilon_i$ 独立同分布，满足 $\mathrm{E}(\varepsilon_i) = 0$、$\mathrm{Var}(\varepsilon_i) = \sigma^2$（式 (5.22) 具体取 $\varepsilon_i \sim N(0, 1)$，即 $\sigma^2 = 1$）。记向量 $\mathbf{y} = \mathbf{f} + \boldsymbol{\varepsilon}$，其中 $\mathbf{f} = (f(x_1), \ldots, f(x_N))^T$，$\boldsymbol{\varepsilon} = (\varepsilon_1, \ldots, \varepsilon_N)^T$。
+
+第一步，给定训练输入 $x_1, \ldots, x_N$，推导式 (5.23) 与式 (5.24)。当 $x_i$ 与 $\lambda$ 固定时，真实函数值向量 $\mathbf{f}$ 和平滑矩阵 $\mathbf{S}_\lambda$（仅依赖于 $x_i$ 与 $\lambda$）均非随机，随机性全部来自误差向量 $\boldsymbol{\varepsilon}$，故 $\mathrm{E}(\mathbf{y}) = \mathbf{f}$、$\mathrm{Cov}(\mathbf{y}) = \mathrm{Cov}(\boldsymbol{\varepsilon}) = \sigma^2 \mathbf{I}$。利用非随机矩阵的协方差线性变换性质 $\mathrm{Cov}(\mathbf{A}\mathbf{y}) = \mathbf{A}\mathrm{Cov}(\mathbf{y})\mathbf{A}^T$：
+\begin{align*}
+\mathrm{Cov}(\hat{\mathbf{f}})
+&= \mathrm{Cov}(\mathbf{S}_\lambda \mathbf{y}) \tag*{\small （代入线性平滑器关系 $\hat{\mathbf{f}} = \mathbf{S}_\lambda \mathbf{y}$）} \\
+&= \mathbf{S}_\lambda \mathrm{Cov}(\mathbf{y})\mathbf{S}_\lambda^T \tag*{\small （给定 $x_i$ 时 $\mathbf{S}_\lambda$ 非随机）} \\
+&= \mathbf{S}_\lambda (\sigma^2 \mathbf{I})\mathbf{S}_\lambda^T = \sigma^2 \mathbf{S}_\lambda \mathbf{S}_\lambda^T \tag*{\small （误差独立同方差，$\mathrm{Cov}(\mathbf{y}) = \sigma^2 \mathbf{I}$）} \\
+&= \mathbf{S}_\lambda \mathbf{S}_\lambda^T. \tag*{\small （式 (5.22) 中 $\sigma^2 = 1$，即式 (5.23)）}
+\end{align*}
+其第 $i$ 个对角元即训练点 $x_i$ 处的逐点方差（一般 $\sigma^2$ 下为 $\sigma^2 \{\mathbf{S}_\lambda \mathbf{S}_\lambda^T\}_{ii}$）。再由期望的线性性求偏倚：
+\begin{align*}
+\mathrm{E}(\hat{\mathbf{f}})
+&= \mathrm{E}(\mathbf{S}_\lambda \mathbf{y}) = \mathbf{S}_\lambda \mathrm{E}(\mathbf{y}) \tag*{\small （$\mathbf{S}_\lambda$ 非随机，期望线性性）} \\
+&= \mathbf{S}_\lambda \mathrm{E}(\mathbf{f} + \boldsymbol{\varepsilon}) = \mathbf{S}_\lambda \mathbf{f}, \tag*{\small （$\mathbf{f}$ 非随机且 $\mathrm{E}(\boldsymbol{\varepsilon}) = \mathbf{0}$）} \\
+\mathrm{Bias}(\hat{\mathbf{f}})
+&= \mathbf{f} - \mathrm{E}(\hat{\mathbf{f}}) = \mathbf{f} - \mathbf{S}_\lambda \mathbf{f}. \tag*{\small （代入 $\mathrm{E}(\hat{\mathbf{f}})$，即式 (5.24)）}
+\end{align*}
+（注：原书式 (5.24) 按“真值减期望”记偏倚，与常见的 $\mathrm{E}(\hat{\mathbf{f}}) - \mathbf{f}$ 符号相反，平方后相同。）
+
+第二步，推导式 (5.25) 并对照 7.3 节式 (7.9)。记产生 $\hat{f}_\lambda$ 的随机训练样本为 $\mathcal{T}$，新测试点 $(X, Y)$ 独立于 $\mathcal{T}$ 且满足 $Y = f(X) + \varepsilon$，其中新误差 $\varepsilon$ 独立于 $(X, \mathcal{T})$，且 $\mathrm{E}(\varepsilon \mid X) = 0$、$\mathrm{Var}(Y \mid X) = \mathrm{Var}(\varepsilon) = \sigma^2$。用全期望公式先给定测试输入 $X$，再对 $X$ 的分布取外层期望：
+\begin{align*}
+\mathrm{EPE}(\hat{f}_\lambda)
+&= \mathrm{E}_{X, \varepsilon, \mathcal{T}}\big[(Y - \hat{f}_\lambda(X))^2\big] \tag*{\small （同时对 $\mathcal{T}$ 与独立预测点 $(X, Y)$ 取平均）} \\
+&= \mathrm{E}_X\Big\{\mathrm{E}_{\varepsilon, \mathcal{T}}\big[(Y - \hat{f}_\lambda(X))^2 \mid X\big]\Big\} \tag*{\small （全期望公式：先给定测试输入 $X$）} \\
+&= \mathrm{E}_X\Big\{\mathrm{E}_{\varepsilon, \mathcal{T}}\big[\big(\varepsilon + [f(X) - \hat{f}_\lambda(X)]\big)^2 \mid X\big]\Big\} \tag*{\small （代入 $Y = f(X) + \varepsilon$）} \\
+&= \mathrm{E}_X\Big\{\mathrm{E}(\varepsilon^2 \mid X) + \mathrm{E}_{\mathcal{T}}\big[(f(X) - \hat{f}_\lambda(X))^2 \mid X\big]\Big\} \tag*{\small （$\varepsilon$ 与 $\mathcal{T}$ 独立且 $\mathrm{E}(\varepsilon \mid X) = 0$，交叉项为零）} \\
+&= \mathrm{E}_X\Big\{\mathrm{Var}(Y \mid X) + \mathrm{Bias}^2(\hat{f}_\lambda(X)) + \mathrm{Var}(\hat{f}_\lambda(X))\Big\} \tag*{\small （$\mathrm{E}(\varepsilon^2 \mid X) = \mathrm{Var}(Y \mid X)$；后项按式 (7.9) 分解）} \\
+&= \sigma^2 + \mathrm{E}_X\big[\mathrm{Bias}^2(\hat{f}_\lambda(X)) + \mathrm{Var}(\hat{f}_\lambda(X))\big] \tag*{\small （同方差 $\mathrm{Var}(Y \mid X) = \sigma^2$ 与 $X$ 无关，提出期望外）} \\
+&= \sigma^2 + \mathrm{MSE}(\hat{f}_\lambda). \tag*{\small （后项即积分均方误差，即式 (5.25)）}
+\end{align*}
+倒数第三步花括号内对给定 $X = x_0$ 的分解，就是 7.3 节式 (7.9) 的 $\mathrm{Err}(x_0)$；式 (5.25) 在它外面再对测试输入 $X$ 取期望，这就是“积分平方预测误差”中“积分”的含义。原书第二行写的 $\mathrm{Var}(Y)$ 应理解为 $\mathrm{Var}(Y \mid X) = \sigma^2$；无条件的 $\mathrm{Var}(Y) = \mathrm{Var}(f(X)) + \sigma^2$，并不等于 $\sigma^2$。
+\end{supderiv}
+
+由于我们不知道真实函数，无法获得 EPE，因此需要一个估计值。这一主题在第 7 章中有较详细的讨论，$K$ 折交叉验证、GCV 和 $C_p$ 等技术均很常用。在图 5.9 中，我们加入了 $N$ 折（留一）交叉验证曲线：
+\begin{align}
+  \mathrm{CV}(\hat{f}_\lambda) &= \frac{1}{N} \sum_{i=1}^{N} (y_i - \hat{f}_\lambda^{(-i)}(x_i))^2 \tag{5.26} \\
+                               &= \frac{1}{N} \sum_{i=1}^{N} \left(\frac{y_i - \hat{f}_\lambda(x_i)}{1 - S_\lambda(i, i)}\right)^2, \tag{5.27}
+\end{align}
+对每个 $\lambda$ 取值，（令人惊奇的是）该式都可由原始拟合值与 $\mathbf{S}_\lambda$ 的对角元 $S_\lambda(i, i)$ 计算得到（习题 5.13）。
+
+EPE 与 CV 曲线的形状相似，但整条 CV 曲线都位于 EPE 曲线下方。\footnote{译注：原书写“above”（上方），与图 5.9 不符：图中蓝色的 CV 曲线整体在橙色的 EPE 曲线之下。}对某些实现而言情况恰好相反；总体而言，CV 曲线作为 EPE 曲线的估计值近似无偏。

@@ -1,0 +1,124 @@
+\subsection{讨论：选择与收缩方法的比较}
+
+在一些简单的设定下，我们可以更好地理解上述不同方法之间的关系。考虑一个包含两个相关输入 $X_1$ 与 $X_2$、相关系数为 $\rho$ 的例子。我们假定真实回归系数为 $\beta_1 = 4$ 和 $\beta_2 = 2$。图 3.18 展示了不同方法随调节参数变化时的系数剖面。上图对应 $\rho = 0.5$，下图对应 $\rho = -0.5$。岭回归与 lasso 的调节参数在连续区间内变化，而最优子集、PLS 与 PCR 只需两个离散步骤即可到达最小二乘解。在上图中，从原点出发，岭回归将两个系数向彼此收缩，直至最终收敛到最小二乘解。PLS 与 PCR 的行为与岭回归类似，但它们是离散的且更为极端。最优子集先越过该解，随后再回退。lasso 的行为介于其他方法之间。当相关系数为负时（下图），PLS 与 PCR 同样大致沿着岭回归的路径变化，而所有方法彼此之间也更为相似。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-18.pdf}   % book: Figure 3.18
+  \caption{一个简单问题下不同方法的系数剖面：两个输入的相关系数为 $\pm 0.5$，真实回归系数为 $\beta = (4, 2)$。}
+\end{figure}
+
+比较这些不同方法的收缩行为颇为有趣。回顾前文，岭回归会收缩所有方向，但对低方差方向的收缩幅度更大。主成分回归保留 $M$ 个高方差方向不动，并将其余方向丢弃。有趣的是，可以证明偏最小二乘同样倾向于收缩低方差方向，但实际上可能会放大某些较高方差方向。这可能使 PLS 略显不稳定，并导致其预测误差比岭回归略高。Frank 与 Friedman（1993）给出了完整的研究。这两位作者得出结论：为使预测误差最小，岭回归通常优于变量子集选择、主成分回归和偏最小二乘。不过，相较于后两种方法，其改进幅度很小。
+
+\begin{supfig}{PLS 也有“收缩因子”，而且可以大于 1}
+在图 3.17（同为 prostate 数据）上再加上偏最小二乘：把 $\hat\beta^{\mathrm{pls}}(M)$ 投影到各主成分方向 $v_j$ 上，除以最小二乘系数在同一方向上的投影，就得到 PLS 在第 $j$ 个方向上的收缩因子（代码 \texttt{code/supfig\_S04.py}；$M=2$ 时的系数与表 3.3 的 PLS 列一致）。
+岭回归（df $=5$）的因子随 $j$ 平滑下降，主成分回归（$M=7$）是 0/1 阶梯。PLS（$M=2$）同样把后面几个低方差方向压得很低，却把第 2 个主成分方向放大到 1.32 倍，这就是正文说的“放大某些较高方差方向”。$M=1$ 时第 1 个方向的因子也略大于 1（1.07）。
+\supgraphic[0.62]{S04-pls-factors.pdf}
+\end{supfig}
+
+\begin{supderiv}[补充推导：偏最小二乘（$m = 1$）收缩低方差主成分但放大最大方差主成分]
+设中心化设计矩阵 $\mathbf{X} \in \mathbb{R}^{N \times p}$ 列满秩，样本协方差矩阵 $\mathbf{S} = \frac{1}{N}\mathbf{X}^T\mathbf{X}$ 按式 (3.48) 作谱分解：
+\[
+\mathbf{S} = \sum_{j=1}^{p} \gamma_j v_j v_j^T, \qquad \gamma_1 \ge \gamma_2 \ge \cdots \ge \gamma_p > 0,
+\]
+其中 $\gamma_j = d_j^2/N$，$v_1, \ldots, v_p$ 为标准正交特征向量。将普通最小二乘估计在特征基下展开为 $\hat{\beta}^{\mathrm{ls}} = \sum_{j=1}^{p} c_j v_j$（其中 $c_j = v_j^T\hat{\beta}^{\mathrm{ls}}$）。
+
+按算法 3.3 计算第一步（$m = 1$）的偏最小二乘估计 $\hat{\beta}^{\mathrm{pls}}(1) = \hat{\theta}_1 \hat{\varphi}_1$。因 $\mathbf{X}$ 已中心化，$\mathbf{X}^T\mathbf{1} = 0$，故正规方程给出 $\hat{\varphi}_1 = \mathbf{X}^T\mathbf{y} = \mathbf{X}^T\mathbf{X}\hat{\beta}^{\mathrm{ls}} = N\mathbf{S}\hat{\beta}^{\mathrm{ls}} = N\sum_{j=1}^{p} \gamma_j c_j v_j$，且 $\mathbf{z}_1 = \mathbf{X}\hat{\varphi}_1$。于是
+\begin{align*}
+\langle \mathbf{z}_1, \mathbf{y} \rangle
+&= \hat{\varphi}_1^T (\mathbf{X}^T\mathbf{y}) = \|\hat{\varphi}_1\|_2^2 = N^2 \sum_{k=1}^{p} \gamma_k^2 c_k^2, \tag*{\small （$\hat{\varphi}_1 = \mathbf{X}^T\mathbf{y}$ 与 $\{v_k\}$ 标准正交）} \\
+\langle \mathbf{z}_1, \mathbf{z}_1 \rangle
+&= \hat{\varphi}_1^T (\mathbf{X}^T\mathbf{X})\hat{\varphi}_1 = N\,\hat{\varphi}_1^T \mathbf{S}\hat{\varphi}_1 = N^3 \sum_{k=1}^{p} \gamma_k^3 c_k^2, \tag*{\small （$\mathbf{S}v_k = \gamma_k v_k$）} \\
+\hat{\theta}_1
+&= \frac{\langle \mathbf{z}_1, \mathbf{y} \rangle}{\langle \mathbf{z}_1, \mathbf{z}_1 \rangle} = \frac{1}{N}\frac{\sum_{k=1}^{p} \gamma_k^2 c_k^2}{\sum_{k=1}^{p} \gamma_k^3 c_k^2}. \tag*{\small （代入算法 3.3 第 2(b) 步）}
+\end{align*}
+将 $\hat{\theta}_1$ 与 $\hat{\varphi}_1 = N\sum_{j=1}^{p} \gamma_j c_j v_j$ 相乘，得 $\hat{\beta}^{\mathrm{pls}}(1)$ 在各主成分方向上的坐标：
+\[
+\hat{\beta}^{\mathrm{pls}}(1) = \sum_{j=1}^{p} f_j^{\mathrm{pls}}\, c_j v_j, \qquad
+f_j^{\mathrm{pls}} = \gamma_j \frac{\sum_{k=1}^{p} \gamma_k^2 c_k^2}{\sum_{k=1}^{p} \gamma_k^3 c_k^2}.
+\]
+对最大方差方向（$j = 1$，满足 $\gamma_1 \ge \gamma_k$）和最小方差方向（$j = p$，满足 $\gamma_p \le \gamma_k$）分别化简：
+\begin{align*}
+f_1^{\mathrm{pls}}
+&= \frac{\sum_{k=1}^{p} \gamma_1 \gamma_k^2 c_k^2}{\sum_{k=1}^{p} \gamma_k^3 c_k^2}
+= 1 + \frac{\sum_{k=2}^{p} (\gamma_1 - \gamma_k)\gamma_k^2 c_k^2}{\sum_{k=1}^{p} \gamma_k^3 c_k^2} \ge 1, \tag*{\small （分子拆出 $\sum_{k} \gamma_k^3 c_k^2$，余项非负）} \\
+f_p^{\mathrm{pls}}
+&= \frac{\sum_{k=1}^{p} \gamma_p \gamma_k^2 c_k^2}{\sum_{k=1}^{p} \gamma_k^3 c_k^2}
+= 1 - \frac{\sum_{k=1}^{p-1} (\gamma_k - \gamma_p)\gamma_k^2 c_k^2}{\sum_{k=1}^{p} \gamma_k^3 c_k^2} \le 1. \tag*{\small （同上，减项非负）}
+\end{align*}
+只要存在某个 $\gamma_k < \gamma_1$ 且 $c_k \neq 0$，就有 $f_1^{\mathrm{pls}} > 1$（例如图 3.18 中 $\rho = 0.5$ 时 $\gamma_1 = 1.5, \gamma_2 = 0.5, c_1 = 3\sqrt{2}, c_2 = \sqrt{2}$，得 $f_1^{\mathrm{pls}} = 123/122 \approx 1.008 > 1$，$f_2^{\mathrm{pls}} = 41/122 \approx 0.336 < 1$）。与岭回归（$f_j^{\mathrm{ridge}} = d_j^2/(d_j^2+\lambda) \in [0, 1]$）和主成分回归（$f_j^{\mathrm{pcr}} \in \{0, 1\}$）不同，PLS 在收缩低方差主成分的同时会放大最大方差主成分。
+\end{supderiv}
+
+概括而言，PLS、PCR 与岭回归的表现往往相近。岭回归可能更受青睐，因为它平滑地收缩，而非按离散步骤收缩。lasso 介于岭回归与最优子集回归之间，兼具两者的一些性质。
+
+\subsection{多结局的收缩与选择\hardmark}
+
+如 3.2.4 节所述，多输出线性模型中的最小二乘估计，就是对每个输出分别求得的最小二乘估计。
+
+要在多输出情形下应用选择与收缩方法，可以对每个结局分别采用单变量技术，也可以对所有结局同时应用。例如，对于岭回归，我们可以将式 (3.44) 应用于结局矩阵 $Y$ 的 $K$ 列中的每一列，各列可使用不同的参数 $\lambda$；或者对所有列使用相同的 $\lambda$ 值。前一种策略允许对不同结局施加不同程度的正则化，但需要分别估计 $K$ 个正则化参数 $\lambda_1, \ldots, \lambda_K$；而后一种策略则允许利用全部 $K$ 个输出来估计唯一的正则化参数 $\lambda$。
+
+在多输出情形下，另有一些更精巧的收缩与选择策略，能够利用不同响应变量之间的相关性，也可能会有所帮助。例如，假设在各输出中有
+\begin{align}
+  Y_k &= f(X) + \varepsilon_k \tag{3.65} \\
+  Y_\ell &= f(X) + \varepsilon_\ell; \tag{3.66}
+\end{align}
+也就是说，式 (3.65) 与式 (3.66) 在其模型中共享相同的结构部分 $f(X)$。很明显，在这种情况下，我们应当合并关于 $Y_k$ 与 $Y_\ell$ 的观测值来估计共同的 $f$。
+
+组合响应变量是\term{典型相关分析}{canonical correlation analysis, CCA}的核心，这是一种为多输出情形开发的数据缩减技术。与 PCA 类似，CCA 寻找 $\mathbf{x}_j$ 的一列不相关线性组合 $\mathbf{X}v_m$（$m = 1, \ldots, M$），以及响应变量 $\mathbf{y}_k$ 对应的一列不相关线性组合 $\mathbf{Y}u_m$，使得相关
+\begin{equation}
+  \mathrm{Corr}^2(\mathbf{Y}u_m, \mathbf{X}v_m) \tag{3.67}
+\end{equation}
+依次达到最大。注意到最多只能找到 $M = \min(K, p)$ 个方向。靠前的典型响应变量是能被 $\mathbf{x}_j$ 预测得最好的线性组合（派生响应）；相反，靠后的典型变量可能被 $\mathbf{x}_j$ 预测得很差，是可予舍弃的候选对象。CCA 的解通过对样本交叉协方差矩阵 $\mathbf{Y}^T\mathbf{X}/N$ 作广义 SVD 计算得到（假定 $\mathbf{Y}$ 与 $\mathbf{X}$ 均已中心化；习题 3.20）。
+
+\term{降秩回归}{reduced-rank regression}（Izenman，1975；van der Merwe 与 Zidek，1980）通过显式合并信息的回归模型将这一思路形式化。给定误差协方差 $\mathrm{Cov}(\varepsilon) = \symbf{\Sigma}$，我们求解如下带约束的多元回归问题：
+\begin{equation}
+  \hat{\mathbf{B}}^{\mathrm{rr}}(m) = \operatorname*{argmin}_{\mathrm{rank}(\mathbf{B}) = m} \sum_{i=1}^{N} (y_i - \mathbf{B}^T x_i)^T \symbf{\Sigma}^{-1} (y_i - \mathbf{B}^T x_i). \tag{3.68}
+\end{equation}
+
+将 $\symbf{\Sigma}$ 替换为估计值 $\mathbf{Y}^T\mathbf{Y}/N$ 后，可以证明（习题 3.21）其解由 $\mathbf{Y}$ 与 $\mathbf{X}$ 的 CCA 给出：
+\begin{equation}
+  \hat{\mathbf{B}}^{\mathrm{rr}}(m) = \hat{\mathbf{B}}\mathbf{U}_m\mathbf{U}_m^-, \tag{3.69}
+\end{equation}
+其中 $\mathbf{U}_m$ 是由 $\mathbf{U}$ 的前 $m$ 列构成的 $K \times m$ 子矩阵，而 $\mathbf{U}$ 是由\emph{左}典型向量 $u_1, u_2, \ldots, u_M$ 构成的 $K \times M$ 矩阵。$\mathbf{U}_m^-$ 是其广义逆。将该解写作
+\begin{equation}
+  \hat{\mathbf{B}}^{\mathrm{rr}}(m) = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T(\mathbf{Y}\mathbf{U}_m)\mathbf{U}_m^-, \tag{3.70}
+\end{equation}
+我们看到，降秩回归先对合并后的响应矩阵 $\mathbf{Y}\mathbf{U}_m$ 作线性回归，再将系数（从而也将拟合值）映射回原始响应空间。降秩拟合值由下式给出：
+\begin{equation}
+  \begin{aligned}
+    \hat{\mathbf{Y}}^{\mathrm{rr}}(m) &= \mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{Y}\mathbf{U}_m\mathbf{U}_m^- \\
+    &= \mathbf{H}\mathbf{Y}\mathbf{P}_m,
+  \end{aligned} \tag{3.71}
+\end{equation}
+其中 $\mathbf{H}$ 是常规的线性回归投影算子，而 $\mathbf{P}_m$ 是秩为 $m$ 的 CCA 响应投影算子。尽管 $\symbf{\Sigma}$ 更好的估计是 $(\mathbf{Y} - \mathbf{X}\hat{\mathbf{B}})^T(\mathbf{Y} - \mathbf{X}\hat{\mathbf{B}})/(N - pK)$，但可以证明解保持不变（习题 3.22）。
+
+\begin{supnote}[补充理解：本节几处与原书不同的记号]
+原书本节有几处记号前后不一，本讲义已统一：输出个数一律记为 $K$（原书第 2 段有几处写成小写 $k$）；式 (3.70) 左端写作 $\hat{\mathbf{B}}^{\mathrm{rr}}(m)$（原书印作 $M$）；岭回归的拟合算子引自式 (3.47)（原书误引式 (3.46)，那是最小二乘拟合）。
+上一段估计 $\symbf{\Sigma}$ 的分母照原书写作 $N-pK$。多元回归中每个输出各自要估计一组回归系数，按列计的无偏估计分母应是 $N$ 减去每个输出的系数个数（含截距时为 $N-p-1$），而不是减去全部 $pK$ 个系数。不过只要 $N>pK$，这个分母就只是一个正数因子，$\symbf{\Sigma}$ 乘上任何正数都不改变降秩回归的解（习题 3.22），所以这一处不影响结论。
+\end{supnote}
+
+降秩回归通过截断 CCA 在响应变量之间借力。Breiman 与 Friedman（1997）探索了对 $\mathbf{X}$ 与 $\mathbf{Y}$ 之间典型变量的收缩，并取得一定成效，这是\emph{降秩}回归的平滑版本。他们提出的方案具有如下形式（对比式 (3.69)）：
+\begin{equation}
+  \hat{\mathbf{B}}^{\mathrm{c+w}} = \hat{\mathbf{B}}\mathbf{U}\symbf{\Lambda}\mathbf{U}^{-1}, \tag{3.72}
+\end{equation}
+其中 $\symbf{\Lambda}$ 为对角收缩矩阵（“c+w”代表“Curds and Whey”，这是他们为该方法所取的名称）。基于总体设定下的最优预测，他们证明 $\symbf{\Lambda}$ 的对角元为
+\begin{equation}
+  \lambda_m = \frac{c_m^2}{c_m^2 + \frac{p}{N}(1 - c_m^2)}, \quad m = 1, \ldots, M, \tag{3.73}
+\end{equation}
+其中 $c_m$ 是第 $m$ 个典型相关系数。注意到随着输入变量个数与样本量之比 $p/N$ 变小，收缩因子趋近于 $1$。Breiman 与 Friedman（1997）基于训练数据与交叉验证提出了 $\symbf{\Lambda}$ 的改进版本，但其一般形式相同。此时拟合响应具有如下形式：
+\begin{equation}
+  \hat{\mathbf{Y}}^{\mathrm{c+w}} = \mathbf{H}\mathbf{Y}\mathbf{S}^{\mathrm{c+w}}, \tag{3.74}
+\end{equation}
+其中 $\mathbf{S}^{\mathrm{c+w}} = \mathbf{U}\symbf{\Lambda}\mathbf{U}^{-1}$ 为响应收缩算子。
+
+\begin{supfig}{Curds and Whey 的收缩因子}
+按式 (3.73) 画出 $\lambda_m$ 随典型相关系数 $c_m$ 的变化。典型相关越弱、$p/N$ 越大，收缩越狠；$p/N$ 很小时，除了很弱的典型变量，几乎都不收缩。
+降秩回归 (3.69) 相当于把前 $m$ 个典型方向的因子取 1、其余取 0，就像主成分回归之于岭回归（图 3.17）：一个截断，一个平滑收缩，只是这里收缩的是 $Y$ 空间的方向。
+\supgraphic[0.5]{S04-curds-whey.pdf}
+\end{supfig}
+
+Breiman 与 Friedman（1997）还建议同时在 $Y$ 空间与 $X$ 空间中收缩。这引出了如下形式的组合收缩模型：
+\begin{equation}
+  \hat{\mathbf{Y}}^{\mathrm{ridge,c+w}} = \mathbf{A}_\lambda \mathbf{Y} \mathbf{S}^{\mathrm{c+w}}, \tag{3.75}
+\end{equation}
+其中 $\mathbf{A}_\lambda = \mathbf{X}(\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I})^{-1}\mathbf{X}^T$ 是岭回归收缩算子，如原书第 66 页式 (3.47) 所示。他们的论文及其讨论中包含更多细节。

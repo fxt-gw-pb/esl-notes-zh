@@ -1,0 +1,8 @@
+% 第 9 章习题解答提要：只写标“推荐”的几道，每道几句思路（见 STYLE.md 第 6 节末）
+\subsection*{第 9 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[9.1] 线性函数的惩罚 $\int f''^2$ 为 0，所以平滑样条把线性部分原样保留：$\mathbf{S}\hat{\mathbf{y}} = \hat{\mathbf{y}}$；局部线性回归在每个邻域里拟合直线，对直线同样精确。于是 $\mathbf{S}\mathbf{y} = \mathbf{S}\hat{\mathbf{y}} + \mathbf{S}\mathbf{r} = \hat{\mathbf{y}} + \mathbf{S}\mathbf{r}$。对平滑样条，偏残差均值为 0 时 $\hat{\mathbf{y}}$ 的均值也是 0；再用平滑样条矩阵 $\mathbf{S}$ 对称（局部线性回归的 $\mathbf{S}$ 一般不对称）、$\mathbf{S}\mathbf{1} = \mathbf{1}$ 说明 $\mathbf{1}^T\mathbf{S}\mathbf{r} = \mathbf{1}^T\mathbf{r} = 0$，中心化那一步就多余了。
+  \item[9.2] (a) 把式 (9.33) 的第 $j$ 个块行写成 $\mathbf{f}_j = \mathbf{S}_j(\mathbf{y} - \sum_{k \ne j}\mathbf{f}_k)$，其余块固定时解出 $\mathbf{f}_j$，正是算法 9.1 的一步。(b) 消去 $\mathbf{f}_2$，得 $\mathbf{f}_1 \leftarrow \mathbf{S}_1(\mathbf{I} - \mathbf{S}_2)\mathbf{y} + \mathbf{S}_1\mathbf{S}_2\mathbf{f}_1$；由于 $\|\mathbf{S}_1\mathbf{S}_2\| < 1$，这是压缩映射，极限为 $(\mathbf{I} - \mathbf{S}_1\mathbf{S}_2)^{-1}\mathbf{S}_1(\mathbf{I} - \mathbf{S}_2)\mathbf{y}$，$\mathbf{f}_2$ 对称地写出。
+  \item[9.5] (a) 每个终端结点估计一个均值，粗略算 $m$ 个自由度。(c) 中切分点是在数据上搜索出来的，模拟出的自由度会明显大于 $m$。(e) 固定切分后，$\mathbf{S}$ 是“在同一结点内取平均”的分块矩阵，迹恰为 $m$；它没有计入搜索切分点的代价，所以与 (a) 一样偏小。
+  \item[9.6] 在 R 里可用 \texttt{mgcv::gam(ozone\^{}(1/3) \textasciitilde{} s(temperature) + s(wind) + s(radiation))} 拟合加性模型；树用 \texttt{rpart}，MARS 用 \texttt{earth} 包，PRIM 用 \texttt{prim} 包。比较时看各方法刻画的温度与风速的交互，与图 6.9 的条件图对照。
+\end{description}

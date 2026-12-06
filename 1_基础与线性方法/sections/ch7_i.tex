@@ -1,0 +1,95 @@
+\subsection{交叉验证}
+
+估计预测误差最简单、应用最广泛的方法大概是交叉验证。该方法直接估计期望样本外误差 $\mathrm{Err} = \mathrm{E}[L(Y, \hat{f}(X))]$，即在抽自 $X$ 与 $Y$ 联合分布的独立测试样本上应用方法 $\hat{f}(X)$ 时的平均泛化误差。如前所述，我们或许希望交叉验证估计固定训练集 $\mathcal{T}$ 时的条件误差。但正如我们在 7.12 节中将看到的，交叉验证通常只能很好地估计期望预测误差。
+
+\subsubsection{$K$ 折交叉验证}
+
+理想情况下，若数据充足，我们会划出一个验证集来评估预测模型的性能。但由于数据往往稀缺，这通常难以实现。为了巧妙化解这一问题，$K$ 折交叉验证用一部分可用数据拟合模型，再用另一部分数据测试模型。我们将数据划分为大小大致相等的 $K$ 份；例如，当 $K = 5$ 时，情形如下所示：
+
+\begin{center}
+\begin{tikzpicture}[x=8mm, y=4mm]
+  \definecolor{esltrain}{RGB}{0,114,178}
+  \definecolor{eslval}{RGB}{0,158,115}
+  \foreach \x/\lbl/\col in {1/1/black, 3/2/black, 5/3/eslval, 7/4/black, 9/5/black} {
+    \node[font=\small\sffamily\bfseries, text=\col] at (\x, 3) {\lbl};
+  }
+  \fill[fill=esltrain] (0,0) rectangle (4,2);
+  \fill[fill=eslval]   (4,0) rectangle (6,2);
+  \fill[fill=esltrain] (6,0) rectangle (10,2);
+  \draw[white, line width=1pt] (2,0) -- (2,2) (4,0) -- (4,2) (6,0) -- (6,2) (8,0) -- (8,2);
+  \foreach \x/\txt in {1/训练, 3/训练, 5/验证, 7/训练, 9/训练} {
+    \node[font=\small\sffamily\bfseries, text=white] at (\x, 1) {\txt};
+  }
+\end{tikzpicture}
+\end{center}
+
+对于第 $k$ 份（上图中为第 3 份），我们用其余 $K - 1$ 份数据拟合模型，并计算该拟合模型在预测第 $k$ 份数据时的预测误差。我们对 $k = 1, 2, \ldots, K$ 依次执行这一操作，并将得到的 $K$ 个预测误差估计值合并起来。
+
+下面给出更多细节。设 $\kappa : \{1, \ldots, N\} \mapsto \{1, \ldots, K\}$ 为一个索引函数，指明随机划分将第 $i$ 个观测分配到了哪一份。记 $\hat{f}^{-k}(x)$ 为去除第 $k$ 份数据后计算得到的拟合函数。那么预测误差的交叉验证估计值为
+\begin{equation}
+  \mathrm{CV}(\hat{f}) = \frac{1}{N} \sum_{i=1}^{N} L(y_i, \hat{f}^{-\kappa(i)}(x_i)). \tag{7.48}
+\end{equation}
+$K$ 的典型取值为 5 或 10（见下文）。$K = N$ 的情形称为\term{留一交叉验证}{leave-one-out cross-validation}。此时 $\kappa(i) = i$，对第 $i$ 个观测，其拟合使用除第 $i$ 个观测以外的全部数据计算得到。
+
+给定一组以调节参数 $\alpha$ 为指标的模型 $f(x, \alpha)$，记 $\hat{f}^{-k}(x, \alpha)$ 为去除第 $k$ 份数据后第 $\alpha$ 个模型的拟合。于是对这组模型我们定义
+\begin{equation}
+  \mathrm{CV}(\hat{f}, \alpha) = \frac{1}{N} \sum_{i=1}^{N} L(y_i, \hat{f}^{-\kappa(i)}(x_i, \alpha)). \tag{7.49}
+\end{equation}
+函数 $\mathrm{CV}(\hat{f}, \alpha)$ 给出了测试误差曲线的一个估计值，我们找出使其最小化的调节参数 $\hat{\alpha}$。我们最终选定的模型为 $f(x, \hat{\alpha})$，随后用全部数据对其进行拟合。
+
+思考 $K$ 折交叉验证究竟估计哪个量颇有意思。当 $K = 5$ 或 $10$ 时，我们可能会猜测它估计的是期望误差 $\mathrm{Err}$，因为每一折中的训练集都与原始训练集相差较大。另一方面，若 $K = N$，我们可能会猜测交叉验证估计的是条件误差 $\mathrm{Err}_{\mathcal{T}}$。事实表明，交叉验证只能有效地估计平均误差 $\mathrm{Err}$，这一点将在 7.12 节讨论。
+
+我们应当为 $K$ 选择什么值？当 $K = N$ 时，交叉验证估计量对真实（期望）预测误差是近似无偏的，但由于这 $N$ 个“训练集”彼此极为相似，其方差可能很高。计算负担也相当可观，需要将学习方法应用 $N$ 次。在某些特殊问题中，这一计算可以快速完成——见习题 7.3 和 5.13。
+
+另一方面，例如取 $K = 5$ 时，交叉验证的方差较低。但偏倚可能成为问题，这取决于学习方法的性能如何随训练集大小而变化。图 7.8 展示了给定任务上某分类器的一条假想“学习曲线”，即 $1 - \mathrm{Err}$ 对训练集大小 $N$ 的曲线。随着训练集增至 100 个观测，分类器的性能不断提升；若进一步增至 200 个观测，带来的收益则很小。如果我们的训练集有 200 个观测，5 折交叉验证估计的是分类器在大小为 160 的训练集上的性能，由图 7.8 可见，这与训练集大小为 200 时的性能几乎相同。因此交叉验证不会有太大的偏倚。然而，如果训练集只有 50 个观测，5 折交叉验证估计的是分类器在大小为 40 的训练集上的性能，从图中可以看出，这会低估 $1 - \mathrm{Err}$。因此，作为 $\mathrm{Err}$ 的估计值，交叉验证会向上偏倚。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig7-8.pdf}   % book: Figure 7.8
+  \caption{给定任务上某分类器的假想学习曲线：$1 - \mathrm{Err}$ 对训练集大小 $N$ 的曲线图。对于含 200 个观测的数据集，5 折交叉验证会使用大小为 160 的训练集，其表现与全数据集非常接近。然而，对于含 50 个观测的数据集，5 折交叉验证会使用大小为 40 的训练集，这会在相当大程度上高估预测误差。}
+\end{figure}
+
+总结来看，如果学习曲线在给定训练集大小处有相当大的斜率，5 折或 10 折交叉验证就会高估真实预测误差。这种偏倚在实践中是否为缺点，取决于目标。另一方面，留一交叉验证偏倚低，但方差可能很高。总体而言，推荐采用 5 折或 10 折交叉验证作为良好的折中方案：见 Breiman 与 Spector（1992）以及 Kohavi（1995）。
+
+\begin{supfig}{把图 7.8 算出来：学习曲线决定 $K$ 折 CV 偏高多少}
+\supgraphic[0.98]{S07-kfold.pdf}
+设定同图 7.3 右上（reg/linear，$N = 80$，$Y$ 无噪声）；学习方法固定为“大小为 10 的最优子集回归”，每次拟合都重新挑子集。左图是学习曲线（每个训练集大小各 200 次；纵轴是误差，所以与图 7.8 上下相反）。$K$ 折 CV 的每一折只用 $(K - 1)N/K$ 个观测训练，彩色竖线就是因此多出来的误差。右图是 200 个训练集上 $\mathrm{CV}_K - \mathrm{Err}_{\mathcal{T}}$ 的箱线图。
+\begin{itemize}[leftmargin=1.5em]
+  \item 平均偏离（菱形）与由学习曲线算出的差（叉）几乎相同：2 折平均高估 0.075（学习曲线给出 0.077），5 折 0.014，10 折 0.006，留一 0.002。$n = 40$ 正在学习曲线的陡坡上，所以 2 折高估得多。
+  \item 波动：标准差从 2 折的 0.052 降到 5 折的 0.031、10 折的 0.026；留一为 0.027，与 10 折几乎相同。留一的方差是否偏高，要看学习方法是否稳定：图 7.14 右下图中，子集较小、最优子集选择不稳定时，留一的偏离确实明显大于 10 折。
+\end{itemize}
+\end{supfig}
+
+图 7.9 展示了在图 7.3 右下方面板的情景下，由单个训练集估计得到的预测误差与 10 折交叉验证曲线。这是一个两类分类问题，使用线性模型并采用子集大小为 $p$ 的最优子集回归。图中给出了标准误棒，即 10 份各自误分类率的标准误。两条曲线都在 $p = 10$ 处取到最小值，不过 CV 曲线在超过 10 之后相当平坦。在交叉验证中常使用“一倍标准误”规则：我们选择最简约的模型，其误差不超过最优模型误差加一倍标准误。在此例中，看来会选出含约 $p = 9$ 个预测变量的模型，而真实模型使用的是 $p = 10$。
+
+\begin{supnote}[补充理解：CV 曲线上的标准误棒与一倍标准误规则]
+记第 $k$ 折的误差为 $\mathrm{CV}_k(\alpha)$（只在第 $k$ 折的观测上平均）。各折大小相等时，式 (7.49) 就是 $\mathrm{CV}(\hat{f}, \alpha) = \frac{1}{K}\sum_{k=1}^{K} \mathrm{CV}_k(\alpha)$。原书说的“由 10 份各自的误分类率算出的标准误”，通常按 $K$ 个数近似独立来算：
+\[
+  \widehat{\mathrm{SE}}(\alpha) = \frac{1}{\sqrt{K}}\, \mathrm{sd}\{\mathrm{CV}_1(\alpha), \ldots, \mathrm{CV}_K(\alpha)\}.
+\]
+一倍标准误规则分两步：先找使 CV 最小的 $\hat{\alpha}$；再在满足 $\mathrm{CV}(\alpha) \le \mathrm{CV}(\hat{\alpha}) + \widehat{\mathrm{SE}}(\hat{\alpha})$ 的模型里取最简单的一个（本例是子集最小的）。理由是：差距不到一倍标准误的几个模型，CV 分不出高下，就选简单的。
+
+这个标准误只是粗略的。各折的训练集大量重叠，$\mathrm{CV}_k$ 之间并不独立，上式一般偏小；Bengio 与 Grandvalet（2004）证明，$K$ 折交叉验证的方差没有通用的无偏估计。7.10.3 节末和 7.12 节还会谈到 CV 估计本身的波动。
+\end{supnote}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig7-9.pdf}   % book: Figure 7.9
+  \caption{由单个训练集估计得到的预测误差（橙色）与 10 折交叉验证曲线（蓝色），来自图 7.3 右下方面板的情景。}
+\end{figure}
+
+对于平方误差损失下的线性拟合，\term{广义交叉验证}{generalized cross-validation}为留一交叉验证提供了一种便捷的近似。如 7.6 节所定义，线性拟合方法即可以写成下式的方法：
+\begin{equation}
+  \hat{\mathbf{y}} = \mathbf{S}\mathbf{y}. \tag{7.50}
+\end{equation}
+对于许多线性拟合方法，有
+\begin{equation}
+  \frac{1}{N} \sum_{i=1}^{N} [y_i - \hat{f}^{-i}(x_i)]^2 = \frac{1}{N} \sum_{i=1}^{N} \left[ \frac{y_i - \hat{f}(x_i)}{1 - S_{ii}} \right]^2, \tag{7.51}
+\end{equation}
+其中 $S_{ii}$ 是 $\mathbf{S}$ 的第 $i$ 个对角元素（见习题 7.3）。GCV 近似为
+\begin{equation}
+  \mathrm{GCV}(\hat{f}) = \frac{1}{N} \sum_{i=1}^{N} \left[ \frac{y_i - \hat{f}(x_i)}{1 - \mathrm{trace}(\mathbf{S})/N} \right]^2. \tag{7.52}
+\end{equation}
+量 $\mathrm{trace}(\mathbf{S})$ 是 7.6 节所定义的有效参数个数。
+
+在某些设定下，计算 $\mathbf{S}$ 的迹比计算各个元素 $S_{ii}$ 更容易，此时 GCV 具有计算优势。在平滑问题中，GCV 还能缓解交叉验证容易欠平滑的倾向。由近似式 $1/(1 - x)^2 \approx 1 + 2x$ 可见 GCV 与 AIC 之间的相似性（习题 7.7）。

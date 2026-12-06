@@ -1,0 +1,166 @@
+\subsection{独立成分分析与探索性投影寻踪}
+
+多元数据常被视作源于某一潜在来源的多个间接测量值，而该来源本身通常无法直接测量。例子包括：
+\begin{itemize}
+  \item 教育和心理测验通过问卷作答来测量研究对象潜在的智力及其他心理能力。
+  \item EEG 脑扫描借助置于头部不同位置的传感器所记录的电磁信号，间接测量大脑各区域的神经元活动。
+  \item 股票交易价格随时间不断变化，反映出多种未测量的因素，例如市场信心、外部影响以及其他难以识别或测量的驱动力。
+\end{itemize}
+
+因子分析是统计学文献中发展起来的一类经典技术，旨在识别这些潜在来源。因子分析模型通常与 Gaussian 分布紧密绑定，这在一定程度上限制了它的实用性。近年来，独立成分分析成为因子分析的强劲竞争对手，而正如我们将看到的，它的成功恰恰依赖于潜在来源的非 Gaussian 性质。
+
+\subsubsection{潜变量与因子分析}
+
+奇异值分解 $\mathbf{X} = \mathbf{U}\mathbf{D}\mathbf{V}^T$（式 (14.54)）具有潜变量表示。令 $\mathbf{S} = \sqrt{N}\mathbf{U}$ 且 $\mathbf{A}^T = \mathbf{D}\mathbf{V}^T/\sqrt{N}$，则有 $\mathbf{X} = \mathbf{S}\mathbf{A}^T$，因而 $\mathbf{X}$ 的每一列都是 $\mathbf{S}$ 各列的线性组合。由于 $\mathbf{U}$ 是正交的，并且照前文假定 $\mathbf{X}$ 的各列（从而 $\mathbf{U}$ 的各列）均值为零，这意味着 $\mathbf{S}$ 的各列均值为零、互不相关且具有单位方差。用随机变量的语言来说，我们可以将 SVD 或对应的主成分分析（PCA）解释为如下潜变量模型的一个估计：
+\begin{equation}
+  \begin{aligned}
+    X_1 &= a_{11}S_1 + a_{12}S_2 + \cdots + a_{1p}S_p \\
+    X_2 &= a_{21}S_1 + a_{22}S_2 + \cdots + a_{2p}S_p \\
+    \vdots &\qquad\quad \vdots \\
+    X_p &= a_{p1}S_1 + a_{p2}S_2 + \cdots + a_{pp}S_p,
+  \end{aligned} \tag{14.78}
+\end{equation}
+或简写为 $X = \mathbf{A}S$。每个相关的 $X_j$ 都表示为不相关且具有单位方差的变量 $S_\ell$ 的线性展开。不过，这并不太令人满意，因为对任意 $p \times p$ 正交矩阵 $\mathbf{R}$，我们都可以写出
+\begin{align}
+  X &= \mathbf{A}S \notag \\
+    &= \mathbf{A}\mathbf{R}^T\mathbf{R}S \notag \\
+    &= \mathbf{A}^* S^*, \tag{14.79}
+\end{align}
+且 $\mathrm{Cov}(S^*) = \mathbf{R}\,\mathrm{Cov}(S)\,\mathbf{R}^T = \mathbf{I}$。因此存在许多这样的分解，从而不可能将任何特定的潜变量识别为唯一的潜在来源。SVD 分解确实具有这样一条性质：任意秩为 $q < p$ 的截断分解都以最优方式逼近 $\mathbf{X}$。
+
+经典的\term{因子分析}{factor analysis}模型主要由心理测量学研究者发展而来，它在一定程度上缓解了这些问题；例如参见 Mardia 等（1979）。当 $q < p$ 时，因子分析模型具有如下形式：
+\begin{equation}
+  \begin{aligned}
+    X_1 &= a_{11}S_1 + \cdots + a_{1q}S_q + \varepsilon_1 \\
+    X_2 &= a_{21}S_1 + \cdots + a_{2q}S_q + \varepsilon_2 \\
+    \vdots &\qquad\quad \vdots \\
+    X_p &= a_{p1}S_1 + \cdots + a_{pq}S_q + \varepsilon_p,
+  \end{aligned} \tag{14.80}
+\end{equation}
+或写为 $X = \mathbf{A}S + \varepsilon$。这里 $S$ 是由 $q < p$ 个潜变量或因子构成的向量，$\mathbf{A}$ 是 $p \times q$ 的因子\emph{载荷}矩阵，而 $\varepsilon_j$ 是不相关的零均值扰动。这一模型的思想在于，潜变量 $S_\ell$ 是各 $X_j$ 之间的公共变异来源，负责解释它们的相关结构，而不相关的 $\varepsilon_j$ 则为每个 $X_j$ 所特有，吸收其余未被解释的变异。通常，$S_\ell$ 和 $\varepsilon_j$ 均建模为 Gaussian 随机变量，并采用极大似然法拟合模型。所有参数都包含在协方差矩阵
+\begin{equation}
+  \symbf{\Sigma} = \mathbf{A}\mathbf{A}^T + \mathbf{D}_\varepsilon \tag{14.81}
+\end{equation}
+中，其中 $\mathbf{D}_\varepsilon = \mathrm{diag}[\mathrm{Var}(\varepsilon_1), \ldots, \mathrm{Var}(\varepsilon_p)]$。由于 $S_\ell$ 服从 Gaussian 分布且互不相关，它们是统计独立的随机变量。因此，一组教育测验成绩可被认为由诸如\emph{智力}、\emph{动力}等相互独立的潜在因子驱动。$\mathbf{A}$ 的各列称为\term{因子载荷}{factor loadings}，用于命名和解释这些因子。
+
+遗憾的是，式 (14.79) 中的可识别性问题依然存在，因为在式 (14.81) 中，对任意 $q \times q$ 正交矩阵 $\mathbf{R}$，$\mathbf{A}$ 与 $\mathbf{A}\mathbf{R}^T$ 是等价的。这使因子分析的使用带有一定的主观性，因为使用者可以寻找更易于解释的旋转后因子。这一特点令许多分析人员对因子分析心存疑虑，也可能正是它在当代统计学中不受欢迎的原因。尽管我们这里不展开细节，SVD 在式 (14.81) 的估计中起着关键作用。例如，若假定所有 $\mathrm{Var}(\varepsilon_j)$ 相等，则 SVD 的前 $q$ 个成分即可识别由 $\mathbf{A}$ 所确定的子空间。
+
+由于每个 $X_j$ 各有单独的扰动 $\varepsilon_j$，因子分析可视作对 $X_j$ 的相关结构而非协方差结构建模。通过对式 (14.81) 中的协方差结构作标准化，便可清楚地看出这一点（习题 14.14）。这是因子分析与 PCA 之间的一项重要区别，尽管并非此处讨论的重点。习题 14.15 讨论了一个简单例子，正是由于这一区别，因子分析与 PCA 的解大相径庭。
+
+\subsubsection{独立成分分析}
+
+\term{独立成分分析}{independent component analysis}（ICA）模型与式 (14.78) 具有完全相同的形式，只不过这里假定 $S_\ell$ 是\emph{统计独立}的，而不仅仅是不相关。直观上，不相关性决定了多元分布的二阶交叉矩（协方差），而一般而言，统计独立性决定了全部交叉矩。这些额外的矩条件使我们能够唯一地识别 $\mathbf{A}$ 中的元素。由于多元 Gaussian 分布完全由其二阶矩决定，它构成一个例外，因此任何 Gaussian 独立成分依然像前文一样只能在相差一个旋转的意义下确定。故而，只要假定 $S_\ell$ 相互独立且\emph{非 Gaussian}，便可避免式 (14.78) 与式 (14.80) 中的可识别性问题。
+
+这里我们讨论形如式 (14.78) 的完整 $p$ 成分模型，其中各 $S_\ell$ 相互独立且具有单位方差；因子分析模型 (14.80) 同样存在 ICA 版本。我们的阐述基于 Hyvärinen 与 Oja（2000）的综述文章。
+
+我们希望恢复 $X = \mathbf{A}S$ 中的混合矩阵 $\mathbf{A}$。不失一般性，我们可以假定 $X$ 已经过\term{白化}{whitened}，满足 $\mathrm{Cov}(X) = \mathbf{I}$；这通常通过上文所述的 SVD 来实现。由此进一步推出 $\mathbf{A}$ 是正交矩阵，因为 $S$ 的协方差同样为 $\mathbf{I}$。因此，求解 ICA 问题归结为寻找一个正交矩阵 $\mathbf{A}$，使随机向量 $S = \mathbf{A}^T X$ 的各分量相互独立（且非 Gaussian）。
+
+\begin{supderiv}[补充推导：白化以后 $\mathbf{A}$ 为什么是正交矩阵]
+约定源的方差为 1、互不相关，$\mathrm{Cov}(S) = \mathbf{I}$（源的尺度本来就定不下来，这样约定不损失一般性）。于是
+\begin{equation*}
+  \mathrm{Cov}(X) = \mathbf{A}\,\mathrm{Cov}(S)\,\mathbf{A}^T = \mathbf{A}\mathbf{A}^T .
+\end{equation*}
+$X$ 白化后 $\mathrm{Cov}(X) = \mathbf{I}$，所以 $\mathbf{A}\mathbf{A}^T = \mathbf{I}$；$\mathbf{A}$ 是方阵，于是 $\mathbf{A}^{-1} = \mathbf{A}^T$，$\mathbf{A}$ 是正交矩阵，$S = \mathbf{A}^T X$。白化本身用 SVD 来做：中心化数据 $\mathbf{X} = \mathbf{U}\mathbf{D}\mathbf{V}^T$，取 $\mathbf{X}_w = \sqrt{N}\,\mathbf{U} = \sqrt{N}\,\mathbf{X}\mathbf{V}\mathbf{D}^{-1}$，则样本协方差 $\frac{1}{N}\mathbf{X}_w^T\mathbf{X}_w = \mathbf{U}^T\mathbf{U} = \mathbf{I}$。白化只用到协方差，所以白化后还剩一个正交矩阵没有确定，ICA 要找的就是它。
+\end{supderiv}
+
+图 14.37 展示了 ICA 在分离两个混合信号方面的强大能力。这是经典\term{鸡尾酒会问题}{cocktail party problem}的一个例子：不同的麦克风 $X_j$ 拾取到来自不同独立源 $S_\ell$（音乐、不同说话者的语音等）的混合信号。借助原始源的独立性与非 Gaussian 性，ICA 能够实现\term{盲源分离}{blind source separation}。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-37.pdf}   % book: Figure 14.37
+  \caption{人工时间序列数据上 ICA 与 PCA 的对比示例。左上图展示在 1000 个等间距时间点上测得的两个源信号。右上图展示观测到的混合信号。下方两幅图分别展示主成分解与独立成分解。}
+\end{figure}
+
+许多流行的 ICA 方法都基于熵。密度为 $g(y)$ 的随机变量 $Y$ 的微分熵 $H$ 由下式给出
+\begin{equation}
+  H(Y) = -\int g(y)\log g(y)\,dy. \tag{14.82}
+\end{equation}
+信息论中一条著名结论指出，在所有方差相等的随机变量中，Gaussian 变量具有最大的熵。最后，随机向量 $Y$ 各分量之间的\term{互信息}{mutual information}$I(Y)$ 是相依性的一种自然度量：
+\begin{equation}
+  I(Y) = \sum_{j=1}^p H(Y_j) - H(Y). \tag{14.83}
+\end{equation}
+
+量 $I(Y)$ 称为 $Y$ 的密度 $g(y)$ 与其独立版本 $\prod_{j=1}^p g_j(y_j)$ 之间的 \term{Kullback--Leibler 距离}{Kullback--Leibler distance}，其中 $g_j(y_j)$ 是 $Y_j$ 的边际密度。若 $X$ 的协方差为 $\mathbf{I}$，且 $Y = \mathbf{A}^T X$，其中 $\mathbf{A}$ 为正交矩阵，则容易证明
+\begin{align}
+  I(Y) &= \sum_{j=1}^p H(Y_j) - H(X) - \log |\det \mathbf{A}| \tag{14.84} \\
+       &= \sum_{j=1}^p H(Y_j) - H(X). \tag{14.85}
+\end{align}
+寻找 $\mathbf{A}$ 以最小化 $I(Y) = I(\mathbf{A}^T X)$，就是寻找使其各分量之间独立性最强的正交变换。根据式 (14.84)，这等价于最小化 $Y$ 的各个分量的熵之和，进而等价于最大化它们偏离 Gaussian 分布的程度。
+
+\begin{supderiv}[补充推导：式 (14.84)，以及为什么最小化熵之和就是最大化非 Gaussian 程度]
+$Y = \mathbf{A}^T X$，变量替换给出密度 $g_Y(y) = g_X(x)/|\det\mathbf{A}^T|$（其中 $x = (\mathbf{A}^T)^{-1}y$），于是
+\begin{equation*}
+  H(Y) = -\mathrm{E}\log g_Y(Y) = -\mathrm{E}\log g_X(X) + \log|\det\mathbf{A}| = H(X) + \log|\det\mathbf{A}| .
+\end{equation*}
+代入 (14.83) 就是 (14.84)；$\mathbf{A}$ 正交时 $|\det\mathbf{A}| = 1$，得到 (14.85)。$H(X)$ 与 $\mathbf{A}$ 无关，所以只需最小化 $\sum_j H(Y_j)$。又因为 $\mathrm{Cov}(X) = \mathbf{I}$，$\mathbf{A}$ 的列 $a_j$ 是单位向量，每个 $Y_j = a_j^T X$ 的方差都是 1。设 $Z$ 是方差为 1 的 Gaussian 变量，用负熵 (14.86) 改写：
+\begin{equation*}
+  \sum_j H(Y_j) = p\,H(Z) - \sum_j J(Y_j) .
+\end{equation*}
+$p\,H(Z)$ 是常数，所以熵之和最小等价于负熵之和最大。这一步要求每个 $Y_j$ 的方差固定，否则把 $Y_j$ 缩小，熵就能任意小。正交约束同时保证了 $|\det\mathbf{A}| = 1$ 和方差为 1，两处都用到了它。
+\end{supderiv}
+
+为简便起见，Hyvärinen 与 Oja（2000）并未直接使用熵 $H(Y_j)$，而是采用\term{负熵}{negentropy}度量 $J(Y_j)$，其定义为
+\begin{equation}
+  J(Y_j) = H(Z_j) - H(Y_j), \tag{14.86}
+\end{equation}
+其中 $Z_j$ 是与 $Y_j$ 具有相同方差的 Gaussian 随机变量。负熵非负，用以度量 $Y_j$ 偏离 Gaussian 分布的程度。他们提出了负熵的若干简单近似，可以在数据上直接计算和优化。图 14.37--14.39 中展示的 ICA 解采用如下近似：
+\begin{equation}
+  J(Y_j) \approx [\mathrm{E}G(Y_j) - \mathrm{E}G(Z_j)]^2, \tag{14.87}
+\end{equation}
+其中 $G(u) = \frac{1}{a}\log\cosh(au)$，$1 \le a \le 2$。应用于样本 $x_i$ 时，将期望替换为数据平均值。这是这两位作者所提供的 \texttt{FastICA} 软件中的一个选项。更为经典（但稳健性较差）的度量基于四阶矩，因而通过峰度来考察偏离 Gaussian 分布的程度。更多细节见 Hyvärinen 与 Oja（2000）。在 14.7.4 节中，我们介绍他们用于寻找最优方向的近似 Newton 算法。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-38.pdf}   % book: Figure 14.38
+  \caption{独立均匀随机变量的混合。左上图展示来自两个独立均匀源的 500 个实现值，右上图展示它们的混合结果。下方两幅图分别展示 PCA 解与 ICA 解。}
+\end{figure}
+
+概括起来，将 ICA 应用于多元数据时，它寻找一系列正交投影，使投影后的数据尽可能远离 Gaussian 分布。对于经过预白化的数据，这相当于寻找尽可能相互独立的成分。
+
+\begin{supfig}{白化以后：方差看不出源的方向，负熵看得出}
+\supgraphic[0.98]{S18-icarot.pdf}
+代码见 \texttt{code/supfig\_S18.py}（\texttt{icarot}，约 5 秒）。两个独立的源，各 2000 个样本，方差都是 1，分三种情形：Gaussian；均匀分布（尾巴比 Gaussian 短）；Laplace 分布（尾巴比 Gaussian 长）。用旋转 35° 的矩阵 $\mathbf{A}$ 混合，再白化（样本协方差恰为单位阵）。然后把数据投影到角度为 $\theta$ 的单位向量上，$\theta$ 从 0° 取到 179°。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 白化后的数据。灰点是 Gaussian 源，呈圆盘状，各个方向都一样；蓝点是均匀源，是一个转了 35° 的正方形。两条橙红线是源的方向（35° 与 125°）。
+  \item (b) 三种源在每个方向上的投影方差都是 1。白化以后只看方差和相关，也就是 PCA 和 Gaussian 因子分析用到的信息，看不出源在哪个方向。这就是式 (14.79) 后面说的旋转不唯一。
+  \item (c) 负熵近似 (14.87)，取 $G(u) = \log\cosh u$（$a = 1$）。均匀源和 Laplace 源都在源的方向附近最大（样本上分别在 36° 和 123°），在两个源方向的正中间（80° 与 170° 附近）最小：那里的投影是两个源的等权混合，按中心极限定理的直觉，最接近 Gaussian。Gaussian 源的曲线贴着 0（最大 $7 \times 10^{-6}$，约为均匀源的 1/100），没有方向可找，所以 ICA 要求源不是 Gaussian。两个峰对应的是同一对源，只是先后和正负号不同，所以 ICA 也只能把成分确定到排列和正负号。
+\end{itemize}
+\end{supfig}
+
+ICA 本质上从一个因子分析解出发，寻找能够得到独立成分的旋转。从这一视角来看，ICA 与心理测量学中常用的传统“varimax”和“quartimax”方法一样，只是另一种因子旋转方法。
+
+\paragraph{例：手写数字}
+
+我们重新考察 14.5.1 节中用 PCA 分析过的手写数字“3”。图 14.39 比较了前五个（标准化后的）主成分与前五个 ICA 成分，均以相同的标准化单位展示。注意到每幅图都是来自 256 维空间的二维投影。虽然 PCA 成分看起来都服从联合 Gaussian 分布，但 ICA 成分却具有长尾分布。这并不出人意料，因为 PCA 关注方差，而 ICA 专门寻找非 Gaussian 分布。所有成分均已标准化，因此我们看不到主成分方差递减的现象。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-39.pdf}   % book: Figure 14.39
+  \caption{使用 \texttt{FastICA} 计算的前五个 ICA 成分（对角线上方）与前五个 PCA 成分（对角线下方）的比较。每个成分均已标准化，使其具有单位方差。}
+\end{figure}
+
+对于每个 ICA 成分，我们突出标出了两个极端数字以及一对中心数字，并将它们展示在图 14.40 中。这说明了各个成分的性质。例如，第五个 ICA 成分捕捉到了带有长拖尾的“3”。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-40.pdf}   % book: Figure 14.40
+  \caption{图 14.39 中突出标出的手写数字。通过与均值数字对比，我们可以看出各 ICA 成分的性质。}
+\end{figure}
+
+\paragraph{例：EEG 时间历程}
+
+ICA 已成为脑动力学研究中的重要工具——我们在此介绍的例子使用 ICA 来理清多通道\term{脑电图}{electroencephalographic}（EEG）数据中的信号成分（Onton 与 Makeig，2006）。
+
+研究对象佩戴一顶内嵌 100 个 EEG 电极网格的帽子，用于记录头皮不同位置的脑活动。图 14.41\footnote{经 Elsevier 许可，转载自 \emph{Progress in Brain Research}，第 159 卷，Julie Onton 与 Scott Makeig，“Information based modeling of event-related brain dynamics”，第 106 页，版权所有（2006）。感谢 Julie Onton 与 Scott Makeig 提供该图的电子版本。}（上图）展示了一名研究对象在 30 分钟内执行标准“two-back”学习任务期间，其中九个电极子集的 15 秒输出。系统大约每隔 1500 ms 向研究对象呈现一个字母（B、H、J、C、F 或 K），研究对象按下两个按钮之一作出反应，以表明当前呈现的字母与两步前呈现的字母相同还是不同。根据回答结果，研究对象得分或失分，并偶尔获得奖励分或扣除惩罚分。时间历程数据在 EEG 信号上表现出空间相关性——相邻传感器的信号看起来极为相似。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-41.pdf}   % book: Figure 14.41
+  \caption{九个（共 100 个）头皮通道上 15 秒（共 1917 秒）的 EEG 数据（上图），以及九个 ICA 成分（下图）。相邻电极记录到的几乎是脑活动与非脑活动的相同混合，而各 ICA 成分在时间上截然不同。彩色头皮图以热图形式表示 ICA 解混系数 $\hat{a}_j$，显示信号源在大脑或头皮上的位置。}
+\end{figure}
+
+这里的关键假定是，每个头皮电极记录到的信号都是源自不同皮层活动以及非皮层伪迹区域的独立电位的混合；关于 ICA 在这一领域的详细综述，参见该参考文献。
+
+图 14.41 的下半部分展示了选出的若干 ICA 成分。彩色图像将估计的解混系数向量 $\hat{a}_j$ 以热图形式叠加在头皮上，用以指示活动所在的位置。对应的时间历程展示了所学得的 ICA 成分的活动。
+
+例如，研究对象在每次表现反馈信号（彩色竖线）之后都会眨眼，这解释了 IC1 与 IC3 中的位置分布及伪迹信号。IC12 是与心脏搏动相关的伪迹。IC4 与 IC7 对应于额叶 theta 波段活动，出现在连续正确作答之后。关于本例以及 ICA 在 EEG 建模中应用的更详细讨论，参见 Onton 与 Makeig（2006）。

@@ -1,0 +1,47 @@
+\subsubsection{特征选择}
+
+当 $p$ 很大时，特征选择是对分类器的一项重要科学要求。判别分析、logistic 回归和支持向量分类器都不能自动进行特征选择，因为它们都使用了二次正则化。在这些模型中，所有特征的权重都不为零。已有一些权宜的特征选择方法被提出，例如剔除系数较小的基因，再重新拟合分类器。这一过程以向后逐步的方式进行，从最小的权重开始，依次移向较大的权重。该方法称为\term{递归特征消除}{recursive feature elimination}（Guyon 等，2002）。它在本例中并未取得成功；例如，Ramaswamy 等（2001）报告称，随着基因数目从全部 16,063 个开始减少，支持向量分类器的准确率便开始下降。这相当引人注目，因为训练样本数仅有 144 个。我们对这一现象并无解释。
+
+本节讨论的全部三种方法（RDA、LR 和 SVM）都可以加以修改，利用核来拟合非线性决策边界。采用这种做法的动机通常是提高模型复杂度。在 $p \gg N$ 时，模型已经足够复杂，始终面临过拟合的危险。然而，尽管维数很高，径向核（12.3.1 节）\footnote{译注：原书作 12.3.3 节；径向基核在 12.3.1 节式 (12.22) 给出。}在这类高维问题中有时仍能取得更优的结果。径向核倾向于抑制相距较远各点之间的内积，从而带来对离群值的稳健性。离群值在高维情形中经常出现，这或许可以解释上述积极结果。我们在表 18.1 的 SVM 中尝试了径向核，但在此例中表现更差。
+
+\subsubsection{\texorpdfstring{$p \gg N$}{p >> N} 时的计算捷径}
+
+本小节讨论的计算技巧适用于任何拟合线性模型且对系数施加二次正则化的方法。这包括本节讨论的所有方法，以及更多其他方法。当 $p > N$ 时，借助 14.5 节介绍的奇异值分解，计算可以在 $N$ 维空间而非 $p$ 维空间中进行。其几何直观如下：正如三维空间中的两点总位于一条直线上，$p$ 维空间中的 $N$ 个点位于一个 $(N - 1)$ 维仿射子空间中。
+
+给定 $N \times p$ 数据矩阵 $\mathbf{X}$，设
+\begin{align}
+  \mathbf{X} &= \mathbf{U}\mathbf{D}\mathbf{V}^T \tag{18.12} \\
+             &= \mathbf{R}\mathbf{V}^T \tag{18.13}
+\end{align}
+为 $\mathbf{X}$ 的奇异值分解（SVD）；也就是说，$\mathbf{V}$ 是具有标准正交列的 $p \times N$ 矩阵，$\mathbf{U}$ 是 $N \times N$ 正交矩阵，$\mathbf{D}$ 是对角元素为 $d_1 \ge d_2 \ge \cdots \ge d_N \ge 0$ 的对角矩阵。矩阵 $\mathbf{R}$ 为 $N \times N$，其各行为 $r_i^T$。
+
+作为简单例子，我们先考虑岭回归的估计值：
+\begin{equation}
+  \hat{\beta} = (\mathbf{X}^T \mathbf{X} + \lambda \mathbf{I})^{-1} \mathbf{X}^T \mathbf{y}. \tag{18.14}
+\end{equation}
+将 $\mathbf{X}$ 替换为 $\mathbf{R}\mathbf{V}^T$ 并经进一步化简，可以证明上式等于
+\begin{equation}
+  \hat{\beta} = \mathbf{V}(\mathbf{R}^T \mathbf{R} + \lambda \mathbf{I})^{-1} \mathbf{R}^T \mathbf{y} \tag{18.15}
+\end{equation}
+（习题 18.4）。于是 $\hat{\beta} = \mathbf{V}\hat{\theta}$，其中 $\hat{\theta}$ 是使用 $N$ 个观测 $(r_i, y_i)$（$i = 1, 2, \ldots, N$）所得的岭回归估计值。也就是说，我们只需将数据矩阵从 $\mathbf{X}$ 缩减为 $\mathbf{R}$，并对 $\mathbf{R}$ 的行进行运算。当 $p > N$ 时，这一技巧将计算代价从 $O(p^3)$ 降至 $O(pN^2)$。
+
+这些结果可以推广到\emph{所有}关于参数呈线性且带有二次惩罚的模型。考虑任意监督学习问题，其中我们用线性函数 $f(X) = \beta_0 + X^T \beta$ 对条件分布 $Y \mid X$ 中的某个参数建模。我们通过在数据上最小化某个损失函数 $\sum_{i=1}^{N} L(y_i, f(x_i))$ 并对 $\beta$ 施加二次惩罚来拟合参数 $\beta$。不妨以 logistic 回归为例来理解。于是我们有如下简单定理：
+
+\medskip
+\noindent\emph{设 $f^*(r_i) = \theta_0 + r_i^T \theta$，其中 $r_i$ 由式 (18.13) 定义，考虑如下一对优化问题：}
+\begin{align}
+  (\hat{\beta}_0, \hat{\beta}) &= \arg\min_{\beta_0, \beta \in \mathbb{R}^p} \sum_{i=1}^{N} L(y_i, \beta_0 + x_i^T \beta) + \lambda \beta^T \beta; \tag{18.16} \\
+  (\hat{\theta}_0, \hat{\theta}) &= \arg\min_{\theta_0, \theta \in \mathbb{R}^N} \sum_{i=1}^{N} L(y_i, \theta_0 + r_i^T \theta) + \lambda \theta^T \theta. \tag{18.17}
+\end{align}
+\noindent\emph{则 $\hat{\beta}_0 = \hat{\theta}_0$，且 $\hat{\beta} = \mathbf{V}\hat{\theta}$。}\par
+\medskip
+
+该定理表明，我们只需将 $p$ 维向量 $x_i$ 替换为 $N$ 维向量 $r_i$，然后像之前一样作惩罚拟合，但所用的预测变量数要少得多。随后通过一次简单的矩阵乘法，即可将 $N$ 维向量解 $\hat{\theta}$ 变换回 $p$ 维向量解。这一结果是统计学界口耳相传的常识，值得让更多人知道；更多细节见 Hastie 与 Tibshirani（2004）。
+
+从几何上看，我们是将特征旋转到这样一个坐标系中：除前 $N$ 个坐标外，其余坐标均为零。这种旋转是允许的，因为二次惩罚在旋转下是不变的，且线性模型是等变的。
+
+这一结果可应用于本章讨论的许多学习方法，例如正则化（多类）logistic 回归、线性判别分析（习题 18.6）以及支持向量机。它也适用于带二次正则化的神经网络（11.5.2 节）。不过应注意，它不适用于 lasso 这类对系数使用非二次（$L_1$）惩罚的方法。
+
+通常我们使用交叉验证来选择参数 $\lambda$。可以看出（习题 18.12），我们只需在原始数据上构造一次 $\mathbf{R}$，并将其用作各个 CV 折的数据。
+
+12.3.7 节中支持向量的“核技巧”在略有不同的语境下利用了与本节相同的缩减。假设我们手头有 $N \times N$ 的 Gram（内积）矩阵 $\mathbf{K} = \mathbf{X}\mathbf{X}^T$。由式 (18.12) 可得 $\mathbf{K} = \mathbf{U}\mathbf{D}^2\mathbf{U}^T$，因此 $\mathbf{K}$ 包含了与 $\mathbf{R}$ 相同的信息。习题 18.13 展示了如何运用本节的思路，利用 $\mathbf{K}$ 的 SVD 来拟合基于 $\mathbf{K}$ 的岭 logistic 回归。

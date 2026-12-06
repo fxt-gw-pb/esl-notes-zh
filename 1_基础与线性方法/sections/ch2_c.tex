@@ -1,0 +1,267 @@
+\subsection{统计决策理论}
+
+在本节中，我们建立少量理论，为构建前文非正式讨论过的那类模型提供框架。我们首先考虑定量输出的情形，置身于随机变量和概率空间的世界中。设 $X \in \mathbb{R}^p$ 表示实值随机输入向量，$Y \in \mathbb{R}$ 表示实值随机输出变量，二者具有联合分布 $\Pr(X, Y)$。我们寻找一个函数 $f(X)$，用于在给定输入 $X$ 的取值时预测 $Y$。这一理论需要一个\term{损失函数}{loss function} $L(Y, f(X))$ 来惩罚预测误差，其中最为常用且方便的是\term{平方误差损失}{squared error loss}：$L(Y, f(X)) = (Y - f(X))^2$。这引导我们得出选择 $f$ 的一个准则，
+\begin{align}
+\mathrm{EPE}(f) &= \mathrm{E}(Y - f(X))^2 \tag{2.9} \\
+                &= \int [y - f(x)]^2 \Pr(dx, dy), \tag{2.10}
+\end{align}
+即\term{期望（平方）预测误差}{expected (squared) prediction error}。通过对 $X$ 取条件\footnote{此处取条件相当于将联合密度分解为 $\Pr(X, Y) = \Pr(Y \mid X)\Pr(X)$，其中 $\Pr(Y \mid X) = \Pr(Y, X)/\Pr(X)$，并相应地拆分该二元积分。}，我们可以将 $\mathrm{EPE}$ 写为
+\begin{equation}
+\mathrm{EPE}(f) = \mathrm{E}_X \mathrm{E}_{Y|X}\left([Y - f(X)]^2 \mid X\right) \tag{2.11}
+\end{equation}
+并且我们看到，只需逐点最小化 $\mathrm{EPE}$ 即可：
+\begin{equation}
+f(x) = \operatorname{argmin}_c \mathrm{E}_{Y|X}\left([Y - c]^2 \mid X = x\right). \tag{2.12}
+\end{equation}
+其解为
+\begin{equation}
+f(x) = \mathrm{E}(Y \mid X = x), \tag{2.13}
+\end{equation}
+即条件期望，也称为\term{回归函数}{regression function}。因此，当最优性以平均平方误差来衡量时，在任意点 $X = x$ 处对 $Y$ 的最优预测就是条件均值。
+
+\begin{supderiv}[补充推导：平方误差损失下的最优预测函数为条件期望]
+假定 $\mathrm{E}(Y^2) < \infty$。先由式 (2.10) 推得式 (2.11)。按原书的脚注分解联合测度 $\Pr(dx, dy) = \Pr(dy|x)\Pr(dx)$，将二重积分化为累次积分：
+\begin{align*}
+\mathrm{EPE}(f)
+&= \int [y - f(x)]^2 \Pr(dx, dy) \tag*{\small （式 (2.10)）} \\
+&= \int \left\{ \int [y - f(x)]^2 \Pr(dy|x) \right\} \Pr(dx) \tag*{\small （联合分布分解与累次积分）} \\
+&= \int \mathrm{E}_{Y|X}\big([Y - f(x)]^2 | X = x\big) \Pr(dx) \tag*{\small （条件期望定义）} \\
+&= \mathrm{E}_X \mathrm{E}_{Y|X}\big([Y - f(X)]^2 | X\big). \tag*{\small （全期望公式，即式 (2.11)）}
+\end{align*}
+再说明由式 (2.11) 到式 (2.12) 的逐点最小化依据。对固定 $x \in \mathbb{R}^p$ 与常数 $c \in \mathbb{R}$，定义 $Q(x, c) = \mathrm{E}_{Y|X}([Y - c]^2 | X = x)$。若函数 $f^*$ 在每个 $x$ 处均使 $Q(x, c)$ 取最小值，即 $Q(x, f^*(x)) \le Q(x, f(x))$ 对任意预测函数 $f$ 恒成立，则因概率测度 $\Pr(dx)$ 非负，两边关于 $X$ 取期望保持不等号方向：
+\[
+\mathrm{EPE}(f^*) = \mathrm{E}_X\big[Q(X, f^*(X))\big] \le \mathrm{E}_X\big[Q(X, f(X))\big] = \mathrm{EPE}(f).
+\]
+因此最小化 $\mathrm{EPE}(f)$ 可化为对每个 $x$ 分别求解常数 $c$ 的一维优化问题，即式 (2.12)：
+\[
+f(x) = \mathrm{argmin}_c \mathrm{E}_{Y|X}\big([Y - c]^2 | X = x\big).
+\]
+最后求解式 (2.12)。固定 $x$，记 $\mu(x) = \mathrm{E}(Y|X = x)$，在 $[Y - c]^2$ 中加减 $\mu(x)$ 后展开：
+\begin{align*}
+\mathrm{E}_{Y|X}\big([Y - c]^2 | X = x\big)
+&= \mathrm{E}_{Y|X}\Big(\big[(Y - \mu(x)) + (\mu(x) - c)\big]^2 \Big| X = x\Big) \tag*{\small （加减 $\mu(x)$）} \\
+&= \mathrm{E}_{Y|X}\big([Y - \mu(x)]^2 | X = x\big) \\
+&\quad + 2[\mu(x) - c]\,\mathrm{E}_{Y|X}\big(Y - \mu(x) | X = x\big) \\
+&\quad + [\mu(x) - c]^2 \tag*{\small （平方展开与条件期望线性性）} \\
+&= \mathrm{Var}(Y|X = x) + [\mu(x) - c]^2. \tag*{\small （交叉项条件期望为 $0$）}
+\end{align*}
+倒数第二步中，$\mu(x) - c$ 在给定 $X = x$ 时为常数，故可提出条件期望之外；最后一步用到 $\mathrm{E}_{Y|X}(Y - \mu(x) | X = x) = \mu(x) - \mu(x) = 0$。第一项 $\mathrm{Var}(Y|X = x)$ 与 $c$ 无关，第二项 $[\mu(x) - c]^2 \ge 0$，当且仅当 $c = \mu(x)$ 时取唯一全局最小值，即得式 (2.13)：
+\[
+f(x) = \mathrm{E}(Y|X = x).
+\]
+（另也可将目标展开为 $\mathrm{E}(Y^2|X = x) - 2c\,\mathrm{E}(Y|X = x) + c^2$ 后对 $c$ 求导置零得同一解，其二阶导数恒为 $2 > 0$；上述配方法不依赖求导，且同时给出在 $X = x$ 处不可约的最小的平方误差为 $\mathrm{Var}(Y|X = x)$。）
+\end{supderiv}
+
+最近邻方法试图直接利用训练数据来实现这一做法。在每一点 $x$ 处，我们可以对所有输入满足 $x_i = x$ 的 $y_i$ 求平均。由于在任意点 $x$ 处通常至多只有一个观测，我们退而求其次，采用
+\begin{equation}
+\hat{f}(x) = \operatorname{Ave}(y_i \mid x_i \in N_k(x)), \tag{2.14}
+\end{equation}
+其中“Ave”表示平均，$N_k(x)$ 是包含 $\mathcal{T}$ 中离 $x$ 最近的 $k$ 个点的邻域。这里发生了两重近似：
+\begin{itemize}
+  \item 用样本数据的平均来近似期望；
+  \item 将在某一点处取条件放宽为在“靠近”目标点的某个区域上取条件。
+\end{itemize}
+当训练样本量 $N$ 很大时，邻域中的点很可能靠近 $x$；并且随着 $k$ 增大，平均值会更加稳定。事实上，在联合概率分布 $\Pr(X, Y)$ 满足温和的正则条件时，可以证明：当 $N, k \to \infty$ 且满足 $k/N \to 0$ 时，$\hat{f}(x) \to \mathrm{E}(Y \mid X = x)$。鉴于此，既然我们似乎已经有了一个通用近似器，为什么还要继续寻找其他方法呢？我们往往并没有非常大的样本。如果线性模型或某种更具结构性的模型是合适的，我们通常可以得到比 $k$ 近邻更稳定的估计，尽管此类知识同样必须从数据中学习。不过还存在其他问题，有时甚至是灾难性的。在第 2.5 节中我们看到，随着维数 $p$ 增大，$k$ 近邻邻域的度量大小也随之增大。因此，退而用最近邻域作为取条件的替代将会彻底失败。上述收敛性依然成立，但收敛\emph{速率}会随着维数的增加而降低。
+
+\begin{supderiv}[补充推导（选读）：$k$ 近邻估计在 $N, k \to \infty$ 且 $k/N \to 0$ 时的相合性]
+设训练样本 $(x_i, y_i)$（$i = 1, \dots, N$）独立同分布于联合分布 $\Pr(X, Y)$，输入矩阵记为 $\mathbf{X}$。固定目标点 $x \in \mathbb{R}^p$，定义条件均值 $\mu(z) = \mathrm{E}(Y|X = z)$ 与条件方差 $\sigma^2(z) = \mathrm{Var}(Y|X = z)$，并作如下温和正则假定：
+\begin{enumerate}
+  \item $\mu(z)$ 在 $z = x$ 处连续；
+  \item 条件方差一致有界，即存在常数 $M > 0$ 使 $\sigma^2(z) \le M$；
+  \item 对任意 $\delta > 0$，闭球 $B(x, \delta) = \{z \in \mathbb{R}^p : \|z - x\| \le \delta\}$（$\|\cdot\|$ 为欧氏范数）满足 $q(\delta) = \Pr(X \in B(x, \delta)) > 0$（当 $X$ 在 $x$ 处密度为正时成立）。
+\end{enumerate}
+记 $k$ 近邻半径为 $R_k = \max_{x_i \in N_k(x)} \|x_i - x\|$，指示函数为 $I(\cdot)$。
+
+第一步，计算给定 $\mathbf{X}$ 时 $\hat{f}(x)$ 的条件均值与条件方差。给定 $\mathbf{X}$ 后，$N_k(x)$ 中的样本下标随之确定，各 $y_i$ 条件独立且分别具有条件均值 $\mu(x_i)$ 与条件方差 $\sigma^2(x_i)$。由式 (2.14) 即 $\hat{f}(x) = \frac{1}{k}\sum_{x_i \in N_k(x)} y_i$，得
+\begin{align*}
+\mathrm{E}\big(\hat{f}(x) | \mathbf{X}\big)
+&= \frac{1}{k}\sum_{x_i \in N_k(x)} \mathrm{E}(y_i | \mathbf{X}) = \frac{1}{k}\sum_{x_i \in N_k(x)} \mu(x_i), \tag*{\small （条件期望线性性）} \\
+\mathrm{Var}\big(\hat{f}(x) | \mathbf{X}\big)
+&= \frac{1}{k^2}\sum_{x_i \in N_k(x)} \mathrm{Var}(y_i | \mathbf{X}) = \frac{1}{k^2}\sum_{x_i \in N_k(x)} \sigma^2(x_i) \le \frac{M}{k}. \tag*{\small （条件独立性与方差有界）}
+\end{align*}
+记条件偏倚 $b_N = \mathrm{E}(\hat{f}(x) | \mathbf{X}) - \mu(x) = \frac{1}{k}\sum_{x_i \in N_k(x)} [\mu(x_i) - \mu(x)]$。
+
+第二步，由 $k/N \to 0$ 证邻域半径 $R_k$ 与条件偏倚 $b_N$ 依概率趋于 $0$。对任意 $\delta > 0$，记落入球 $B(x, \delta)$ 内的训练点数为 $C_N(\delta) = \sum_{i=1}^{N} I(x_i \in B(x, \delta))$。$R_k > \delta$ 当且仅当球内样本数少于 $k$ 个，即 $C_N(\delta) < k$。各 $I(x_i \in B(x, \delta))$ 独立同分布且均值为 $q(\delta) > 0$；由 $k/N \to 0$，当 $N$ 充分大时有 $k/N < q(\delta)/2$，故
+\begin{align*}
+\Pr(R_k > \delta)
+&= \Pr\!\left(\frac{C_N(\delta)}{N} < \frac{k}{N}\right) \tag*{\small （事件等价并同除 $N$）} \\
+&\le \Pr\!\left(\left|\frac{C_N(\delta)}{N} - q(\delta)\right| > \frac{q(\delta)}{2}\right) \to 0. \tag*{\small （$k/N < q(\delta)/2$ 与弱大数定律）}
+\end{align*}
+对任意 $\varepsilon > 0$，由 $\mu(\cdot)$ 在 $x$ 处连续，存在 $\delta > 0$ 使 $\|z - x\| \le \delta$ 时 $|\mu(z) - \mu(x)| \le \varepsilon/2$。在事件 $\{R_k \le \delta\}$ 上，所有 $x_i \in N_k(x)$ 均满足 $\|x_i - x\| \le \delta$，由三角不等式得
+\[
+|b_N| \le \frac{1}{k}\sum_{x_i \in N_k(x)} |\mu(x_i) - \mu(x)| \le \frac{\varepsilon}{2}.
+\]
+取逆否事件，即有 $\Pr(|b_N| > \varepsilon/2) \le \Pr(R_k > \delta) \to 0$。
+
+第三步，结合 $k \to \infty$ 证条件方差趋于 $0$ 并合并得到相合性。由三角不等式 $|\hat{f}(x) - \mu(x)| \le |b_N| + |\hat{f}(x) - \mathrm{E}(\hat{f}(x) | \mathbf{X})|$，若左端大于 $\varepsilon$ 则右端至少一项大于 $\varepsilon/2$：
+\begin{align*}
+\Pr\big(|\hat{f}(x) - \mu(x)| > \varepsilon\big)
+&\le \Pr\!\left(|b_N| > \frac{\varepsilon}{2}\right) + \Pr\!\left(\big|\hat{f}(x) - \mathrm{E}(\hat{f}(x) | \mathbf{X})\big| > \frac{\varepsilon}{2}\right) \tag*{\small （并集界）} \\
+&= \Pr\!\left(|b_N| > \frac{\varepsilon}{2}\right) + \mathrm{E}_{\mathbf{X}}\!\left[\Pr\!\left(\big|\hat{f}(x) - \mathrm{E}(\hat{f}(x) | \mathbf{X})\big| > \frac{\varepsilon}{2} \,\Big|\, \mathbf{X}\right)\right] \tag*{\small （全期望公式）} \\
+&\le \Pr\!\left(|b_N| > \frac{\varepsilon}{2}\right) + \mathrm{E}_{\mathbf{X}}\!\left[\frac{\mathrm{Var}(\hat{f}(x) | \mathbf{X})}{(\varepsilon/2)^2}\right] \tag*{\small （条件 Chebyshev 不等式）} \\
+&\le \Pr\!\left(|b_N| > \frac{\varepsilon}{2}\right) + \frac{4M}{k\varepsilon^2}. \tag*{\small （代入方差上界 $M/k$）}
+\end{align*}
+当 $N, k \to \infty$ 且 $k/N \to 0$ 时，右端第一项因 $k/N \to 0$（邻域收缩，消去偏倚）趋于 $0$，第二项因 $k \to \infty$（局部平均样本增加，消去方差）趋于 $0$，故 $\hat{f}(x)$ 依概率收敛于 $\mu(x) = \mathrm{E}(Y|X = x)$。两个条件缺一不可：$k/N \not\to 0$ 时邻域不收缩而留下偏倚，$k$ 固定时方差不趋于 $0$。
+\end{supderiv}
+
+线性回归如何纳入这一框架？最简单的解释是，假设回归函数 $f(x)$ 关于其自变量近似呈线性：
+\begin{equation}
+f(x) \approx x^T \beta. \tag{2.15}
+\end{equation}
+这是一种基于模型的方法——我们为回归函数设定了一个模型。将 $f(x)$ 的这一线性模型代入式 (2.9) 中的 $\mathrm{EPE}$ 并求导，我们可以在理论上解出 $\beta$：
+\begin{equation}
+\beta = [\mathrm{E}(XX^T)]^{-1}\mathrm{E}(XY). \tag{2.16}
+\end{equation}
+注意，我们并\emph{没有}对 $X$ 取条件；相反，我们利用了关于函数关系的知识，在 $X$ 的取值上进行\emph{合并}。最小二乘解 (2.6) 相当于将式 (2.16) 中的期望替换为训练数据上的平均。
+
+\begin{supderiv}[补充推导：线性模型下的理论最优系数与样本最小二乘解的对应]
+假定 $\mathrm{E}(Y^2) < \infty$ 且 $\mathrm{E}(XX^T)$ 有限。将式 (2.15) 的线性函数 $f(X) = X^T\beta$ 代入式 (2.9)。因 $X^T\beta$ 为标量，有 $(X^T\beta)^2 = (X^T\beta)^T(X^T\beta) = \beta^T X X^T \beta$ 与 $Y(X^T\beta) = \beta^T(XY)$，展开得
+\begin{align*}
+\mathrm{EPE}(\beta)
+&= \mathrm{E}(Y - X^T\beta)^2 \tag*{\small （式 (2.9) 代入 $f(X) = X^T\beta$）} \\
+&= \mathrm{E}\big(Y^2 - 2\beta^T XY + \beta^T X X^T \beta\big) \tag*{\small （平方展开与标量转置恒等式）} \\
+&= \mathrm{E}(Y^2) - 2\beta^T \mathrm{E}(XY) + \beta^T \mathrm{E}(XX^T)\beta. \tag*{\small （期望线性性，常数 $\beta$ 提出期望外）}
+\end{align*}
+矩阵 $\mathrm{E}(XX^T)$ 满足 $[\mathrm{E}(XX^T)]^T = \mathrm{E}[(XX^T)^T] = \mathrm{E}(XX^T)$，故对称。应用向量求导规则 $\frac{\partial (\beta^T a)}{\partial \beta} = a$ 与 $\frac{\partial (\beta^T \mathbf{A} \beta)}{\partial \beta} = 2\mathbf{A}\beta$（$a \in \mathbb{R}^p$，$\mathbf{A}$ 对称）：
+\[
+\frac{\partial\,\mathrm{EPE}(\beta)}{\partial \beta} = -2\mathrm{E}(XY) + 2\mathrm{E}(XX^T)\beta.
+\]
+令一阶导数为零向量 $0 \in \mathbb{R}^p$，得 $\mathrm{E}(XX^T)\beta = \mathrm{E}(XY)$。若 $\mathrm{E}(XX^T)$ 非奇异，则其二阶导数 $2\mathrm{E}(XX^T)$ 严格正定（对任意非零 $u \in \mathbb{R}^p$，有 $u^T\mathrm{E}(XX^T)u = \mathrm{E}[(X^T u)^2] \ge 0$，且非奇异性排除等号），故唯一全局最小值点为式 (2.16)：
+\[
+\beta = [\mathrm{E}(XX^T)]^{-1}\mathrm{E}(XY).
+\]
+
+再验证样本均值替换与式 (2.6) 的对应。$\mathbf{X}$ 的第 $i$ 行为 $x_i^T$，按分块矩阵乘法有 $\mathbf{X}^T\mathbf{X} = \sum_{i=1}^{N} x_i x_i^T$ 与 $\mathbf{X}^T\mathbf{y} = \sum_{i=1}^{N} x_i y_i$。将式 (2.16) 中的两个期望分别替换为训练样本均值：
+\begin{align*}
+\left[\frac{1}{N}\sum_{i=1}^{N} x_i x_i^T\right]^{-1}\left(\frac{1}{N}\sum_{i=1}^{N} x_i y_i\right)
+&= \left(\frac{1}{N}\mathbf{X}^T\mathbf{X}\right)^{-1}\left(\frac{1}{N}\mathbf{X}^T\mathbf{y}\right) \tag*{\small （外积之和写作矩阵乘积）} \\
+&= N(\mathbf{X}^T\mathbf{X})^{-1}\cdot\frac{1}{N}\mathbf{X}^T\mathbf{y} \tag*{\small （数乘矩阵求逆 $(c\mathbf{A})^{-1} = c^{-1}\mathbf{A}^{-1}$）} \\
+&= (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y} = \hat{\beta}. \tag*{\small （因子 $N$ 与 $1/N$ 抵消，即式 (2.6)）}
+\end{align*}
+\end{supderiv}
+
+因此，$k$ 近邻和最小二乘最终都是用平均来近似条件期望。但二者在模型假设上截然不同：
+\begin{itemize}
+  \item 最小二乘假设 $f(x)$ 可以由全局线性函数很好地近似。
+  \item $k$ 近邻假设 $f(x)$ 可以由局部常数函数很好地近似。
+\end{itemize}
+尽管后者看起来更易接受，但我们已经看到，我们可能要为这种灵活性付出代价。
+
+\begin{supfig}{三种方法对同一个 $\mathrm{E}(Y\mid X=x)$ 的估计}
+仍用图 2.1--2.3 的模拟数据，把 ORANGE 编码为 $Y=1$，则 $\mathrm{E}(Y\mid X=x)=\Pr(\texttt{ORANGE}\mid X=x)$。最左图是由已知生成模型算出的真值，
+其余三图是在网格上算出的估计值；黑线是 0.5 等高线，即决策边界，紫色虚线是真实的边界。最小二乘用一个全局线性函数去近似，
+估计值是一个倾斜的平面，还会超出 $[0,1]$（图中按 0 和 1 截断着色）；15 近邻用局部平均去近似，形状跟得上，但有锯齿；
+1 近邻的“估计”只取 0 或 1。
+\supgraphic[1.0]{ch2-fitted-prob.pdf}
+\end{supfig}
+
+本书介绍的许多更现代的技术都是基于模型的，但远比刻板的线性模型灵活。例如，加性模型假设
+\begin{equation}
+f(X) = \sum_{j=1}^p f_j(X_j). \tag{2.17}
+\end{equation}
+这保留了线性模型的加性，但每个坐标函数 $f_j$ 都是任意的。结果表明，加性模型的最优估计会采用诸如 $k$ 近邻之类的技术，为每个坐标函数\emph{同时}近似其\emph{单变量}条件期望。因此，此时通过施加某些（往往不切实际的）模型假设——此处即加性——高维情形下估计条件期望的难题便一扫而空。
+
+我们对准则 (2.11) 满意吗？如果我们将 $L_2$ 损失函数替换为 $L_1$ 损失函数：$\mathrm{E}|Y - f(X)|$，会发生什么？此时的解是条件中位数，
+\begin{equation}
+\hat{f}(x) = \operatorname{median}(Y \mid X = x), \tag{2.18}
+\end{equation}
+这是另一种位置度量，其估计比条件均值的估计更稳健。$L_1$ 准则的导数存在不连续点，这阻碍了它的广泛应用。后面章节还将提及其他更具耐抗性的损失函数，但平方误差在解析上方便，而且最为流行。
+
+\begin{supderiv}[补充推导：$L_1$ 损失下的最优预测函数为条件中位数]
+与式 (2.11)–(2.12) 相同，由全期望公式得 $\mathrm{E}|Y - f(X)| = \mathrm{E}_X\big[\mathrm{E}_{Y|X}(|Y - f(X)| \,|\, X)\big]$，因此只需对每个固定 $x \in \mathbb{R}^p$ 求解一维极小化问题（假定 $\mathrm{E}(|Y| \,|\, X = x) < \infty$）：
+\[
+\min_{c \in \mathbb{R}} h(c), \qquad h(c) = \mathrm{E}_{Y|X}(|Y - c| \,|\, X = x).
+\]
+
+先看连续条件分布情形。设给定 $X = x$ 时 $Y$ 具有连续的条件概率密度函数 $p(y|x)$，条件累积分布函数记为 $F(c|x) = \Pr(Y \le c | X = x) = \int_{-\infty}^{c} p(y|x)\,dy$。按 $y \le c$ 与 $y > c$ 去掉绝对值并拆开积分：
+\begin{align*}
+h(c)
+&= \int_{-\infty}^{\infty} |y - c|\,p(y|x)\,dy \tag*{\small （条件期望的积分定义）} \\
+&= \int_{-\infty}^{c} (c - y)p(y|x)\,dy + \int_{c}^{\infty} (y - c)p(y|x)\,dy \tag*{\small （按 $y = c$ 拆去绝对值）} \\
+&= c\int_{-\infty}^{c} p(y|x)\,dy - \int_{-\infty}^{c} y\,p(y|x)\,dy \\
+&\quad + \int_{c}^{\infty} y\,p(y|x)\,dy - c\int_{c}^{\infty} p(y|x)\,dy. \tag*{\small （将不含 $y$ 的 $c$ 提出积分号外）}
+\end{align*}
+逐项关于 $c$ 求导（对第 1、4 项用乘积求导法则，对变限积分用微积分基本定理）：
+\begin{align*}
+h'(c)
+&= \left[\int_{-\infty}^{c} p(y|x)\,dy + c\,p(c|x)\right] - c\,p(c|x) \\
+&\quad - c\,p(c|x) - \left[\int_{c}^{\infty} p(y|x)\,dy - c\,p(c|x)\right] \tag*{\small （乘积法则与微积分基本定理）} \\
+&= \int_{-\infty}^{c} p(y|x)\,dy - \int_{c}^{\infty} p(y|x)\,dy \tag*{\small （四项 $\pm c\,p(c|x)$ 两两抵消）} \\
+&= F(c|x) - [1 - F(c|x)] = 2F(c|x) - 1. \tag*{\small （分布函数定义与归一性）}
+\end{align*}
+令 $h'(c) = 0$，得 $F(c|x) = 1/2$，即 $c = \mathrm{median}(Y|X = x)$。又因 $F(c|x)$ 单调不减，$h'(c)$ 单调不减（且 $h''(c) = 2p(c|x) \ge 0$），故 $h(c)$ 为凸函数，满足 $F(c|x) = 1/2$ 的条件中位数即为全局最小值点，对应式 (2.18) 的 $\hat{f}(x) = \mathrm{median}(Y|X = x)$。
+
+若条件分布没有密度（例如训练样本的经验分布，此时 $h(c)=\frac1N\sum_i|y_i-c|$），可以分情形验证条件中位数仍是最小值点；但 $h'(c)$ 在每个取值点 $y_i$ 处跳跃，这正是原书所说 $L_1$ 准则的导数不连续。
+\end{supderiv}
+
+\begin{supfig}{平方损失给出条件均值，绝对值损失给出条件中位数}
+设某个 $x$ 处 $Y\mid X=x$ 服从右偏的 Gamma(2,\,1) 分布（图 a）。图 b 画出两种期望损失随预测值 $c$ 的变化：平方损失在均值 2.00 处最小，
+绝对值损失在中位数 1.68 处最小。分布右偏时，均值被长尾拉向右侧，中位数不受影响，这就是正文说的中位数“更稳健”。
+\supgraphic[0.9]{ch2-mean-median.pdf}
+\end{supfig}
+
+当输出是分类变量 $G$ 时，我们该如何处理？同样的范式在此依然适用，只不过我们需要换一种损失函数来惩罚预测误差。估计 $\hat{G}$ 将在所有可能类别的集合 $\mathcal{G}$ 中取值。我们的损失函数可以用一个 $K \times K$ 矩阵 $\mathbf{L}$ 来表示，其中 $K = \operatorname{card}(\mathcal{G})$。$\mathbf{L}$ 的对角线元素为零，其余位置非负，其中 $L(k, \ell)$ 表示将属于类别 $\mathcal{G}_k$ 的观测归类为 $\mathcal{G}_\ell$ 所付出的代价。最常用的是\term{0--1 损失函数}{zero--one loss function}，此时所有误分类都按一个单位计罚。期望预测误差为
+\begin{equation}
+\mathrm{EPE} = \mathrm{E}[L(G, \hat{G}(X))], \tag{2.19}
+\end{equation}
+其中期望同样是关于联合分布 $\Pr(G, X)$ 求取的。我们再次取条件，可将 $\mathrm{EPE}$ 写为
+\begin{equation}
+\mathrm{EPE} = \mathrm{E}_X \sum_{k=1}^{K} L[\mathcal{G}_k, \hat{G}(X)]\Pr(\mathcal{G}_k \mid X) \tag{2.20}
+\end{equation}
+并且同样只需逐点最小化 $\mathrm{EPE}$ 即可：
+\begin{equation}
+\hat{G}(x) = \operatorname{argmin}_{g \in \mathcal{G}} \sum_{k=1}^{K} L(\mathcal{G}_k, g)\Pr(\mathcal{G}_k \mid X = x). \tag{2.21}
+\end{equation}
+在 0--1 损失函数下，上式简化为
+\begin{equation}
+\hat{G}(x) = \operatorname{argmin}_{g \in \mathcal{G}} [1 - \Pr(g \mid X = x)] \tag{2.22}
+\end{equation}
+或简写为
+\begin{equation}
+\hat{G}(x) = \mathcal{G}_k \quad \text{若 } \Pr(\mathcal{G}_k \mid X = x) = \max_{g \in \mathcal{G}} \Pr(g \mid X = x). \tag{2.23}
+\end{equation}
+
+这一合乎情理的解称为\term{贝叶斯分类器}{Bayes classifier}，它表明我们利用条件（离散）分布 $\Pr(G \mid X)$ 将观测归入最可能的类别。图 2.5 给出了我们这一模拟示例的贝叶斯最优决策边界。贝叶斯分类器的错误率称为\term{贝叶斯错误率}{Bayes rate}。
+
+\begin{supderiv}[补充推导：由 0--1 损失推导贝叶斯分类器]
+定性输出 $G$ 取值于有限集合 $\mathcal{G} = \{\mathcal{G}_1, \dots, \mathcal{G}_K\}$，记 $\Pr(\mathcal{G}_k|X)$ 为 $\Pr(G = \mathcal{G}_k|X)$ 的简记。先由式 (2.19) 推得式 (2.20)：
+\begin{align*}
+\mathrm{EPE}
+&= \mathrm{E}\big[L(G, \hat{G}(X))\big] \tag*{\small （式 (2.19)）} \\
+&= \mathrm{E}_X\Big\{\mathrm{E}_{G|X}\big[L(G, \hat{G}(X)) | X\big]\Big\} \tag*{\small （全期望公式）} \\
+&= \mathrm{E}_X \sum_{k=1}^{K} L[\mathcal{G}_k, \hat{G}(X)]\Pr(\mathcal{G}_k|X). \tag*{\small （离散变量条件期望定义，即式 (2.20)）}
+\end{align*}
+外层 $\mathrm{E}_X$ 为非负加权平均，且给定 $X = x$ 后内层求和仅取决于预测类别 $\hat{G}(x) = g \in \mathcal{G}$ 的取值。与回归情形式 (2.12) 同理，逐点最小化内层条件期望损失即可最小化整体 $\mathrm{EPE}$，得式 (2.21)：
+\[
+\hat{G}(x) = \mathrm{argmin}_{g \in \mathcal{G}} \sum_{k=1}^{K} L(\mathcal{G}_k, g)\Pr(\mathcal{G}_k|X = x).
+\]
+在 0--1 损失下，预测正确时损失为 $0$、误分类时损失为 $1$，即 $L(\mathcal{G}_k, g) = 1 - I(\mathcal{G}_k = g)$（$I(\cdot)$ 为指示函数）。代入式 (2.21) 的目标函数化简：
+\begin{align*}
+\sum_{k=1}^{K} L(\mathcal{G}_k, g)\Pr(\mathcal{G}_k|X = x)
+&= \sum_{k=1}^{K} \big[1 - I(\mathcal{G}_k = g)\big]\Pr(\mathcal{G}_k|X = x) \tag*{\small （代入 0--1 损失定义）} \\
+&= \sum_{k=1}^{K} \Pr(\mathcal{G}_k|X = x) - \sum_{k=1}^{K} I(\mathcal{G}_k = g)\Pr(\mathcal{G}_k|X = x) \tag*{\small （求和线性性）} \\
+&= 1 - \Pr(g|X = x), \tag*{\small （概率归一性与指示函数筛选）}
+\end{align*}
+其中 $\Pr(g|X = x)$ 为 $\Pr(G = g|X = x)$ 的简记。由此式 (2.21) 化为式 (2.22)：
+\[
+\hat{G}(x) = \mathrm{argmin}_{g \in \mathcal{G}} [1 - \Pr(g|X = x)].
+\]
+因为 $1 - \Pr(g|X = x)$ 是 $\Pr(g|X = x)$ 的严格递减函数，最小化 $1 - \Pr(g|X = x)$ 等价于最大化条件后验概率 $\Pr(g|X = x)$，即得贝叶斯分类器式 (2.23)：
+\[
+\hat{G}(x) = \mathcal{G}_k \quad \text{若 } \Pr(\mathcal{G}_k|X = x) = \max_{g \in \mathcal{G}} \Pr(g|X = x)
+\]
+（若多个类别并列最大，任选其一均达到相同的最小条件期望损失）。将式 (2.23) 代回式 (2.20)，相应的最小期望预测误差（贝叶斯错误率）为
+\[
+\mathrm{E}_X\left[1 - \max_{g \in \mathcal{G}} \Pr(g|X)\right].
+\]
+\end{supderiv}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig2-5.pdf}   % book: Figure 2.5
+  \caption{图 2.1、2.2 和 2.3 中模拟示例的最优贝叶斯决策边界。由于每个类别的生成密度已知，该边界可以精确计算出来（习题 2.2）。}
+\end{figure}
+
+我们再次看到，$k$ 近邻分类器直接近似了这一解——在最近邻域中进行多数投票恰恰相当于此，只不过将某一点处的条件概率放宽为该点某一邻域内的条件概率，并用训练样本中的比例来估计概率。
+
+假设对于一个二分类问题，我们采用哑变量方法，用一个二分类变量 $Y$ 来编码 $G$，随后采用平方误差损失进行估计。若 $\mathcal{G}_1$ 对应 $Y = 1$，则有 $\hat{f}(X) = \mathrm{E}(Y \mid X) = \Pr(G = \mathcal{G}_1 \mid X)$。类似地，对于 $K$ 分类问题，有 $\mathrm{E}(Y_k \mid X) = \Pr(G = \mathcal{G}_k \mid X)$。这表明，先执行我们的哑变量回归过程、再归类到拟合值最大的类别，是表示贝叶斯分类器的另一种方式。尽管这一理论是精确的，但在实践中可能会出现问题，具体取决于所用的回归模型。例如，当使用线性回归时，$\hat{f}(X)$ 未必为正，我们可能会对将其用作概率估计值心存疑虑。我们将在第 4 章讨论对 $\Pr(G \mid X)$ 建模的多种方法。

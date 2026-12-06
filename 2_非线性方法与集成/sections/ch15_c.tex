@@ -1,0 +1,92 @@
+\subsection{随机森林的分析\hardmark}
+
+本节我们分析随机森林采用额外随机化时的作用机制。在本次讨论中，我们聚焦于回归与平方误差损失，因为这足以抓住核心要点，而 0--1 损失下的偏倚与方差更为复杂（见 7.3.1 节）。此外，即使面对分类问题，我们也可以将随机森林的平均视为类别后验概率的估计，此时偏倚和方差同样是恰当的刻画指标。
+
+\subsubsection{方差与去相关效应}
+
+随机森林回归估计量的极限形式（$B \to \infty$）为
+\begin{equation}
+  \hat{f}_{\mathrm{rf}}(x) = \mathrm{E}_{\Theta \mid \mathbf{Z}} T(x; \Theta(\mathbf{Z})), \tag{15.4}
+\end{equation}
+其中我们显式写出了它对训练数据 $\mathbf{Z}$ 的依赖。这里我们考虑单个目标点 $x$ 处的估计。由式 (15.1) 我们看到
+\begin{equation}
+  \mathrm{Var}\hat{f}_{\mathrm{rf}}(x) = \rho(x)\sigma^2(x). \tag{15.5}
+\end{equation}
+其中
+\begin{itemize}
+  \item $\rho(x)$ 是参与平均的任意一对树之间的\emph{抽样}相关：
+  \begin{equation}
+    \rho(x) = \mathrm{corr}[T(x; \Theta_1(\mathbf{Z})), T(x; \Theta_2(\mathbf{Z}))], \tag{15.6}
+  \end{equation}
+  其中 $\Theta_1(\mathbf{Z})$ 和 $\Theta_2(\mathbf{Z})$ 是在随机抽得的 $\mathbf{Z}$ 上生长出的一对随机抽取的随机森林树；
+  \item $\sigma^2(x)$ 是任意随机抽取的单棵树的抽样方差，
+  \begin{equation}
+    \sigma^2(x) = \mathrm{Var}\,T(x; \Theta(\mathbf{Z})). \tag{15.7}
+  \end{equation}
+\end{itemize}
+
+人们很容易将 $\rho(x)$ 与\emph{给定}随机森林集成中拟合树之间的平均相关混淆，即将拟合树看作 $N$ 维向量，在给定数据的条件下计算这些向量之间的平均两两相关。事实\emph{并非}如此；这种条件相关与平均过程没有直接关系，而 $\rho(x)$ 对 $x$ 的依赖也提醒我们注意这一区别。相反，$\rho(x)$ 是一对随机森林树在 $x$ 处取值的理论相关：先从总体中重复抽取训练样本 $\mathbf{Z}$，再抽取一对随机森林树，由此诱导出这一相关。用统计术语来说，这是由 $\mathbf{Z}$ 与 $\Theta$ 的\emph{抽样分布}诱导出的相关。
+
+更确切地说，计算式 (15.6) 和式 (15.7) 时所取平均涵盖的变异既包括：
+\begin{itemize}
+  \item 给定 $\mathbf{Z}$ 条件下，由自助抽样以及每次切分时的特征抽样引起的变异；
+  \item $\mathbf{Z}$ 自身的抽样变异。
+\end{itemize}
+事实上，一对树在 $x$ 处拟合值的条件协方差为零，因为自助抽样与特征抽样是独立同分布的；见习题 15.5。
+
+下面的演示基于模拟模型
+\begin{equation}
+  Y = \frac{1}{\sqrt{50}} \sum_{j=1}^{50} X_j + \varepsilon, \tag{15.8}
+\end{equation}
+其中所有 $X_j$ 和 $\varepsilon$ 均独立同分布且服从 Gaussian 分布。我们使用 500 个样本量为 100 的训练集，以及单个包含 600 个测试位置的集合。由于回归树关于 $\mathbf{Z}$ 是非线性的，下面看到的模式会随模型结构的不同而有所差异。
+
+图 15.9 展示了树对之间的相关 (15.6) 如何随 $m$ 减小而降低：对于不同的训练集 $\mathbf{Z}$，如果一对树未使用相同的切分变量，它们在 $x$ 处的预测往往更不相似。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig15-9.pdf}   % book: Figure 15.9
+  \caption{随机森林回归算法所抽树对之间的相关随 $m$ 的变化。箱线图表示在 600 个随机选取的预测点 $x$ 处的相关。}
+\end{figure}
+
+在图 15.10 的左图中，我们考察单棵树预测的方差 $\mathrm{Var}\,T(x; \Theta(\mathbf{Z}))$（在从我们的模拟模型中随机抽取的 600 个预测点 $x$ 上取平均）。这是总方差，可利用标准的条件方差论证分解为两部分（见习题 15.5）：
+\begin{equation}
+  \begin{array}{@{}c@{${}={}$}c@{${}+{}$}c@{}}
+    \mathrm{Var}_{\Theta,\mathbf{Z}} T(x; \Theta(\mathbf{Z})) & \mathrm{Var}_{\mathbf{Z}} \mathrm{E}_{\Theta \mid \mathbf{Z}} T(x; \Theta(\mathbf{Z})) & \mathrm{E}_{\mathbf{Z}} \mathrm{Var}_{\Theta \mid \mathbf{Z}} T(x; \Theta(\mathbf{Z})) \\[3pt]
+    \text{总方差} & \mathrm{Var}_{\mathbf{Z}} \hat{f}_{\mathrm{rf}}(x) & \mathbf{Z}\text{ 内方差}
+  \end{array}
+  \tag{15.9}
+\end{equation}
+第二项是 $\mathbf{Z}$ 内方差——由随机化产生，随 $m$ 减小而增大。第一项实际上是随机森林集成的抽样方差（见右图），随 $m$ 减小而减小。在 $m$ 的大部分取值范围内，单棵树的方差没有明显变化；因此根据式 (15.5)，集成的方差远低于单棵树的这一方差。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig15-10.pdf}   % book: Figure 15.10
+  \caption{模拟结果。左图展示了单棵随机森林树的平均方差随 $m$ 的变化。“Within $\mathbf{Z}$”指由自助抽样与切分变量抽样引起的平均样本内方差贡献 (15.9)。“Total”包含 $\mathbf{Z}$ 的抽样变异。水平线表示单棵充分生长的树（不做自助抽样）的平均方差。右图展示了集成的平均均方误差、偏倚平方和方差随 $m$ 的变化。注意方差坐标轴位于右侧（尺度相同，水平不同）。水平线表示充分生长的树的平均偏倚平方。}
+\end{figure}
+
+\begin{supfig}{同一点上的两层随机性：训练集之间与训练集之内}
+\supgraphic[0.98]{S13-twolevel.pdf}
+设定同式 (15.8)（$N = 100$，$p = 50$），固定一个测试点 $x_0$（真值 $\mu(x_0) = -0.29$）。每一行是一个训练集 $\mathbf Z$：
+浅点是这片森林中 30 棵树在 $x_0$ 处的预测，它们的散布来自自助抽样和切分变量的随机选取，即式 (15.9) 中的训练集之内的方差；
+菱形是整片森林的预测，各行菱形的散布就是 $\mathrm{Var}_{\mathbf Z}\hat f_{\mathrm{rf}}(x_0)$。图中的方差用 200 个训练集估计。
+\begin{itemize}[leftmargin=1.5em]
+  \item 训练集之内的方差两边都约 1.74，单棵树始终很“抖”；$m$ 从 50 降到 5，训练集之间的方差从 0.124 降到 0.062，森林的方差减半。
+  \item 训练集之间的方差除以总方差，就是式 (15.6) 的 $\rho(x_0)$：$m = 50$ 时 0.066，$m = 5$ 时 0.034，与图 15.9 两端一致。
+        这和多中心研究中的组内相关系数（ICC）是一回事：同一中心的两名患者相互独立地抽取，却因为共有同一个中心效应而相关；
+        同一训练集上的两棵树也是这样。
+  \item 两条竖线之差是偏倚（式 (15.10)）：森林预测的平均（约 $-0.05$）比真值更靠近 0，见 15.4.2 节。
+\end{itemize}
+\end{supfig}
+
+\subsubsection{偏倚}
+
+与 bagging 一样，随机森林的偏倚与任意单棵抽样树 $T(x; \Theta(\mathbf{Z}))$ 的偏倚相同：
+\begin{align}
+  \mathrm{Bias}(x) &= \mu(x) - \mathrm{E}_{\mathbf{Z}} \hat{f}_{\mathrm{rf}}(x) \notag \\
+  &= \mu(x) - \mathrm{E}_{\mathbf{Z}} \mathrm{E}_{\Theta \mid \mathbf{Z}} T(x; \Theta(\mathbf{Z})). \tag{15.10}
+\end{align}
+由于随机化和缩小的样本空间施加了限制，这一偏倚（按绝对值计）通常也大于在 $\mathbf{Z}$ 上生长的未剪枝树的偏倚。因此，bagging 或随机森林所带来的预测改进\emph{完全源于方差的降低}。
+
+关于偏倚的任何讨论都依赖于未知的真实函数。图 15.10（右图）展示了我们这一加性模型模拟的偏倚平方（由 500 次实现估计得到）。尽管不同模型的偏倚曲线在形状与变化率上可能各有差异，总体趋势都是 $m$ 减小时偏倚增大。图中还展示了均方误差，我们看到在 $m$ 的选择上存在经典的偏倚--方差权衡。对所有 $m$，随机森林的偏倚平方都大于单棵树的偏倚平方（水平线）。
+
+这些模式提示了与岭回归（3.4.1 节）的相似性。在线性模型中，当存在大量系数大小相近的变量时，岭回归很有用：它将这些变量的系数向零收缩，并将强相关变量的系数彼此拉近。尽管训练样本量可能不足以让所有变量都进入模型，但借助岭回归实现的这种正则化能够稳定模型，让所有变量都能发挥作用（尽管作用有所减弱）。取较小 $m$ 的随机森林执行了类似的平均过程。每个有关变量都能轮流作为主切分，而集成平均降低了任意单个变量的贡献。由于模拟例子 (15.8) 基于包含全部变量的线性模型，岭回归取得了更低的均方误差（约 0.45，此时 $\mathrm{df}(\lambda_{\mathrm{opt}}) \approx 29$）。

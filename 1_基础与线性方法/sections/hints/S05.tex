@@ -1,0 +1,8 @@
+% S05 的自测提示（每题几句思路，见 STYLE.md 第 6 节末）
+\subsection*{第 4 章}
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item Hessian 等于 $-\mathbf{X}^T\mathbf{W}\mathbf{X}$，权重 $w_i = p_i(1 - p_i) > 0$，所以对任意 $u$ 有 $u^T(\cdot)u = -\sum_i w_i (x_i^T u)^2 \le 0$；$\mathbf{X}$ 列满秩时 $u \ne 0$ 必有 $\mathbf{X}u \ne 0$，取严格不等号。得分方程是 $\mathbf{X}^T(\mathbf{y} - \hat{\mathbf{p}}) = 0$：第一行（常数列）给出预测总数等于观测总数，其余各行给出其他等式。
+  \item 每轮用当前 $\hat{p}_i$ 算权重 $w_i$ 和调整响应 $z_i$（式 (4.27)），做一次加权最小二乘。几轮之内就会收敛，结果应与表 4.2 一致。
+  \item (a) 对数比值加上 $\log(s_1/s_0)$（$s_1, s_0$ 是病例、对照的入样概率），而 $s_1/s_0$ 可以用 $\tilde{\pi}$ 和 $\pi$ 表示出来。本例截距偏高 $\log 19 \approx 2.94$，真实风险 5\% 的人被预测为约 50\%。
+        (b) 这是准完全分离（见 4.4.5 节和本章末的延伸框），该变量的系数估计会趋于无穷。可以用 Firth 回归，或给系数加弱信息先验；不要因为软件报错就直接删掉这个变量。
+\end{enumerate}

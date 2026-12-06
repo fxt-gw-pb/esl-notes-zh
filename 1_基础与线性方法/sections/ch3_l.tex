@@ -1,0 +1,157 @@
+\subsubsection{分组 lasso}
+
+在一些问题中，预测变量属于预先定义的组；例如属于同一生物学通路的基因，或用于表示分类预测变量各水平的指示变量（哑变量）集合。在这种情形下，人们可能希望将同一组内的成员一并收缩和选择。\term{分组 lasso}{grouped lasso}是实现这一目标的一种方法。假设将 $p$ 个预测变量划分为 $L$ 组，其中第 $\ell$ 组包含 $p_\ell$ 个变量。为记号简便，我们用矩阵 $\mathbf{X}_\ell$ 表示对应于第 $\ell$ 组的预测变量，其系数向量为 $\beta_\ell$。分组 lasso 最小化如下凸准则
+\begin{equation}
+  \min_{\beta \in \mathbb{R}^p} \left( \|\mathbf{y} - \beta_0 \mathbf{1} - \sum_{\ell=1}^{L} \mathbf{X}_\ell \beta_\ell\|_2^2 + \lambda \sum_{\ell=1}^{L} \sqrt{p_\ell} \|\beta_\ell\|_2 \right), \tag{3.80}
+\end{equation}
+其中 $\sqrt{p_\ell}$ 项用于考虑各组大小的不同，而 $\|\cdot\|_2$ 是欧氏范数（不取平方）。由于向量 $\beta_\ell$ 的欧氏范数仅在其所有分量均为零时才为零，该过程在组和个体两个层面上均鼓励稀疏性。也就是说，对于某些 $\lambda$ 值，整组预测变量可能会退出模型。这一过程由 Bakin（1999）以及 Lin 与 Zhang（2006）提出，并由 Yuan 与 Lin（2007）加以研究和推广。其推广包括更一般的 $L_2$ 范数 $\|\eta\|_K = (\eta^T K \eta)^{1/2}$，以及允许预测变量组相互重叠（Zhao 等，2008）。它与拟合稀疏加性模型的方法也存在联系（Lin 与 Zhang，2006；Ravikumar 等，2008）。
+
+\begin{supderiv}[补充推导：分组 lasso 式 (3.80) 的整组置零条件、块软阈值解与 $\sqrt{p_\ell}$ 权重]
+设 $\mathbf{y}$ 与各组矩阵 $\mathbf{X}_\ell$（$\ell = 1, \ldots, L$）均已按列中心化（此时截距最优解 $\hat{\beta}_0 = 0$）。固定其余各组系数 $\beta_k$（$k \neq \ell$），记第 $\ell$ 组的偏残差为 $\mathbf{r}_{(-\ell)} = \mathbf{y} - \sum_{k \neq \ell} \mathbf{X}_k \beta_k$，将式 (3.80) 中与 $\beta_\ell$ 有关的项分离出来：
+\[
+\min_{\beta_\ell \in \mathbb{R}^{p_\ell}} \left( \|\mathbf{r}_{(-\ell)} - \mathbf{X}_\ell \beta_\ell\|_2^2 + \lambda\sqrt{p_\ell}\,\|\beta_\ell\|_2 \right).
+\]
+先求未平方的欧氏范数 $\|\beta_\ell\|_2$ 的次微分。当 $\beta_\ell \neq 0$ 时，$\|\beta_\ell\|_2$ 可微，梯度为 $\beta_\ell / \|\beta_\ell\|_2$；当 $\beta_\ell = 0$ 时，由 Cauchy--Schwarz 不等式，$g_\ell^T (\beta_\ell - 0) \le \|\beta_\ell\|_2$ 对一切 $\beta_\ell \in \mathbb{R}^{p_\ell}$ 成立当且仅当 $\|g_\ell\|_2 \le 1$，因此次微分集合为闭单位球 $\{g_\ell \in \mathbb{R}^{p_\ell} : \|g_\ell\|_2 \le 1\}$。（若误将惩罚平方为 $\|\beta_\ell\|_2^2$，其在 $\beta_\ell = 0$ 处梯度为 $2\beta_\ell = 0$，如同岭回归，无法将整组系数压缩为精确零。）
+
+凸目标函数的全局极小点 $\hat{\beta}_\ell$ 满足一阶次梯度条件：
+\begin{align*}
+-2\mathbf{X}_\ell^T(\mathbf{r}_{(-\ell)} - \mathbf{X}_\ell \hat{\beta}_\ell) + \lambda\sqrt{p_\ell}\, g_\ell &= 0, \tag*{\small （次微分包含零向量）} \\
+g_\ell = \frac{\hat{\beta}_\ell}{\|\hat{\beta}_\ell\|_2} \text{（若 } \hat{\beta}_\ell \neq 0\text{）}, \qquad \|g_\ell\|_2 &\le 1 \text{（若 } \hat{\beta}_\ell = 0\text{）}. \tag*{\small （$\|\beta_\ell\|_2$ 的次梯度刻画）}
+\end{align*}
+将 $\hat{\beta}_\ell = 0$ 代入第一式，得 $g_\ell = \frac{2}{\lambda\sqrt{p_\ell}}\mathbf{X}_\ell^T\mathbf{r}_{(-\ell)}$，该 $g_\ell$ 落在单位球内当且仅当
+\[
+2\|\mathbf{X}_\ell^T \mathbf{r}_{(-\ell)}\|_2 \le \lambda\sqrt{p_\ell}.
+\]
+这就是第 $\ell$ 组整组退出模型的充要条件。
+
+若组内设计矩阵满足标准正交化条件 $\mathbf{X}_\ell^T\mathbf{X}_\ell = \mathbf{I}_{p_\ell}$，则还可求出显式块软阈值解。当 $2\|\mathbf{X}_\ell^T\mathbf{r}_{(-\ell)}\|_2 > \lambda\sqrt{p_\ell}$ 时，必有 $\hat{\beta}_\ell \neq 0$，代入一阶条件得：
+\begin{align*}
+\left(2 + \frac{\lambda\sqrt{p_\ell}}{\|\hat{\beta}_\ell\|_2}\right)\hat{\beta}_\ell &= 2\mathbf{X}_\ell^T \mathbf{r}_{(-\ell)}, \tag*{\small （由 $\mathbf{X}_\ell^T\mathbf{X}_\ell = \mathbf{I}_{p_\ell}$ 合并 $\hat{\beta}_\ell$ 项）} \\
+2\|\hat{\beta}_\ell\|_2 + \lambda\sqrt{p_\ell} &= 2\|\mathbf{X}_\ell^T \mathbf{r}_{(-\ell)}\|_2, \tag*{\small （两边取欧氏范数，左端括号内标量为正）} \\
+\|\hat{\beta}_\ell\|_2 &= \|\mathbf{X}_\ell^T \mathbf{r}_{(-\ell)}\|_2 - \frac{\lambda\sqrt{p_\ell}}{2}. \tag*{\small （解出 $\|\hat{\beta}_\ell\|_2$）}
+\end{align*}
+将 $\|\hat{\beta}_\ell\|_2$ 回代第一式并合并置零情形，得到块软阈值公式：
+\[
+\hat{\beta}_\ell = \left(1 - \frac{\lambda\sqrt{p_\ell}}{2\|\mathbf{X}_\ell^T \mathbf{r}_{(-\ell)}\|_2}\right)_+ \mathbf{X}_\ell^T \mathbf{r}_{(-\ell)}.
+\]
+由此立得两点结论：第一，当 $p_\ell = 1$ 时该式退化为普通 lasso 软阈值；当 $p_\ell > 1$ 且该组入模时，向量 $\mathbf{X}_\ell^T\mathbf{r}_{(-\ell)}$ 的所有分量按同一正因子等比例收缩，因此分组 lasso 产生的是“整组同进同出”的组级稀疏，一般不会在活跃组内部进一步产生个体零系数。第二，在纯噪声零模型 $\mathbf{r}_{(-\ell)} \sim N(0, \sigma^2\mathbf{I}_N)$ 下，有
+\[
+\mathrm{E}\|\mathbf{X}_\ell^T \mathbf{r}_{(-\ell)}\|_2^2 = \mathrm{tr}\!\big(\mathbf{X}_\ell^T \mathrm{Cov}(\mathbf{r}_{(-\ell)})\mathbf{X}_\ell\big) = \sigma^2\,\mathrm{tr}(\mathbf{I}_{p_\ell}) = \sigma^2 p_\ell,
+\]
+即 $\|\mathbf{X}_\ell^T \mathbf{r}_{(-\ell)}\|_2$ 的典型量级正比于 $\sqrt{p_\ell}$；惩罚项乘以 $\sqrt{p_\ell}$ 正是为了使不同大小的组具有可比的入模阈值。
+\end{supderiv}
+
+\subsubsection{lasso 的进一步性质}
+
+许多作者研究了当 $N$ 与 $p$ 增大时，lasso 及相关过程恢复正确模型的能力。这类工作的例子包括 Knight 与 Fu（2000）、Greenshtein 与 Ritov（2004）、Tropp（2004）、Donoho（2006b）、Meinshausen（2007）、Meinshausen 与 Bühlmann（2006）、Tropp（2006）、Zhao 与 Yu（2006）、Wainwright（2006）以及 Bunea 等（2007）。例如，Donoho（2006b）关注 $p > N$ 的情形，考察当约束界 $t$ 增大时的 lasso 解。在极限情形下，这给出所有训练误差为零的模型中具有最小 $L_1$ 范数的解。他证明，在对模型矩阵 $\mathbf{X}$ 施加一定假定的条件下，如果真实模型是稀疏的，该解能以高概率识别出正确的预测变量。
+
+这一领域的许多结果假定模型矩阵满足如下形式的条件：
+\begin{equation}
+  \max_{j \in \mathcal{S}^c} \|\mathbf{x}_j^T \mathbf{X}_{\mathcal{S}} (\mathbf{X}_{\mathcal{S}}^T \mathbf{X}_{\mathcal{S}})^{-1}\|_1 \le (1 - \epsilon) \quad \text{对某个 } \epsilon \in (0, 1]. \tag{3.81}
+\end{equation}
+其中 $\mathcal{S}$ 标引真实潜在模型中系数非零的特征子集，$\mathbf{X}_{\mathcal{S}}$ 为 $\mathbf{X}$ 中对应于这些特征的列。类似地，$\mathcal{S}^c$ 表示真实系数为零的特征，$\mathbf{X}_{\mathcal{S}^c}$ 为其对应的列。这意味着 $\mathbf{X}_{\mathcal{S}^c}$ 各列对 $\mathbf{X}_{\mathcal{S}}$ 作最小二乘回归所得的系数不会太大，也就是说，“好”变量 $\mathcal{S}$ 与多余变量 $\mathcal{S}^c$ 之间的相关性不会过高。
+
+\begin{supderiv}[补充推导：lasso 支撑恢复的不可表示条件 (3.81) 与收缩偏倚]
+先验证式 (3.81) 中矩阵乘积的回归含义。将多余变量列 $\mathbf{x}_j$（$j \in \mathcal{S}^c$）对真实支撑矩阵 $\mathbf{X}_{\mathcal{S}}$（假定 ${\mathbf{X}_{\mathcal{S}}}^T\mathbf{X}_{\mathcal{S}}$ 可逆）作最小二乘回归，所得回归系数向量为 $\hat{\gamma}_j = ({\mathbf{X}_{\mathcal{S}}}^T\mathbf{X}_{\mathcal{S}})^{-1}{\mathbf{X}_{\mathcal{S}}}^T\mathbf{x}_j$，其转置恰好是式 (3.81) 范数内的行向量 $\hat{\gamma}_j^T = \mathbf{x}_j^T\mathbf{X}_{\mathcal{S}}({\mathbf{X}_{\mathcal{S}}}^T\mathbf{X}_{\mathcal{S}})^{-1}$。
+
+设真实数据生成模型为 $\mathbf{y} = \mathbf{X}_{\mathcal{S}}\beta_{\mathcal{S}}^* + \varepsilon$，其中 $\beta_{\mathcal{S}}^*$ 的每个分量均非零、真实符号向量记为 $s_{\mathcal{S}} = \mathrm{sign}(\beta_{\mathcal{S}}^*) \in \{-1, 1\}^{|\mathcal{S}|}$，其余变量真实系数 $\beta_{\mathcal{S}^c}^* = 0$。假定 lasso 解 $\hat{\beta}$ 正确恢复了真实支撑与符号，即 $\hat{\beta}_{\mathcal{S}^c} = 0$ 且 $\mathrm{sign}(\hat{\beta}_{\mathcal{S}}) = s_{\mathcal{S}}$。由活跃集驻点条件式 (3.58) 对 $\mathcal{S}$ 解出 $\hat{\beta}_{\mathcal{S}}$：
+\begin{align*}
+{\mathbf{X}_{\mathcal{S}}}^T(\mathbf{y} - \mathbf{X}_{\mathcal{S}}\hat{\beta}_{\mathcal{S}}) &= \lambda s_{\mathcal{S}}, \tag*{\small （式 (3.58) 写为矩阵形式）} \\
+{\mathbf{X}_{\mathcal{S}}}^T\mathbf{X}_{\mathcal{S}}(\beta_{\mathcal{S}}^* - \hat{\beta}_{\mathcal{S}}) + {\mathbf{X}_{\mathcal{S}}}^T\varepsilon &= \lambda s_{\mathcal{S}}, \tag*{\small （代入 $\mathbf{y} = \mathbf{X}_{\mathcal{S}}\beta_{\mathcal{S}}^* + \varepsilon$）} \\
+\hat{\beta}_{\mathcal{S}} &= \beta_{\mathcal{S}}^* + ({\mathbf{X}_{\mathcal{S}}}^T\mathbf{X}_{\mathcal{S}})^{-1}{\mathbf{X}_{\mathcal{S}}}^T\varepsilon - \lambda({\mathbf{X}_{\mathcal{S}}}^T\mathbf{X}_{\mathcal{S}})^{-1} s_{\mathcal{S}}. \tag*{\small （左乘 $({\mathbf{X}_{\mathcal{S}}}^T\mathbf{X}_{\mathcal{S}})^{-1}$ 解出 $\hat{\beta}_{\mathcal{S}}$）}
+\end{align*}
+末式中的 $-\lambda({\mathbf{X}_{\mathcal{S}}}^T\mathbf{X}_{\mathcal{S}})^{-1} s_{\mathcal{S}}$ 即为下一段提到的非零系数收缩偏倚。
+
+据此写出对应残差向量（记 $\mathbf{H}_{\mathcal{S}} = \mathbf{X}_{\mathcal{S}}({\mathbf{X}_{\mathcal{S}}}^T\mathbf{X}_{\mathcal{S}})^{-1}{\mathbf{X}_{\mathcal{S}}}^T$ 为 $\mathbf{X}_{\mathcal{S}}$ 列空间的投影矩阵）：
+\begin{align*}
+\mathbf{y} - \mathbf{X}_{\mathcal{S}}\hat{\beta}_{\mathcal{S}}
+&= \mathbf{X}_{\mathcal{S}}(\beta_{\mathcal{S}}^* - \hat{\beta}_{\mathcal{S}}) + \varepsilon \tag*{\small （代入 $\mathbf{y} = \mathbf{X}_{\mathcal{S}}\beta_{\mathcal{S}}^* + \varepsilon$）} \\
+&= \lambda\mathbf{X}_{\mathcal{S}}({\mathbf{X}_{\mathcal{S}}}^T\mathbf{X}_{\mathcal{S}})^{-1} s_{\mathcal{S}} + (\mathbf{I} - \mathbf{H}_{\mathcal{S}})\varepsilon. \tag*{\small （代入上一步 $\beta_{\mathcal{S}}^* - \hat{\beta}_{\mathcal{S}}$）}
+\end{align*}
+为保证所有多余变量 $j \in \mathcal{S}^c$ 留在模型之外（$\hat{\beta}_j = 0$），必须满足非活跃集驻点条件式 (3.59)，即 $|\mathbf{x}_j^T(\mathbf{y} - \mathbf{X}_{\mathcal{S}}\hat{\beta}_{\mathcal{S}})| \le \lambda$。将残差表达式代入并放缩：
+\begin{align*}
+\big|\mathbf{x}_j^T(\mathbf{y} - \mathbf{X}_{\mathcal{S}}\hat{\beta}_{\mathcal{S}})\big|
+&= \big|\lambda\,\hat{\gamma}_j^T s_{\mathcal{S}} + \mathbf{x}_j^T(\mathbf{I} - \mathbf{H}_{\mathcal{S}})\varepsilon\big| \tag*{\small （$\mathbf{x}_j^T\mathbf{X}_{\mathcal{S}}({\mathbf{X}_{\mathcal{S}}}^T\mathbf{X}_{\mathcal{S}})^{-1} = \hat{\gamma}_j^T$）} \\
+&\le \lambda |\hat{\gamma}_j^T s_{\mathcal{S}}| + \big|\mathbf{x}_j^T(\mathbf{I} - \mathbf{H}_{\mathcal{S}})\varepsilon\big| \tag*{\small （三角不等式）} \\
+&\le \lambda \|\hat{\gamma}_j\|_1 + \big|\mathbf{x}_j^T(\mathbf{I} - \mathbf{H}_{\mathcal{S}})\varepsilon\big|. \tag*{\small （$s_{\mathcal{S}}$ 分量全为 $\pm 1$，故 $|\hat{\gamma}_j^T s_{\mathcal{S}}| \le \|\hat{\gamma}_j\|_1$）}
+\end{align*}
+由于当真实符号满足 $s_{\mathcal{S}} = \mathrm{sign}(\hat{\gamma}_j)$ 时 $|\hat{\gamma}_j^T s_{\mathcal{S}}| = \|\hat{\gamma}_j\|_1$ 恰好取等，即便在无噪声情形（$\varepsilon = 0$）下，要对任意符号配置都不误选多余变量，也必须满足 $\|\hat{\gamma}_j\|_1 \le 1$；存在噪声时，则需留出严格裕量 $\epsilon \in (0, 1]$，即式 (3.81) 的 $\max_{j \in \mathcal{S}^c} \|\hat{\gamma}_j\|_1 \le 1 - \epsilon$，从而只需噪声投影满足 $|\mathbf{x}_j^T(\mathbf{I} - \mathbf{H}_{\mathcal{S}})\varepsilon| \le \lambda\epsilon$，即可保证式 (3.59) 对全体 $j \in \mathcal{S}^c$ 成立。
+\end{supderiv}
+
+就系数本身而言，lasso 收缩会使非零系数的估计值向零偏倚，且通常并不相合\footnote{统计学中的相合性是指，随着样本量增大，估计值收敛于真实值。}。减小这种偏倚的一种做法是，先运行 lasso 识别出非零系数集合，再对选出的特征集合拟合无约束线性模型。如果选出的集合很大，这种做法并不总是可行。或者，也可以先用 lasso 选出非零预测变量集合，再仅使用第一步选出的预测变量重新应用 lasso。这种方法称为\term{松弛 lasso}{relaxed lasso}（Meinshausen，2007）。其思路是用交叉验证估计 lasso 的初始惩罚参数，然后再次用交叉验证估计应用于已选预测变量集合的第二个惩罚参数。由于第二步中的变量面临来自噪声变量的“竞争”更少，交叉验证会倾向于选取更小的 $\lambda$ 值，从而它们的系数比初始估计收缩得更少。
+
+或者，也可以修改 lasso 惩罚函数，使较大的系数受到的收缩程度较轻；Fan 与 Li（2001）提出的\term{平滑截断绝对偏差}{smoothly clipped absolute deviation, SCAD}惩罚用 $J_a(\beta, \lambda)$ 替代 $\lambda|\beta|$，其中
+\begin{equation}
+  \frac{dJ_a(\beta, \lambda)}{d\beta} = \lambda \cdot \operatorname{sign}(\beta) \left[ I(|\beta| \le \lambda) + \frac{(a\lambda - |\beta|)_+}{(a - 1)\lambda} I(|\beta| > \lambda) \right] \tag{3.82}
+\end{equation}
+对某个 $a \ge 2$ 成立。方括号中的第二项减小了 lasso 对较大 $\beta$ 值的收缩量，$|\beta|$ 足够大（$|\beta| \ge a\lambda$）时最终不再收缩。图 3.20 展示了 SCAD 惩罚，以及 lasso 和 $|\beta|^{1-\nu}$。然而，该准则是非凸的，这是一个缺点，因为它使计算困难得多。\term{自适应 lasso}{adaptive lasso}（Zou，2006）采用形如 $\sum_{j=1}^p w_j |\beta_j|$ 的加权惩罚，其中 $w_j = 1/|\hat{\beta}_j|^\nu$，$\hat{\beta}_j$ 为普通最小二乘估计值，且 $\nu > 0$。这是第 3.4.3 节所讨论的 $|\beta|^q$ 惩罚（此处 $q = 1 - \nu$）的一种实用近似。自适应 lasso 能给出参数的相合估计值，同时保留了 lasso 颇具吸引力的凸性。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-20.pdf}   % book: Figure 3.20
+  \caption{lasso 与另外两种旨在减轻对大系数惩罚的非凸惩罚函数。对 SCAD 我们取 $\lambda = 1$ 和 $a = 4$，最后一幅子图取 $\nu = \frac{1}{2}$。}
+\end{figure}
+
+\begin{supfig}{从惩罚到估计：正交设计下的阈值函数}
+图 3.20 画的是惩罚本身。设 $\mathbf{X}$ 的列标准正交，则惩罚准则可以逐个系数分开最小化：对每个 $j$ 求 $\frac12(\hat\beta_j-\beta)^2+J(\beta)$ 的最小值点，$\hat\beta_j$ 为最小二乘估计（同表 3.4）。
+对式 (3.82) 积分得 SCAD 惩罚：$|\beta|\le\lambda$ 时为 $\lambda|\beta|$；$\lambda<|\beta|\le a\lambda$ 时为 $\bigl(2a\lambda|\beta|-\beta^2-\lambda^2\bigr)/\bigl(2(a-1)\bigr)$；$|\beta|>a\lambda$ 时为常数 $(a+1)\lambda^2/2$。
+下图三种惩罚的参数同图 3.20。lasso 是软阈值，大系数也被减去 $\lambda$；SCAD 在 $|\hat\beta_j|\le 2\lambda$ 时与 lasso 相同，在 $2\lambda$ 与 $a\lambda$ 之间线性过渡，$|\hat\beta_j|>a\lambda$ 后原样保留，不再收缩；$|\beta|^{1/2}$ 在阈值处跳跃，和最优子集的硬阈值相似。
+（SCAD 的这个显式解要求 $a>2$，Fan 与 Li 建议取 $a=3.7$。）
+\supgraphic[0.98]{S04-threshold-rules.pdf}
+\end{supfig}
+
+\begin{supnote}[补充理解：SCAD 何时不再收缩]
+原书这句写作“当 $a\to\infty$ 时最终不再收缩”，本讲义改为“$|\beta|\ge a\lambda$ 时”；SCAD 原文的年份原书作 2005，实为 2001 年（\emph{JASA} 第 96 卷）。由式 (3.82)，固定 $\beta$ 令 $a\to\infty$，方括号中第二项趋于 1，SCAD 的导数变回 $\lambda\cdot\mathrm{sign}(\beta)$，即退化为 lasso，收缩不减反同；而对固定的 $a$，$|\beta|\ge a\lambda$ 时 $(a\lambda-|\beta|)_+=0$，惩罚的导数为 0，大系数才不再被收缩（见上图中间一幅）。
+\end{supnote}
+
+\subsubsection{路径坐标优化}
+
+除了 LARS 算法之外，另一种计算 lasso 解的方法是简单的坐标下降。这一思想由 Fu（1998）和 Daubechies 等（2004）提出，随后由 Friedman 等（2007）、Wu 与 Lange（2008）等人加以研究和推广。其思路是固定 Lagrange 形式 (3.52) 中的惩罚参数 $\lambda$，在将其余参数固定于当前值的条件下，依次优化每个参数。
+
+假设所有预测变量均已标准化为零均值和单位范数。用 $\tilde{\beta}_k(\lambda)$ 表示惩罚参数为 $\lambda$ 时 $\beta_k$ 的当前估计值。我们可以重排式 (3.52)，将 $\beta_j$ 分离出来：
+\begin{equation}
+  R(\tilde{\beta}(\lambda), \beta_j) = \frac{1}{2} \sum_{i=1}^{N} \left( y_i - \sum_{k \neq j} x_{ik} \tilde{\beta}_k(\lambda) - x_{ij} \beta_j \right)^2 + \lambda \sum_{k \neq j} |\tilde{\beta}_k(\lambda)| + \lambda |\beta_j|, \tag{3.83}
+\end{equation}
+其中我们省去了截距项，并为方便起见引入了因子 $\frac{1}{2}$。这可以视为一个单变量 lasso 问题，其响应变量为偏残差 $y_i - \tilde{y}_i^{(j)} = y_i - \sum_{k \neq j} x_{ik} \tilde{\beta}_k(\lambda)$。该问题有显式解，由此得到更新
+\begin{equation}
+  \tilde{\beta}_j(\lambda) \leftarrow S\left( \sum_{i=1}^{N} x_{ij} (y_i - \tilde{y}_i^{(j)}), \lambda \right). \tag{3.84}
+\end{equation}
+这里 $S(t, \lambda) = \operatorname{sign}(t)(|t| - \lambda)_+$ 是表 3.4（原书第 71 页）中的软阈值算子。$S(\cdot)$ 的第一个自变量是偏残差对标准化变量 $x_{ij}$ 作简单最小二乘回归所得的系数。反复迭代式 (3.84)——依次循环遍历每个变量直至收敛——即可得到 lasso 估计值 $\hat{\beta}(\lambda)$。
+
+\begin{supderiv}[补充推导：坐标下降单步更新式 (3.83)--(3.84)、残差增量更新与起点 $\lambda_{\max}$]
+在 3.8.6 节的标准化约定下，每个预测变量均值为零且具有\emph{单位范数}，即 $\sum_{i=1}^{N} x_{ij}^2 = \langle \mathbf{x}_j, \mathbf{x}_j\rangle = 1$（并假定 $\mathbf{y}$ 已中心化以省去截距项）。记第 $j$ 个变量的偏残差为 $r_i^{(j)} = y_i - \tilde{y}_i^{(j)} = y_i - \sum_{k \neq j} x_{ik}\tilde{\beta}_k(\lambda)$，将式 (3.83) 按 $\beta_j$ 展开并配方（把不含 $\beta_j$ 的项合并记为常数 $C_j, C_j'$）：
+\begin{align*}
+R(\tilde{\beta}(\lambda), \beta_j)
+&= \frac{1}{2}\sum_{i=1}^{N} \big(r_i^{(j)} - x_{ij}\beta_j\big)^2 + \lambda|\beta_j| + \lambda\sum_{k \neq j} |\tilde{\beta}_k(\lambda)| \tag*{\small （代入偏残差 $r_i^{(j)}$）} \\
+&= \frac{1}{2}\!\left(\sum_{i=1}^{N} x_{ij}^2\right)\!\beta_j^2 - \!\left(\sum_{i=1}^{N} x_{ij} r_i^{(j)}\right)\!\beta_j + \lambda|\beta_j| + C_j \tag*{\small （展开平方，常数项并入 $C_j$）} \\
+&= \frac{1}{2}(\beta_j - t_j)^2 + \lambda|\beta_j| + C_j', \tag*{\small （由 $\sum_{i=1}^{N} x_{ij}^2 = 1$ 配方，记 $t_j = \sum_{i=1}^{N} x_{ij} r_i^{(j)}$）}
+\end{align*}
+其中 $t_j = \sum_{i=1}^{N} x_{ij}(y_i - \tilde{y}_i^{(j)}) / \sum_{i=1}^{N} x_{ij}^2 = \sum_{i=1}^{N} x_{ij}(y_i - \tilde{y}_i^{(j)})$ 正是偏残差对单位范数变量 $\mathbf{x}_j$ 的简单最小二乘回归系数（因已按单位范数而非单位方差标准化，式 (3.84) 中不含因子 $1/N$）。最小化单变量目标 $\frac{1}{2}(\beta_j - t_j)^2 + \lambda|\beta_j|$，由表 3.4 的软阈值公式（证明见习题 3.16）直接得到更新式 (3.84)：
+\[
+\tilde{\beta}_j(\lambda) \leftarrow S(t_j, \lambda) = \mathrm{sign}(t_j)(|t_j| - \lambda)_+.
+\]
+
+接着推导快速增量更新公式。维护当前全残差向量 $\mathbf{r} = \mathbf{y} - \sum_{k=1}^{p} \mathbf{x}_k \tilde{\beta}_k(\lambda)$，将偏残差向量 $\mathbf{r}^{(j)} = \mathbf{y} - \tilde{\mathbf{y}}^{(j)}$ 用 $\mathbf{r}$ 表示：
+\begin{align*}
+\mathbf{r}^{(j)} &= \mathbf{r} + \tilde{\beta}_j(\lambda)\mathbf{x}_j, \tag*{\small （补回被减去的第 $j$ 项）} \\
+t_j &= \langle \mathbf{x}_j, \mathbf{r}^{(j)} \rangle = \langle \mathbf{x}_j, \mathbf{r} \rangle + \tilde{\beta}_j(\lambda). \tag*{\small （利用 $\langle \mathbf{x}_j, \mathbf{x}_j \rangle = 1$）}
+\end{align*}
+算出新值 $\tilde{\beta}_j^{\mathrm{new}} = S(t_j, \lambda)$ 后，仅当 $\tilde{\beta}_j^{\mathrm{new}} \neq \tilde{\beta}_j(\lambda)$ 时才需按 $\mathbf{r} \leftarrow \mathbf{r} - (\tilde{\beta}_j^{\mathrm{new}} - \tilde{\beta}_j(\lambda))\mathbf{x}_j$ 更新残差；当系数保持为 $0$ 时直接跳过，这正是正文指出该算法计算迅速的原因。
+
+最后确定网格路径的起点 $\lambda_{\max}$。将 $\tilde{\beta} = 0$ 代入式 (3.84)（或直接看驻点条件式 (3.59)）：$\hat{\beta}(\lambda) = 0$ 为全局最优解（每次坐标更新均保持为 $0$）当且仅当对所有 $j = 1, \ldots, p$ 均有 $S(\langle \mathbf{x}_j, \mathbf{y}\rangle, \lambda) = 0$，即 $|\langle \mathbf{x}_j, \mathbf{y}\rangle| \le \lambda$。满足此条件的最小 $\lambda$ 为
+\[
+\lambda_{\max} = \max_{1 \le j \le p} |\langle \mathbf{x}_j, \mathbf{y}\rangle|.
+\]
+\end{supderiv}
+
+\begin{supfig}{坐标下降的轨迹}
+两个输入，已标准化为零均值、单位范数，相关系数为 $\rho$，最小二乘解为 $(4,2)$（同图 3.18），$\lambda=1$。从 $\beta=0$ 出发，按式 (3.84) 轮流更新 $\beta_1$、$\beta_2$，每次只沿一个坐标轴移动，所以轨迹是阶梯形；灰线是准则 (3.83) 的等高线。
+$\rho=0.5$ 时 6 轮后与 lasso 解（星号）相差不到 0.001；$\rho=0.95$ 时等高线（在第一象限内是椭圆弧）又细又斜，每一步只能沿坐标轴挪一点，要 75 轮。输入高度相关时，坐标下降收敛得慢。
+\supgraphic[0.86]{S04-coord-descent.pdf}
+\end{supfig}
+
+我们也可以利用这一简单算法，在 $\lambda$ 的一组网格取值上高效地计算 lasso 解。我们从使 $\hat{\beta}(\lambda_{\max}) = 0$ 的最小值 $\lambda_{\max}$ 出发，将其略微减小，并循环遍历各个变量直至收敛。随后再次减小 $\lambda$ 并重复这一过程，将前一个解作为新 $\lambda$ 值的“热启动”。这种方法可能比 LARS 算法更快，在大型问题中尤为如此。其速度快的关键在于，随着 $j$ 变化，式 (3.84) 中的量可以迅速更新，而且更新往往只是保持 $\tilde{\beta}_j = 0$ 不变。另一方面，它给出的是 $\lambda$ 在网格取值上的解，而非整条解路径。同类算法可应用于弹性网、分组 lasso 以及许多其他惩罚项为各个参数函数之和的模型（Friedman 等，2010）。经过若干实质性修改后，它也可应用于融合 lasso（第 18.4.2 节）；细节见 Friedman 等（2007）。
+
+\subsection{计算方面的考虑}
+
+最小二乘拟合通常通过对矩阵 $\mathbf{X}^T\mathbf{X}$ 作 Cholesky 分解，或对 $\mathbf{X}$ 作 QR 分解来实现。对于 $N$ 个观测和 $p$ 个特征，Cholesky 分解需要 $p^3 + Np^2/2$ 次运算，而 QR 分解需要 $Np^2$ 次运算。视 $N$ 与 $p$ 的相对大小而定，Cholesky 分解有时会更快；另一方面，它的数值稳定性可能较差（Lawson 与 Hanson，1974\footnote{译注：原书正文与参考文献表均作 Hansen；该书作者为 Charles L.~Lawson 与 Richard J.~Hanson。}）。通过 LAR 算法计算 lasso 所需的计算量与一次最小二乘拟合同阶。

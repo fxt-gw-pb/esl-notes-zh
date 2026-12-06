@@ -1,0 +1,121 @@
+\subsection{文献注记}
+
+de Boor（1978）详细讨论了样条与 B 样条。Green 与 Silverman（1994）以及 Wahba（1990）对平滑样条与薄板样条作了全面阐述；后者还涵盖了再生核 Hilbert 空间。关于利用 RKHS 方法建立的多种非参数回归技术之间的联系，另见 Girosi 等（1995）与 Evgeniou 等（2000）。如 5.2.3 节所示的函数型数据建模，详见 Ramsay 与 Silverman（1997）。
+
+Daubechies（1992）是对小波的经典数学阐述。其他有用的参考资料包括 Chui（1992）与 Wickerhauser（1994）。Donoho 与 Johnstone（1994）在统计估计框架下发展了 SURE 收缩与选择技术；另见 Vidakovic（1999）。Bruce 与 Gao（1996）是一部实用的应用导论，其中还介绍了 S-PLUS 中的小波软件。
+
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{5.\arabic*}, leftmargin=*]
+  \item 证明式 (5.3) 中的截断幂基函数构成了具有所示两个结点的三次样条的一组基。
+
+  \item 设 $B_{i,M}(x)$ 为本章附录（原书第 186 页）通过序列 (5.77)--(5.78) 定义的 $M$ 阶 B 样条。
+  \begin{enumerate}[label=(\alph*)]
+    \item 用归纳法证明：当 $x \notin [\tau_i, \tau_{i+M}]$ 时，$B_{i,M}(x) = 0$。例如，这表明三次 B 样条的支集至多包含 5 个结点。
+    \item 用归纳法证明：当 $x \in (\tau_i, \tau_{i+M})$ 时，$B_{i,M}(x) > 0$。B 样条在其支集内部为正。
+    \item 用归纳法证明：$\sum_{i=1}^{K+M} B_{i,M}(x) = 1 \;\forall x \in [\xi_0, \xi_{K+1}]$。
+    \item 证明 $B_{i,M}$ 在 $[\xi_0, \xi_{K+1}]$ 上是 $M$ 阶（次数为 $M - 1$）的分段多项式，仅在结点 $\xi_1, \ldots, \xi_K$ 处有断点。
+    \item 证明 $M$ 阶 B 样条基函数是 $M$ 个均匀随机变量卷积的密度函数。
+  \end{enumerate}
+
+  \item 编写程序复现图 5.3（5.2.1 节，原书第 145 页）。
+
+  \item \recmark{} 考虑含 $K$ 个内结点的三次样条的截断幂表示。设
+  \begin{equation}
+    f(X) = \sum_{j=0}^{3} \beta_j X^j + \sum_{k=1}^{K} \theta_k (X - \xi_k)_+^3. \tag{5.70}
+  \end{equation}
+  证明自然三次样条的自然边界条件（5.2.1 节）蕴含如下对系数的线性约束：
+  \begin{equation}
+    \begin{aligned}
+      \beta_2 &= 0, & \qquad \sum_{k=1}^{K} \theta_k &= 0, \\
+      \beta_3 &= 0, & \qquad \sum_{k=1}^{K} \xi_k \theta_k &= 0.
+    \end{aligned} \tag{5.71}
+  \end{equation}
+  由此推导出式 (5.4) 与式 (5.5) 的基。
+
+  \item 编写程序，使用二次判别分析（4.3 节）对 \texttt{phoneme} 数据分类。由于存在许多相关特征，应使用自然三次样条的光滑基对其进行滤波（5.2.3 节）。预先确定五种不同的结点个数与位置方案，并用 10 折交叉验证作最终选择。\texttt{phoneme} 数据可从本书网站 \url{www-stat.stanford.edu/ElemStatLearn} 获取。
+
+  \item 假设希望拟合一个已知周期为 $T$ 的周期函数。说明如何修改截断幂基以实现这一目标。
+
+  \item \recmark{} \emph{平滑样条的推导}（Green 与 Silverman，1994）。设 $N \ge 2$，且 $g$ 是对数据对 $\{x_i, z_i\}_1^N$（其中 $a < x_1 < \cdots < x_N < b$）作插值的自然三次样条。这是一个在每个 $x_i$ 处均有结点的自然样条；由于这类函数构成一个 $N$ 维空间，我们可以确定其系数，使其精确插值序列 $z_i$。设 $\tilde{g}$ 是 $[a, b]$ 上任意其他插值这 $N$ 对数据的可微函数。
+  \begin{enumerate}[label=(\alph*)]
+    \item 令 $h(x) = \tilde{g}(x) - g(x)$。利用分部积分以及 $g$ 是自然三次样条这一事实，证明
+    \begin{align}
+      \int_a^b g''(x) h''(x)\,dx &= -\sum_{j=1}^{N-1} g'''(x_j^+)\{h(x_{j+1}) - h(x_j)\} \tag{5.72} \\
+                                 &= 0. \notag
+    \end{align}
+    \item 由此证明
+    \[
+      \int_a^b \tilde{g}''(t)^2\,dt \ge \int_a^b g''(t)^2\,dt,
+    \]
+    且等号仅当 $h$ 在 $[a, b]$ 上恒为零时成立。
+    \item 考虑惩罚最小二乘问题
+    \[
+      \min_f \left[ \sum_{i=1}^{N} (y_i - f(x_i))^2 + \lambda \int_a^b f''(t)^2\,dt \right].
+    \]
+    利用 (b) 说明该极小值点必为在每个 $x_i$ 处均有结点的三次样条。
+  \end{enumerate}
+
+  \item 在本章附录中，我们展示了如何利用 $(N + 4)$ 维 B 样条基更高效地完成平滑样条的计算。请描述一种略为简便的方案，它使用定义在 $N - 2$ 个内结点上的 $(N + 2)$ 维 B 样条基。
+
+  \item \recmark{} 推导平滑样条的 Reinsch 形式 $\mathbf{S}_\lambda = (\mathbf{I} + \lambda \mathbf{K})^{-1}$。
+
+  \item \recmark{} 推导 $\mathrm{Var}(\hat{f}_\lambda(x_0))$ 与 $\mathrm{bias}(\hat{f}_\lambda(x_0))$ 的表达式。利用例子 (5.22)，绘制一版展示 $\hat{f}_\lambda(x)$ 的均值及若干（逐点）分位数的图 5.9。
+
+  \item 证明对于平滑样条，$\mathbf{K}$ 的零空间由关于 $X$ 的线性函数张成。
+
+  \item 刻画如下问题的解：
+  \begin{equation}
+    \min_f \mathrm{RSS}(f, \lambda) = \sum_{i=1}^{N} w_i \{y_i - f(x_i)\}^2 + \lambda \int \{f''(t)\}^2\,dt, \tag{5.73}
+  \end{equation}
+  其中 $w_i \ge 0$ 为观测权重。
+
+  当训练数据中的 $X$ 存在重复值时，刻画平滑样条问题 (5.9) 的解。
+
+  \item \recmark{} 你已对包含 $N$ 对数据 $(x_i, y_i)$ 的样本拟合了一条平滑样条 $\hat{f}_\lambda$。假设将原样本扩充以加入数据对 $x_0, \hat{f}_\lambda(x_0)$ 并重新拟合；描述所得结果。利用这一点推导 $N$ 折交叉验证公式 (5.26)。
+
+  \item 推导薄板样条展开式 (5.39) 中 $\alpha_j$ 须满足的约束，以保证惩罚项 $J(f)$ 有限。还可以用什么其他方法确保该惩罚项有限？
+
+  \item \recmark{} 本题推导 5.8.1 节中引用的若干结论。假设 $K(x, y)$ 满足条件 (5.45)，且设 $f(x) \in \mathcal{H}_K$。证明：
+  \begin{enumerate}[label=(\alph*)]
+    \item $\langle K(\cdot, x_i), f \rangle_{\mathcal{H}_K} = f(x_i)$。
+    \item $\langle K(\cdot, x_i), K(\cdot, x_j) \rangle_{\mathcal{H}_K} = K(x_i, x_j)$。
+    \item 若 $g(x) = \sum_{i=1}^{N} \alpha_i K(x, x_i)$，则
+    \[
+      J(g) = \sum_{i=1}^{N} \sum_{j=1}^{N} K(x_i, x_j)\alpha_i\alpha_j.
+    \]
+  \end{enumerate}
+
+  假设 $\tilde{g}(x) = g(x) + \rho(x)$，其中 $\rho(x) \in \mathcal{H}_K$，且在 $\mathcal{H}_K$ 中与每个 $K(x, x_i)$（$i = 1, \ldots, N$）均正交。证明：
+  \begin{enumerate}[label=(\alph*), start=4]
+    \item
+    \begin{equation}
+      \sum_{i=1}^{N} L(y_i, \tilde{g}(x_i)) + \lambda J(\tilde{g}) \ge \sum_{i=1}^{N} L(y_i, g(x_i)) + \lambda J(g) \tag{5.74}
+    \end{equation}
+  \end{enumerate}
+  等号成立当且仅当 $\rho(x) = 0$。
+
+  \item 考虑岭回归问题 (5.53)，并假设 $M \ge N$。假设已知一个核 $K$，可计算内积 $K(x, y) = \sum_{m=1}^{M} h_m(x) h_m(y)$。
+  \begin{enumerate}[label=(\alph*)]
+    \item 推导正文 5.8.2 节（原书第 171 页）中的式 (5.62)。给定 $K$ 时，你将如何计算矩阵 $\mathbf{V}$ 与 $\mathbf{D}_\gamma$？由此证明式 (5.63) 与式 (5.53) 等价。
+    \item 证明
+    \begin{align}
+      \hat{\mathbf{f}} &= \mathbf{H}\hat{\boldsymbol{\beta}} \notag \\
+                       &= \mathbf{K}(\mathbf{K} + \lambda \mathbf{I})^{-1}\mathbf{y}, \tag{5.75}
+    \end{align}
+    其中 $\mathbf{H}$ 是由求值 $h_m(x_i)$ 构成的 $N \times M$ 矩阵，$\mathbf{K} = \mathbf{H}\mathbf{H}^T$ 是由内积 $h(x_i)^T h(x_j)$ 构成的 $N \times N$ 矩阵。
+    \item 证明
+    \begin{align}
+      \hat{f}(x) &= h(x)^T \hat{\boldsymbol{\beta}} \notag \\
+                 &= \sum_{i=1}^{N} K(x, x_i)\hat{\alpha}_i \tag{5.76}
+    \end{align}
+    且 $\hat{\boldsymbol{\alpha}} = (\mathbf{K} + \lambda \mathbf{I})^{-1}\mathbf{y}$。
+    \item 若 $M < N$，你将如何修改你的解？
+  \end{enumerate}
+
+  \item 说明如何将 5.8.2 节中 $\mathbf{K}$ 的离散特征分解转化为 $K$ 的特征函数的估计。
+
+  \item symmlet-$p$ 小波基的小波函数 $\psi(x)$ 具有直到 $p$ 阶的消失矩。证明这蕴含 $p$ 阶多项式可在 5.9 节（原书第 176 页）定义的 $V_0$ 中精确表示。\footnote{译注：原书 5.9 节（小波平滑，图 5.16--5.19）本卷不收。}
+
+  \item 证明长度为 $N = 2^J$ 的信号的 Haar 小波变换可在 $O(N)$ 次计算内完成。
+\end{enumerate}

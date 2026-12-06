@@ -1,0 +1,80 @@
+\subsubsection{规则集成}
+
+这里我们介绍一种侧重单个规则的树集成改进方法（Friedman 与 Popescu，2003）。我们在 9.3 节讨论 PRIM 方法时曾遇到过规则。其思路是从集合中的每棵树构造一组规则，从而扩大树的集成。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig16-9.pdf}   % book: Figure 16.9
+  \caption{集成中一棵典型的树，可从中导出规则。}
+\end{figure}
+
+图 16.9 描绘了一棵带有编号结点的小树。从这棵树可以导出以下规则：
+\begin{equation}
+\begin{aligned}
+  R_1(X) &= I(X_1 < 2.1) \\
+  R_2(X) &= I(X_1 \ge 2.1) \\
+  R_3(X) &= I(X_1 \ge 2.1) \cdot I(X_3 \in \{S\}) \\
+  R_4(X) &= I(X_1 \ge 2.1) \cdot I(X_3 \in \{M, L\}) \\
+  R_5(X) &= I(X_1 \ge 2.1) \cdot I(X_3 \in \{S\}) \cdot I(X_7 < 4.5) \\
+  R_6(X) &= I(X_1 \ge 2.1) \cdot I(X_3 \in \{S\}) \cdot I(X_7 \ge 4.5)
+\end{aligned}
+\tag{16.14}
+\end{equation}
+以规则 1、4、5 和 6 作线性展开等价于这棵树本身（习题 16.3）；因此，式 (16.14) 是这棵树的\term{过完备基}{over-complete basis}。
+
+对于集成 $\mathcal{T}$ 中的每棵树 $T_m$，我们都可以构造它的规则小型集成 $\mathcal{T}_{\mathrm{RULE}}^m$，然后将它们全部合并，形成一个更大的集成
+\begin{equation}
+  \mathcal{T}_{\mathrm{RULE}} = \bigcup_{m=1}^{M} \mathcal{T}_{\mathrm{RULE}}^{m}. \tag{16.15}
+\end{equation}
+随后便将其视同其他任何集成，通过 lasso 或类似的正则化过程进行后处理。
+
+这种从更复杂的树中导出规则的做法有若干优点：
+\begin{itemize}
+  \item 模型空间得以扩大，并可能带来性能提升。
+  \item 规则比树更易于解释，因此有可能得到简化的模型。
+  \item 通常很自然地将每个变量 $X_j$ 也单独纳入以增广 $\mathcal{T}_{\mathrm{RULE}}$，从而使集成能够很好地对线性函数建模。
+\end{itemize}
+
+Friedman 与 Popescu（2008）通过若干说明性例子展示了该方法的威力，其中包括模拟例子 (16.13)。从这个模拟模型生成 20 个数据集，图 16.10 是各个拟合与真实函数之间均方误差的箱线图。所有模型均使用 \texttt{Rulefit} 软件拟合；该软件可在 ESL 主页获取，\footnote{ESL 主页：\url{www-stat.stanford.edu/ElemStatLearn}}并以自动模式运行。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig16-10.pdf}   % book: Figure 16.10
+  \caption{规则集成在模拟例子 (16.13) 的 20 次实现上的均方误差。}
+\end{figure}
+
+在与图 16.8 相同的训练集上，基于规则的模型取得了 1.06 的均方误差。虽然这一结果略差于该图中达到的最佳表现，但两者不具可比性，因为此处使用交叉验证来选择最终模型。
+
+\begin{supfig}{规则集成用在南非心脏病数据上}
+\supgraphic[0.98]{S13b-rulefit.pdf}
+Rulefit 软件已不再维护，这里用 R 包 \texttt{pre}（Fokkema，2020）的默认设定：500 棵深度不超过 3 的树，每棵用一半样本、学习率 0.01（相当于算法 16.2），每个结点都转成一条规则，加上缩尾后的线性项，用 10 折交叉验证的 lasso 选项，默认取 lambda.1se。代码见 \texttt{code/S13b\_rulefit.R}（单核约 25 分钟，主要花在交叉验证上）。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 全部 462 例：575 条候选规则里留下 15 条，线性项一个也没留下。读起来像一份临床小结：年龄大、LDL 高又吸烟的升高风险，没有家族史、吸烟少、A 型行为评分低的降低风险。
+  \item (b)(c) 5 次重复的 5 折交叉验证：主效应 logistic 回归的平均偏差（负对数似然的 2 倍）1.066、AUC 0.776；只用规则 1.125、0.754；规则加线性项 1.125、0.749。在这份数据上规则集成不如 logistic 回归，加线性项也没有改进。没有试 lambda.min。
+  \item 与图 16.10 对比：模拟模型 (16.13) 里有 30 个纯线性项 $\sum_{j=6}^{35} X_j$，只用规则要拼很多级台阶才能近似，加上线性项后误差大幅下降。SAheart 只有 462 例，各变量的作用接近线性、加性（10.12 节补充图里树桩 boosting 最好也只到 1.092），规则集成擅长的交互和阈值效应在这里用处不大。
+\end{itemize}
+\end{supfig}
+
+\subsection{文献注记}
+
+如引言所述，机器学习中的许多新方法都被称为“集成”方法。其中包括神经网络、boosting、bagging 和随机森林；Dietterich（2000a）综述了基于树的集成方法。神经网络（第 11 章）或许更配得上这一名称，因为它同时学习隐藏单元（基函数）的参数及其组合方式。Bishop（2006）较为详细地讨论了神经网络及其贝叶斯视角（MacKay，1992；Neal，1996）。支持向量机（第 12 章）也可视为一种集成方法；它在高维特征空间中拟合 $L_2$ 正则化模型。Boosting 和 lasso 通过 $L_1$ 正则化利用稀疏性来克服高维问题，而 SVM 则依赖 $L_2$ 正则化所特有的“核技巧”。
+
+C5.0（Quinlan，2004）是一个用于生成树与规则的商业软件包，在部分目标上与 \texttt{Rulefit} 相同。
+
+有一批庞大而多样的文献常被称为“组合分类器”，其中充斥着将不同类型方法混合以提升性能的权宜方案。关于基于理论原则的方法，参见 Kittler 等（1998）。
+
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{16.\arabic*}, leftmargin=*]
+  \item 准确描述如何生成 16.2.3 节模拟中所用的分块相关数据。
+
+  \item \recmark{}设 $\alpha(t) \in \mathbb{R}^p$ 为分段可微且连续的系数剖面，且 $\alpha(0) = 0$。$\alpha$ 从时刻 $0$ 到 $t$ 的 $L_1$ 弧长定义为
+  \begin{equation}
+    \Lambda(t) = \int_{0}^{t} |\dot{\alpha}(t)|_1\,dt. \tag{16.16}
+  \end{equation}
+  证明 $\Lambda(t) \ge |\alpha(t)|_1$，且等号成立当且仅当 $\alpha(t)$ 单调。
+
+  \item \recmark{}证明：使用式 (16.14) 中的规则 1、4、5 和 6 拟合线性回归模型，所得拟合与这棵树对应的回归树相同。证明对分类问题，若拟合 logistic 回归模型，这一结论同样成立。
+
+  \item 编程并运行图 16.2 所述的模拟研究。
+\end{enumerate}

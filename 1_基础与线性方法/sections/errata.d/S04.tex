@@ -1,0 +1,14 @@
+% S04 的差异说明行：每行一条，格式“位置 & 原书 & 本讲义 & 说明\\”
+3.5.1 节，图 3.17 & 图注说收缩因子“对应图 3.7” & 未改动，只作说明 & 图中岭回归 8 个点之和为 4.48，对应 $\mathrm{df}\approx4.5$，而图 3.7、图 3.8 选定的是 $\mathrm{df}=5$；形状不变（见该节 R 复现）\\
+3.5.2 节，算法 3.3 第 3 步 & $\hat{\mathbf{y}}^{(m)}=\mathbf{X}\hat\beta^{\mathrm{pls}}(m)$ & 未改动，只作说明 & 省去了第 1 步的截距项 $\bar y\mathbf{1}$，相当于 $\mathbf{y}$ 已中心化（见该处补充推导）\\
+3.7 节第 2 段 & $k$ separate \ldots{} $\lambda_1,\ldots,\lambda_k$；all $k$ outputs & $K$，$\lambda_1,\ldots,\lambda_K$ & 本节输出个数记为 $K$\\
+3.7 节，式 (3.70) & $\hat{\mathbf{B}}^{\mathrm{rr}}(M)$ & $\hat{\mathbf{B}}^{\mathrm{rr}}(m)$ & 与式 (3.69)、(3.71) 一致\\
+3.7 节，式 (3.71) 后 & $(\mathbf{Y}-\mathbf{X}\hat{\mathbf{B}})^T(\mathbf{Y}-\mathbf{X}\hat{\mathbf{B}})/(N-pK)$ & 未改动，只作说明 & 多元回归中 $\symbf{\Sigma}$ 的无偏估计分母为 $N$ 减去每个输出的系数个数（含截距时为 $N-p-1$）；只要 $N>pK$，分母是正数因子，不影响降秩回归的解（习题 3.22 同）\\
+3.7 节，式 (3.75) 后 & as in (3.46) & 式 (3.47) & 岭回归的拟合算子 $\mathbf{X}(\mathbf{X}^T\mathbf{X}+\lambda\mathbf{I})^{-1}\mathbf{X}^T$ 在式 (3.47)；式 (3.46) 是最小二乘拟合\\
+3.8.1 节第 2 段 & Section 16.1 (page 608) & 16.2.1 节 & 算法 16.1 在 16.2.1 节\\
+3.8.3 节，式 (3.79) 后 & \ldots{} least squares solution if $N<p$ & $N>p$ & 下一句是 $p\ge N$ 的情形；$N<p$ 时最小二乘解不唯一\\
+3.8.5 节，SCAD & Fan and Li (2005) & Fan 与 Li（2001） & 该文发表于 JASA 2001 年第 96 卷（原书参考文献表也误作 2005）\\
+3.8.5 节，式 (3.82) 后 & with ultimately no shrinkage as $a\to\infty$ & $|\beta|\ge a\lambda$ 时不再收缩 & $a\to\infty$ 时 SCAD 退化为 lasso（见该处补充理解）\\
+3.9 节 & Lawson and Hansen (1974) & Lawson 与 Hanson（1974） & 作者姓名拼错（原书参考文献表同）\\
+文献注记 & The criterion for the forward stagewise criterion & 向前分步回归的准则 & 重复了 criterion\\
+习题 3.20，式 (3.86) & $v_T(\mathbf{X}^T\mathbf{X})v=1$ & $v^T(\mathbf{X}^T\mathbf{X})v=1$ & 转置号误排为下标\\

@@ -1,0 +1,7 @@
+% S04 的自测提示（每题几句思路，见 STYLE.md 第 6 节末）
+\subsection*{第 3 章（3.5--3.9 节）}
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item 两个系数相等：固定和 $\beta_1+\beta_2$ 时，$\beta_1^2+\beta_2^2$ 在两者相等处最小。每个系数为 $\mathbf{x}^T\mathbf{y}/(2\mathbf{x}^T\mathbf{x}+\lambda)$，绝对值比 $|a|/2$ 大。岭回归把效应平分给相关的变量，lasso 则只要两系数同号、和不变，惩罚就不变，解不唯一。
+  \item 初值 $\lambda_{\max}=\max_j|\langle\mathbf{x}_j,\mathbf{y}\rangle|$（输入为单位范数、$\mathbf{y}$ 已中心化），此时所有系数为 0。对照时注意 \texttt{glmnet} 的准则是 $\frac{1}{2N}\mathrm{RSS}+\lambda\|\beta\|_1$，并且默认按单位方差标准化输入。
+  \item (a) 主成分只看输入的方差，不看 eGFR，与结局有关的方向可能恰好被丢掉；$M$ 应按交叉验证的预测误差选。(b) 分组 lasso (3.80)。(c) 样本量小时调节参数很不稳定（见本章末的延伸框），可以换多种分折重复交叉验证，看选出的参数和变量变动多大。
+\end{enumerate}

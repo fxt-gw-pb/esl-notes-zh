@@ -1,0 +1,74 @@
+Loaded lars 1.3
+
+训练集 N = 67，测试集 30，p = 8
+
+表 3.1 相关系数（训练集）：
+        lcavol lweight   age   lbph   svi   lcp gleason
+lweight  0.300                                         
+age      0.286   0.317                                 
+lbph     0.063   0.437 0.287                           
+svi      0.593   0.181 0.129 -0.139                    
+lcp      0.692   0.157 0.173 -0.089 0.671              
+gleason  0.426   0.024 0.366  0.033 0.307 0.476        
+pgg45    0.483   0.074 0.276 -0.030 0.481 0.663   0.757
+
+表 3.2：
+           Coef   SE     Z
+Intercept  2.46 0.09 27.60
+lcavol     0.68 0.13  5.37
+lweight    0.26 0.10  2.75
+age       -0.14 0.10 -1.40
+lbph       0.21 0.10  2.06
+svi        0.31 0.12  2.47
+lcp       -0.29 0.15 -1.87
+gleason   -0.02 0.15 -0.15
+pgg45      0.27 0.15  1.74
+t_{58} 分布的 0.975 分位数 = 2.002（原书 2.002）
+
+RSS0 = 32.81，RSS1 = 29.43（原书 32.81、29.43）
+F = 1.67，P 值 Pr(F_{4,58} > F) = 0.17（原书 1.67、0.17）
+
+测试误差：均值预测 1.057；最小二乘 0.521（标准误 0.179）
+
+各大小的最优子集：
+ k      rss                                          vars
+ 0 96.28145                                              
+ 1 44.52858                                        lcavol
+ 2 37.09185                                lcavol+lweight
+ 3 34.90775                            lcavol+lweight+svi
+ 4 32.81499                       lcavol+lweight+lbph+svi
+ 5 32.06945                 lcavol+lweight+lbph+svi+pgg45
+ 6 30.53978             lcavol+lweight+lbph+svi+lcp+pgg45
+ 7 29.43730         lcavol+lweight+age+lbph+svi+lcp+pgg45
+ 8 29.42638 lcavol+lweight+age+lbph+svi+lcp+gleason+pgg45
+最优子集（lcavol、lweight）系数 2.477, 0.74, 0.316；测试误差 0.492（标准误 0.143）
+
+训练集 y 的均值 2.452（表 3.3 岭回归、PLS 列的截距即此值：输入按训练集中心化后 beta0 = ybar）
+岭回归 df = 5 时 lambda = 23.999；系数 0.421, 0.239, -0.048, 0.162, 0.227, 0, 0.041, 0.132
+截距 2.464；测试误差 0.490（标准误 0.162）
+中心化训练集 X 的奇异值 d_j： 15.374 10.857 8.455 6.45 5.824 5.141 4.32 3.448 
+
+lasso s = 0.36：系数 0.533, 0.176, 0, 0, 0.074, 0, 0, 0
+截距 2.469；测试误差 0.490（标准误 0.169）
+
+原训练集上 AIC 向后逐步选中： lcavol lweight age lbph svi lcp pgg45 
+自助样本中各变量被选中的比例：
+ lcavol lweight     age    lbph     svi     lcp gleason   pgg45 
+   1.00    0.89    0.57    0.71    0.82    0.64    0.26    0.72 
+500 次自助中出现 71 种不同的变量组合；最常见的 5 种：
+pat
+        lcavol+lweight+age+lbph+svi+lcp+pgg45 
+                                           94 
+            lcavol+lweight+lbph+svi+lcp+pgg45 
+                                           44 
+                 lcavol+lweight+svi+lcp+pgg45 
+                                           31 
+lcavol+lweight+age+lbph+svi+lcp+gleason+pgg45 
+                                           21 
+             lcavol+lweight+age+svi+lcp+pgg45 
+                                           17 
+与原训练集选出的组合完全相同的比例：0.19
+p < 0.5   保留比例 0.91，保留者的平均估计 1.085（偏倚 +8%）
+p < 0.05  保留比例 0.52，保留者的平均估计 1.386（偏倚 +39%）
+p < 0.01  保留比例 0.28，保留者的平均估计 1.598（偏倚 +60%）
+p < 0.001 保留比例 0.10，保留者的平均估计 1.881（偏倚 +88%）

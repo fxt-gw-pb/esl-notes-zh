@@ -1,0 +1,155 @@
+\subsection{模型选择与偏倚--方差权衡}
+
+上文所述的所有模型以及后面章节将要讨论的许多其他模型，都有一个需要确定的\emph{平滑}或\emph{复杂度}参数：
+\begin{itemize}
+  \item 惩罚项的乘子；
+  \item 核的宽度；
+  \item 或基函数的个数。
+\end{itemize}
+
+以平滑样条为例，参数 $\lambda$ 所索引的模型范围从直线拟合到插值模型。类似地，局部 $m$ 次多项式模型在窗口大小无穷大时为全局 $m$ 次多项式，在窗口大小缩减至零时为插值拟合，并在两者之间变化。这意味着我们同样不能用训练数据上的残差平方和来确定这些参数，因为这样做总会选出给出插值拟合、从而残差为零的参数。这样的模型几乎不可能很好地预测未来数据。
+
+$k$ 近邻回归拟合 $\hat{f}_k(x_0)$ 很好地说明了影响这类近似方法预测能力的相互制约因素。假设数据来自模型 $Y = f(X) + \varepsilon$，其中 $\mathrm{E}(\varepsilon) = 0$ 且 $\mathrm{Var}(\varepsilon) = \sigma^2$。为简便起见，此处假定样本中的 $x_i$ 取值预先固定（非随机）。$x_0$ 处的期望预测误差，也称为\term{测试误差}{test error}或\term{泛化误差}{generalization error}，可以分解为：
+\begin{align}
+\mathrm{EPE}_k(x_0) &= \mathrm{E}[(Y - \hat{f}_k(x_0))^2 \mid X = x_0] \notag \\
+                    &= \sigma^2 + [\mathrm{Bias}^2(\hat{f}_k(x_0)) + \mathrm{Var}_{\mathcal{T}}(\hat{f}_k(x_0))] \tag{2.46} \\
+                    &= \sigma^2 + \left[f(x_0) - \frac{1}{k}\sum_{\ell=1}^{k} f(x_{(\ell)})\right]^2 + \frac{\sigma^2}{k}. \tag{2.47}
+\end{align}
+带括号的下标 $(\ell)$ 表示到 $x_0$ 的最近邻序列。
+
+\begin{supderiv}[补充推导：固定 $x_i$ 下 $k$ 近邻期望预测误差式 (2.46)--(2.47) 的分解]
+在测试点 $X = x_0$ 处，新响应为 $Y = f(x_0) + \varepsilon$，其中测试误差 $\varepsilon$ 满足 $\mathrm{E}(\varepsilon) = 0$、$\mathrm{Var}(\varepsilon) = \sigma^2$（从而 $\mathrm{E}(\varepsilon^2) = \sigma^2$），且与训练集 $\mathcal{T}$ 独立（从而与 $\hat{f}_k(x_0)$ 独立）。训练样本的输入 $x_1, \ldots, x_N$ 预先固定，各训练响应 $y_i = f(x_i) + \varepsilon_i$ 的误差 $\varepsilon_i$ 相互独立，均值为 $0$、方差为 $\sigma^2$。式 (2.46) 中的期望 $\mathrm{E}[\,\cdot \mid X = x_0]$ 同时对新测试响应 $Y$（即 $\varepsilon$）与训练集 $\mathcal{T}$（即 $\varepsilon_1, \ldots, \varepsilon_N$）取平均。
+
+先推导式 (2.46)。将 $Y - \hat{f}_k(x_0)$ 拆为 $\varepsilon + [f(x_0) - \hat{f}_k(x_0)]$ 后展开：
+\begin{align*}
+\mathrm{EPE}_k(x_0)
+&= \mathrm{E}\big[(Y - \hat{f}_k(x_0))^2 \mid X = x_0\big] \tag*{\small （期望预测误差定义）} \\
+&= \mathrm{E}\big[(\varepsilon + f(x_0) - \hat{f}_k(x_0))^2 \mid X = x_0\big] \tag*{\small （代入 $Y = f(x_0) + \varepsilon$）} \\
+&= \mathrm{E}(\varepsilon^2) + 2\,\mathrm{E}\big\{\varepsilon\,[f(x_0) - \hat{f}_k(x_0)]\big\} \\
+&\quad + \mathrm{E}_{\mathcal{T}}\big[f(x_0) - \hat{f}_k(x_0)\big]^2 \tag*{\small （平方展开与期望线性性）} \\
+&= \sigma^2 + 2\,\mathrm{E}(\varepsilon)\,\mathrm{E}_{\mathcal{T}}\big[f(x_0) - \hat{f}_k(x_0)\big] \\
+&\quad + \mathrm{E}_{\mathcal{T}}\big[f(x_0) - \hat{f}_k(x_0)\big]^2 \tag*{\small （$\varepsilon$ 与 $\mathcal{T}$ 独立，且 $\mathrm{E}(\varepsilon^2) = \sigma^2$）} \\
+&= \sigma^2 + \mathrm{E}_{\mathcal{T}}\big[f(x_0) - \hat{f}_k(x_0)\big]^2 \tag*{\small （$\mathrm{E}(\varepsilon) = 0$，交叉项消去）} \\
+&= \sigma^2 + \big[\mathrm{Bias}^2(\hat{f}_k(x_0)) + \mathrm{Var}_{\mathcal{T}}(\hat{f}_k(x_0))\big]. \tag*{\small （由式 (2.25) 分解，即式 (2.46)）}
+\end{align*}
+
+再推导式 (2.47)。由于所有训练输入 $x_i$ 固定，离 $x_0$ 最近的 $k$ 个输入点 $x_{(1)}, \ldots, x_{(k)}$ 及其真实函数值 $f(x_{(1)}), \ldots, f(x_{(k)})$ 均为非随机常数。$k$ 近邻估计可写作
+\[
+\hat{f}_k(x_0) = \frac{1}{k}\sum_{\ell=1}^{k} y_{(\ell)} = \frac{1}{k}\sum_{\ell=1}^{k} \big[f(x_{(\ell)}) + \varepsilon_{(\ell)}\big],
+\]
+其中 $\varepsilon_{(1)}, \ldots, \varepsilon_{(k)}$ 为这 $k$ 个近邻点对应的误差，相互独立且均值为 $0$、方差为 $\sigma^2$。先求期望与偏倚平方：
+\begin{align*}
+\mathrm{E}_{\mathcal{T}}\big(\hat{f}_k(x_0)\big)
+&= \mathrm{E}_{\mathcal{T}}\!\left[\frac{1}{k}\sum_{\ell=1}^{k} \big(f(x_{(\ell)}) + \varepsilon_{(\ell)}\big)\right] \tag*{\small （代入 $k$ 近邻定义）} \\
+&= \frac{1}{k}\sum_{\ell=1}^{k} f(x_{(\ell)}) + \frac{1}{k}\sum_{\ell=1}^{k} \mathrm{E}_{\mathcal{T}}(\varepsilon_{(\ell)}) \tag*{\small （$f(x_{(\ell)})$ 非随机与期望线性性）} \\
+&= \frac{1}{k}\sum_{\ell=1}^{k} f(x_{(\ell)}). \tag*{\small （$\mathrm{E}_{\mathcal{T}}(\varepsilon_{(\ell)}) = 0$）}
+\end{align*}
+由此得偏倚平方为
+\[
+\mathrm{Bias}^2\big(\hat{f}_k(x_0)\big)
+= \big[\mathrm{E}_{\mathcal{T}}(\hat{f}_k(x_0)) - f(x_0)\big]^2
+= \left[f(x_0) - \frac{1}{k}\sum_{\ell=1}^{k} f(x_{(\ell)})\right]^2.
+\]
+再求方差：
+\begin{align*}
+\mathrm{Var}_{\mathcal{T}}\big(\hat{f}_k(x_0)\big)
+&= \mathrm{Var}_{\mathcal{T}}\!\left(\frac{1}{k}\sum_{\ell=1}^{k} \big[f(x_{(\ell)}) + \varepsilon_{(\ell)}\big]\right) \tag*{\small （代入 $k$ 近邻定义）} \\
+&= \mathrm{Var}_{\mathcal{T}}\!\left(\frac{1}{k}\sum_{\ell=1}^{k} \varepsilon_{(\ell)}\right) \tag*{\small （加常数 $f(x_{(\ell)})$ 不改变方差）} \\
+&= \frac{1}{k^2}\sum_{\ell=1}^{k} \mathrm{Var}_{\mathcal{T}}(\varepsilon_{(\ell)}) \tag*{\small （常数提平方与各 $\varepsilon_{(\ell)}$ 相互独立）} \\
+&= \frac{1}{k^2}\cdot k\sigma^2 = \frac{\sigma^2}{k}. \tag*{\small （各项方差均为 $\sigma^2$）}
+\end{align*}
+将上述偏倚平方与方差代入式 (2.46)，即得式 (2.47)：
+\[
+\mathrm{EPE}_k(x_0) = \sigma^2 + \left[f(x_0) - \frac{1}{k}\sum_{\ell=1}^{k} f(x_{(\ell)})\right]^2 + \frac{\sigma^2}{k}.
+\]
+（这里“$x_i$ 预先固定”的假定使最近邻位置 $x_{(\ell)}$ 不再随机，从而把随机性完全归于响应误差 $\varepsilon_i$。）
+\end{supderiv}
+
+该表达式共有三项。第一项 $\sigma^2$ 是\term{不可约误差}{irreducible error}——新测试目标的方差——即使我们知道真实的 $f(x_0)$，这一项也不受我们控制。
+
+第二项和第三项受我们控制，共同构成 $\hat{f}_k(x_0)$ 估计 $f(x_0)$ 的\emph{均方误差}，并分解为偏倚成分与方差成分。偏倚项是真实均值 $f(x_0)$ 与估计值期望之差的平方——$[\mathrm{E}_{\mathcal{T}}(\hat{f}_k(x_0)) - f(x_0)]^2$——其中期望是对训练数据中的随机性取平均。如果真实函数较为光滑，这一项很可能会随 $k$ 增大而增大。当 $k$ 较小时，最近的少数几个邻点的函数值 $f(x_{(\ell)})$ 会接近 $f(x_0)$，因此它们的平均值也应接近 $f(x_0)$。随着 $k$ 增大，近邻点离得更远，这时什么情况都可能发生。
+
+此处的方差项不过是一个平均值的方差，与 $k$ 成反比地减小。因此，随着 $k$ 变化，存在\term{偏倚--方差权衡}{bias--variance tradeoff}。
+
+更一般地，随着所用方法的\term{模型复杂度}{model complexity}提高，方差趋于增大，偏倚平方趋于减小。当模型复杂度降低时，则出现相反的变化。对于 $k$ 近邻方法，模型复杂度由 $k$ 控制。
+
+通常，我们希望选择模型复杂度，在偏倚与方差之间进行权衡，以使测试误差最小。测试误差的一个明显估计是\term{训练误差}{training error} $\frac{1}{N}\sum_i (y_i - \hat{y}_i)^2$。遗憾的是，训练误差并不是测试误差的良好估计，因为它未能恰当地考虑模型复杂度。
+
+图 2.11 展示了测试误差与训练误差随模型复杂度变化的典型表现。每当我们提高模型复杂度——也就是更紧密地拟合数据时——训练误差往往会下降。然而，拟合过多时，模型会过于贴合训练数据，从而无法很好地泛化（即测试误差较大）。此时预测值 $\hat{f}(x_0)$ 将具有较大的方差，正如式 (2.46) 的最后一项所反映的那样。相反，如果模型不够复杂，就会发生\term{欠拟合}{underfit}，且可能具有较大的偏倚，同样导致泛化不佳。在第 7 章中，我们将讨论估计某种预测方法测试误差的方法，进而针对给定的预测方法和训练集估计最优的模型复杂度。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig2-11.pdf}   % book: Figure 2.11
+  \caption{测试误差与训练误差随模型复杂度的变化。}
+\end{figure}
+
+\begin{supfig}{把图 2.11 算出来：$k$ 近邻的偏倚--方差权衡}
+设训练输入 $x_i$ 为 $[-1,1]$ 上 50 个等距点，$Y=e^{-8X^2}+\varepsilon$，$\sigma=0.25$。左边两图各画 30 个训练集上的 $k$ 近邻拟合（红线为真实函数）：
+$k=1$ 时每次拟合都很不一样（方差大），$k=15$ 时拟合彼此接近，但峰被削低（偏倚大）。
+右图按式 (2.46) 在各 $x_i$ 上取平均，精确算出偏倚平方、方差 $\sigma^2/k$ 和测试误差；横轴与图 2.11 同向，越往右 $k$ 越小、模型越复杂。
+测试误差在 $k=9$ 处最小。训练误差的期望是“偏倚平方 $+\,\sigma^2(1-1/k)$”（每个 $x_i$ 都是它自己的近邻之一），一路降到 $k=1$ 时的 0，
+所以不能用它来选 $k$。
+\supgraphic[1.0]{S02-bias-variance.pdf}
+\end{supfig}
+
+\subsection{文献注记}
+
+关于学习问题的一些优秀综合著作包括 Duda 等（2000）、Bishop（1995）、Bishop（2006）、Ripley（1996）、Cherkassky 与 Mulier（2007）以及 Vapnik（1996）。本章部分内容基于 Friedman（1994b）。
+
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{2.\arabic*}, leftmargin=*]
+  \item 假设 $K$ 个类别各自对应一个目标 $t_k$，该向量除第 $k$ 个位置为 $1$ 外其余全为 $0$。证明：若 $\hat{y}$ 的各元素之和为 $1$，则归类到 $\hat{y}$ 的最大元素所对应的类别，等价于选择最近的目标 $\min_k \|t_k - \hat{y}\|$。
+
+  \item 说明如何计算图 2.5 中模拟示例的贝叶斯决策边界。
+
+  \item \recmark{} 推导式 (2.24)。
+
+  \item 2.5 节（原书第 23 页）讨论的边界效应问题并非有界区域上均匀抽样所特有。考虑从球形多元正态分布 $X \sim N(0, \mathbf{I}_p)$ 中抽取的输入。任意样本点到原点的平方距离服从均值为 $p$ 的 $\chi_p^2$ 分布。考虑从该分布中抽取的一个预测点 $x_0$，并记 $a = x_0 / \|x_0\|$ 为相应的单位向量。记 $z_i = a^T x_i$ 为每个训练点在该方向上的投影。
+
+  证明各 $z_i$ 服从 $N(0, 1)$ 分布，其到原点的期望平方距离为 $1$，而目标点到原点的期望平方距离为 $p$。
+
+  因此，当 $p = 10$ 时，随机抽取的一个测试点距原点约 3.1 个标准差，而所有训练点沿方向 $a$ 距原点平均只有一个标准差。由此，大多数预测点在自身看来都处于训练集的边缘。
+
+  \item \recmark{}
+  \begin{enumerate}[label=(\alph*)]
+    \item 推导式 (2.27)。最后一行通过取条件论证用到了式 (3.8)。
+    \item 利用迹算子的\emph{循环}性质（$\mathrm{trace}(AB) = \mathrm{trace}(BA)$）及其线性性（允许交换迹与期望的顺序），推导式 (2.28)。
+  \end{enumerate}
+
+  \item 考虑一个输入为 $x_i$、输出为 $y_i$ 的回归问题，采用最小二乘法拟合参数化模型 $f_\theta(x)$。证明：若有观测的 $x$ 取值\emph{重复}或\emph{相同}，则该拟合结果可由一个规模缩减的加权最小二乘问题求得。
+
+  \item 假设我们有一个包含 $N$ 对 $x_i, y_i$ 的样本，独立同分布地抽自具有如下特征的分布：
+  \begin{align*}
+    &x_i \sim h(x), \quad \text{设计密度} \\
+    &y_i = f(x_i) + \varepsilon_i, \quad f \text{ 为回归函数} \\
+    &\varepsilon_i \sim (0, \sigma^2) \quad \text{（均值为 } 0\text{，方差为 } \sigma^2\text{）}
+  \end{align*}
+  我们构造 $f$ 的一个关于 $y_i$ 呈\emph{线性}的估计量，
+  \[
+    \hat{f}(x_0) = \sum_{i=1}^{N} \ell_i(x_0; \mathcal{X}) y_i,
+  \]
+  其中权重 $\ell_i(x_0; \mathcal{X})$ 不依赖于 $y_i$，但依赖于 $x_i$ 的整个训练序列（此处记为 $\mathcal{X}$）。
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明线性回归和 $k$ 近邻回归都属于这一类估计量。显式给出这两种情形下的权重 $\ell_i(x_0; \mathcal{X})$。
+    \item 将条件均方误差
+    \[
+      \mathrm{E}_{\mathcal{Y}|\mathcal{X}}(f(x_0) - \hat{f}(x_0))^2
+    \]
+    分解为条件偏倚平方成分与条件方差成分。与 $\mathcal{X}$ 类似，$\mathcal{Y}$ 表示 $y_i$ 的整个训练序列。
+    \item 将（无条件）均方误差
+    \[
+      \mathrm{E}_{\mathcal{Y},\mathcal{X}}(f(x_0) - \hat{f}(x_0))^2
+    \]
+    分解为偏倚平方成分与方差成分。
+    \item 建立上述两种情形下偏倚平方之间以及方差之间的关系。
+  \end{enumerate}
+
+  \item \recmark{} 在 \texttt{zipcode} 数据上比较线性回归与 $k$ 近邻分类的分类性能。特别地，仅考虑数字 2 和 3，以及 $k = 1, 3, 5, 7$ 和 $15$。给出每种选择的训练误差与测试误差。\texttt{zipcode} 数据可从本书网站 \url{www-stat.stanford.edu/ElemStatLearn} 获取。
+
+  \item \recmark{} 考虑一个含 $p$ 个参数的线性回归模型，用最小二乘法拟合从总体中随机抽取的一组训练数据 $(x_1, y_1), \ldots, (x_N, y_N)$。记 $\hat{\beta}$ 为最小二乘估计值。假设我们还有若干测试数据 $(\tilde{x}_1, \tilde{y}_1), \ldots, (\tilde{x}_M, \tilde{y}_M)$，它们从与训练数据相同的总体中随机抽取。若 $R_{tr}(\beta) = \frac{1}{N}\sum_{1}^{N}(y_i - \beta^T x_i)^2$ 且 $R_{te}(\beta) = \frac{1}{M}\sum_{1}^{M}(\tilde{y}_i - \beta^T \tilde{x}_i)^2$，证明
+  \[
+    \mathrm{E}[R_{tr}(\hat{\beta})] \le \mathrm{E}[R_{te}(\hat{\beta})],
+  \]
+  其中期望是对各表达式中所有随机量求取的。［本习题由 Ryan Tibshirani 向我们提及，出自 Andrew Ng 布置的一道课后作业。］
+\end{enumerate}

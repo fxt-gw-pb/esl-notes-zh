@@ -1,0 +1,9 @@
+% 第 15 章习题解答提要：只写标“推荐”的几道，每道几句思路（见 STYLE.md 第 6 节末）
+\subsection*{第 15 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[15.1] $\mathrm{Var}\bigl(\frac1B\sum_b T_b\bigr) = \frac{1}{B^2}\bigl[B\sigma^2 + B(B-1)\rho\sigma^2\bigr]$，整理即得式 (15.1)。方差不能为负，所以两两相关都为 $\rho$ 的 $B$ 个变量必须满足 $\rho \ge -1/(B-1)$；$B$ 增大时负的 $\rho$ 不可能一直成立。随机森林里各树在给定数据时独立同分布，由式 (15.12)，$\rho(x) \ge 0$。
+  \item[15.2] 观测 $i$ 的袋外预测是对不含 $i$ 的那些自助样本上的树取平均。从 $N$ 个观测中抽、恰好不含 $i$ 的自助样本，与从其余 $N-1$ 个观测中抽 $N$ 个的自助样本同分布，所以 $B \to \infty$ 时袋外预测收敛到“去掉观测 $i$ 后拟合的森林”在 $x_i$ 处的预测，即留一（$N$ 折）交叉验证。
+  \item[15.4] 给定数据时 $\bar x^*$ 的均值为 $\bar x$、方差为 $\hat\sigma^2/n$（$\hat\sigma^2$ 以 $n$ 为分母）。用全方差公式，$\mathrm{var}(\bar x^*_1) = \sigma^2/n + (n-1)\sigma^2/n^2$；两次自助在给定数据时独立，协方差只剩 $\mathrm{var}(\bar x) = \sigma^2/n$，相除得 $n/(2n-1)$。$B \to \infty$ 时 $\bar x_{\mathrm{bag}} = \bar x$，方差没有减小。
+  \item[15.5] 给定 $\mathbf Z$ 时两棵树独立同分布，所以协方差只剩 $\mathrm{Var}_{\mathbf Z}[\mathrm E_{\Theta\mid\mathbf Z}T]$；单棵树的方差用全方差公式分成式 (15.12) 分母的两项。
+  \item[15.7] 打乱第 $j$ 列后预测值变化 $\hat\beta_j(x_{\pi(i)j} - x_{ij})$。展开 $\mathrm{RSS}_j^* - \mathrm{RSS}$，交叉项含 $\sum_i r_i x_{\pi(i)j}$ 与 $\sum_i r_i x_{ij}$：后者由正规方程为 0，前者对置换取期望后为 0；平方项的期望是 $\hat\beta_j^2 \cdot \frac1N\sum_i \mathrm E_P(x_{\pi(i)j} - x_{ij})^2 = 2\hat\beta_j^2$。在独立测试集上残差与 $x_j$ 只是近似不相关，所以只近似成立。
+\end{description}

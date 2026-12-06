@@ -1,0 +1,89 @@
+\subsubsection{探索性投影寻踪}
+
+Friedman 与 Tukey（1974）提出了\term{探索性投影寻踪}{exploratory projection pursuit}，这是一种用于可视化高维数据的图形探索技术。他们认为，高维数据的大多数低维（一维或二维）投影看起来都接近 Gaussian 分布。有趣的结构（例如类或长尾）则会由非 Gaussian 投影揭示出来。他们提出了若干用于优化的\term{投影指标}{projection indices}，各自侧重于对 Gaussian 分布的不同偏离。自他们最初提出以来，陆续有多种改进方案问世（Huber，1985；Friedman，1987），交互式图形软件包 Xgobi（Swayne 等，1991，现称 GGobi）中也实现了包括熵在内的多种指标。这些投影指标与上文的 $J(Y_j)$ 具有完全相同的形式，其中 $Y_j = a_j^T X$ 是 $X$ 各分量的归一化线性组合。事实上，交叉熵\footnote{译注：原书如此，指的是 14.7.2 节熵和负熵 (14.86) 的那些近似。}的一些近似与替代形式恰好与投影寻踪提出的指标一致。在投影寻踪中，方向 $a_j$ 通常不要求相互正交。Friedman（1987）将数据变换为在已选投影上看起来呈 Gaussian 分布，然后再搜索后续方向。尽管起源不同，ICA 与探索性投影寻踪非常相似，至少在这里所述的表示形式下是如此。
+
+\subsubsection{ICA 的一种直接方法\hardmark}
+
+按定义，独立成分具有联合乘积密度
+\begin{equation}
+  f_S(s) = \prod_{j=1}^{p} f_j(s_j), \tag{14.88}
+\end{equation}
+因此这里我们介绍一种利用广义加性模型（9.1 节）直接估计该密度的方法。全部细节见 Hastie 与 Tibshirani（2003），该方法已在 R 包 \texttt{ProDenICA} 中实现，可从 CRAN 获取。
+
+按照刻画对 Gaussian 分布偏离的思路，我们将每个 $f_j$ 表示为
+\begin{equation}
+  f_j(s_j) = \phi(s_j) e^{g_j(s_j)}, \tag{14.89}
+\end{equation}
+即一种\term{倾斜}{tilted}的 Gaussian 密度。其中 $\phi$ 为标准 Gaussian 密度，$g_j$ 满足概率密度所需的归一化条件。如前假定 $X$ 已经过预白化，则观测数据 $X = \mathbf{A}S$ 的对数似然为
+\begin{equation}
+  \ell(\mathbf{A}, \{g_j\}_1^p; \mathbf{X}) = \sum_{i=1}^{N} \sum_{j=1}^{p} [\log \phi(a_j^T x_i) + g_j(a_j^T x_i)], \tag{14.90}
+\end{equation}
+我们希望在 $\mathbf{A}$ 正交且 $g_j$ 使式 (14.89) 成为密度的约束下将其最大化。\footnote{译注：原书式 (14.90) 中写作 $\phi_j$；$\phi$ 是标准 Gaussian 密度，不随 $j$ 变（式 (14.91) 也没有下标）。}若不对 $g_j$ 施加进一步限制，模型 (14.90) 将是过参数化的，因此我们转而最大化一个正则化版本
+\begin{equation}
+  \sum_{j=1}^{p} \left[ \frac{1}{N} \sum_{i=1}^{N} [\log \phi(a_j^T x_i) + g_j(a_j^T x_i)] - \int \phi(t) e^{g_j(t)}\,dt - \lambda_j \int \{g_j'''(t)\}^2\,dt \right]. \tag{14.91}
+\end{equation}
+受 Silverman（1986，5.4.4 节）的启发，我们在式 (14.91) 中（对每个 $j$）减去了两个惩罚项：\footnote{译注：原书式 (14.91)、(14.92) 的第二个积分写作 $\int \{g'''(t)\}^2(t)\,dt$，多了一个 $(t)$。}
+\begin{itemize}
+  \item 第一项对任意解 $\hat{g}_j$ 强制施加密度约束 $\int \phi(t) e^{\hat{g}_j(t)}\,dt = 1$。
+  \item 第二项是粗糙度惩罚，保证解 $\hat{g}_j$ 为以观测值 $s_{ij} = a_j^T x_i$ 为结点的四次样条。
+\end{itemize}
+还可以进一步证明，每个解密度 $\hat{f}_j = \phi e^{\hat{g}_j}$ 的均值均为 0、方差均为 1（习题 14.18）。随着 $\lambda_j$ 增大，这些解趋近于标准 Gaussian 密度 $\phi$。
+
+\begin{algobox}{算法 14.3}{乘积密度 ICA 算法：\texttt{ProDenICA}}
+\begin{enumerate}
+  \item 初始化 $\mathbf{A}$（随机 Gaussian 矩阵，随后正交化）。
+  \item 交替执行以下两步，直至 $\mathbf{A}$ 收敛：
+  \begin{enumerate}[label=(\alph*)]
+    \item 给定 $\mathbf{A}$，关于 $g_j$ 优化式 (14.91)（对每个 $j$ 分别进行）。
+    \item 给定 $g_j$（$j = 1, \ldots, p$），执行一步不动点算法以逼近最优的 $\mathbf{A}$。
+  \end{enumerate}
+\end{enumerate}
+\end{algobox}
+
+我们如算法 14.3 所述，以交替方式优化式 (14.91) 来拟合函数 $g_j$ 与方向 $a_j$。
+
+第 2(a) 步相当于半参数密度估计，可借助广义加性模型的一种新颖应用来求解。为简便起见，我们取出这 $p$ 个独立问题之一，
+\begin{equation}
+  \frac{1}{N} \sum_{i=1}^{N} [\log \phi(s_i) + g(s_i)] - \int \phi(t) e^{g(t)}\,dt - \lambda \int \{g'''(t)\}^2\,dt. \tag{14.92}
+\end{equation}
+
+尽管式 (14.92) 中的第二个积分会导出平滑样条，但第一个积分较难处理，需要近似。我们构造一个包含 $L$ 个格点 $s_\ell^*$ 的细网格，格点间距为 $\Delta$ 且覆盖全部观测值 $s_i$，再统计落入所得各分箱中的 $s_i$ 个数：
+\begin{equation}
+  y_\ell^* = \frac{\# s_i \in (s_\ell^* - \Delta/2, s_\ell^* + \Delta/2)}{N}. \tag{14.93}
+\end{equation}
+通常我们取 $L = 1000$，这已绰绰有余。于是可将式 (14.92) 近似为
+\begin{equation}
+  \sum_{\ell=1}^{L} \left\{ y_\ell^* [\log(\phi(s_\ell^*)) + g(s_\ell^*)] - \Delta \phi(s_\ell^*) e^{g(s_\ell^*)} \right\} - \lambda \int {g'''}^2(s)\,ds. \tag{14.94}
+\end{equation}
+可以看出，最后这一表达式正比于一个惩罚 Poisson 对数似然，其响应变量为 $y_\ell^*/\Delta$，惩罚参数为 $\lambda/\Delta$，均值为 $\mu(s) = \phi(s) e^{g(s)}$。\footnote{译注：原书式 (14.94) 中作 $y_i^*$；求和指标是 $\ell$，见式 (14.93)。}这是一个\term{广义加性样条模型}{generalized additive spline model}（Hastie 与 Tibshirani，1990；Efron 与 Tibshirani，1996），带有\term{偏移量}{offset}项 $\log \phi(s)$，可用 Newton 算法在 $O(L)$ 次运算内拟合。尽管按要求应使用四次样条，但我们在实践中发现三次样条已经足够。我们需要设定 $p$ 个调节参数 $\lambda_j$；在实践中我们令它们全部相等，并通过有效自由度 $\mathrm{df}(\lambda)$ 来指定平滑程度。我们的软件默认取 $5\mathrm{df}$。
+
+算法 14.3 的第 2(b) 步要求在固定 $\hat{g}_j$ 的条件下关于 $\mathbf{A}$ 优化式 (14.91)。和式中只有第一部分的各项涉及 $\mathbf{A}$，并且由于 $\mathbf{A}$ 正交，涉及 $\phi$ 的各项合起来不依赖于 $\mathbf{A}$（习题 14.19）。因此我们需要最大化
+\begin{align}
+  C(\mathbf{A}) &= \frac{1}{N} \sum_{j=1}^{p} \sum_{i=1}^{N} \hat{g}_j(a_j^T x_i) \tag{14.95} \\
+                &= \sum_{j=1}^{p} C_j(a_j) \notag
+\end{align}
+$C(\mathbf{A})$ 是拟合密度与 Gaussian 密度之间的对数似然比，可视为负熵 (14.86) 的一个估计，其中每个 $\hat{g}_j$ 相当于式 (14.87) 中的对比函数。第 2(b) 步中的不动点更新是一种修正的 Newton 步（习题 14.20）：
+\begin{enumerate}
+  \item 对每个 $j$，更新
+  \begin{equation}
+    a_j \leftarrow \mathrm{E}\left\{ X \hat{g}_j'(a_j^T X) - \mathrm{E}[\hat{g}_j''(a_j^T X)] a_j \right\}, \tag{14.96}
+  \end{equation}
+  其中 $\mathrm{E}$ 表示关于样本 $x_i$ 的期望。由于 $\hat{g}_j$ 是拟合得到的四次（或三次）样条，其一阶与二阶导数均可直接求得。
+  \item 使用对称平方根变换 $(\mathbf{A}\mathbf{A}^T)^{-\frac{1}{2}}\mathbf{A}$ 对 $\mathbf{A}$ 正交化。若 $\mathbf{A} = \mathbf{U}\mathbf{D}\mathbf{V}^T$ 为 $\mathbf{A}$ 的 SVD，容易证明这导出更新 $\mathbf{A} \leftarrow \mathbf{U}\mathbf{V}^T$。
+\end{enumerate}
+
+我们的 \texttt{ProDenICA} 算法在图 14.37 的人工时间序列数据、图 14.38 的均匀分布混合数据以及图 14.39 的数字数据上的表现均与 \texttt{FastICA} 同样出色。
+
+\paragraph{例：模拟}
+
+图 14.42 展示了一项将 \texttt{ProDenICA} 与 \texttt{FastICA} 以及另一种半参数竞争方法 \texttt{KernelICA}（Bach 与 Jordan，2002）作比较的模拟结果。左图展示了用作比较基准的 18 种分布。对每种分布，我们生成一对独立成分（$N = 1024$）以及一个 $\mathbb{R}^2$ 中条件数介于 1 与 2 之间的随机混合矩阵。对于采用负熵准则 (14.87) 的 \texttt{FastICA} 以及 \texttt{ProDenICA}，我们使用了自己的 R 实现。对于 \texttt{KernelICA}，我们使用了作者的 MATLAB 代码。\footnote{Francis Bach 慷慨提供了该代码，并协助我们设置了模拟实验。}由于搜索准则是非凸的，我们对每种方法均使用了五个随机初始点。每个算法都输出一个正交混合矩阵 $\mathbf{A}$（数据已经过\emph{预白化}），可与生成数据时使用的正交化混合矩阵 $\mathbf{A}_0$ 进行比较。我们采用 Amari 度量（Bach 与 Jordan，2002）来衡量两个标架的接近程度：
+\begin{equation}
+  d(\mathbf{A}_0, \mathbf{A}) = \frac{1}{2p} \sum_{i=1}^{p} \left( \frac{\sum_{j=1}^{p} |r_{ij}|}{\max_j |r_{ij}|} - 1 \right) + \frac{1}{2p} \sum_{j=1}^{p} \left( \frac{\sum_{i=1}^{p} |r_{ij}|}{\max_i |r_{ij}|} - 1 \right), \tag{14.97}
+\end{equation}
+其中 $r_{ij} = (\mathbf{A}_0 \mathbf{A}^{-1})_{ij}$。\footnote{译注：原书此处作 $\mathbf A_o$，与式 (14.97) 不一致。}图 14.42 右图（在对数尺度下）比较了真实混合矩阵与估计混合矩阵之间 Amari 度量的平均值。\texttt{ProDenICA} 在所有情形下均可与 \texttt{FastICA} 和 \texttt{KernelICA} 相媲美，并在大多数混合模拟中占据优势。\footnote{译注：图 14.42 右图图例中的 ProdDenICA 即 ProDenICA。}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-42.pdf}   % book: Figure 14.42
+  \caption{左图展示了用于比较的 18 种分布。其中包括“$t$”分布、均匀分布、指数分布、指数混合分布，以及对称和非对称 Gaussian 混合分布。右图（在对数尺度下）展示了每种方法在各分布下的平均 Amari 度量，基于每种分布下在 $\mathbb{R}^2$ 中的 30 次模拟。}
+\end{figure}

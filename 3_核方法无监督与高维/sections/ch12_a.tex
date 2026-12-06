@@ -1,0 +1,159 @@
+\section{支持向量机与灵活判别}
+
+\subsection{引言}
+
+本章介绍分类中线性决策边界的推广。第 4 章在两个类别线性可分的情形下引入了最优分离超平面。这里我们将其推广到不可分情形，即类别存在重叠的情形。这些技术随后进一步推广为\term{支持向量机}{support vector machine}，它通过在庞大且经过变换的特征空间中构造线性边界来产生非线性边界。第二类方法推广了 Fisher 的线性判别分析（LDA）。这些推广包括：\term{灵活判别分析}{flexible discriminant analysis}，有助于以与支持向量机非常相似的方式构造非线性边界；\term{惩罚判别分析}{penalized discriminant analysis}，适用于信号和图像分类这类特征众多且高度相关的问题；以及\term{混合判别分析}{mixture discriminant analysis}，用于处理形状不规则的类别。
+
+\subsection{支持向量分类器}
+
+在第 4 章中，我们讨论了在两个完全分离的类别之间构造\emph{最优}分离超平面的技术。我们对此加以回顾，并将其推广到不可分情形，即类别可能无法由线性边界分离的情形。
+
+我们的训练数据由 $N$ 个观测对 $(x_1, y_1), (x_2, y_2), \ldots, (x_N, y_N)$ 组成，其中 $x_i \in \mathbb{R}^p$ 且 $y_i \in \{-1, 1\}$。定义超平面为
+\begin{equation}
+  \{x : f(x) = x^T \beta + \beta_0 = 0\}, \tag{12.1}
+\end{equation}
+其中 $\beta$ 是单位向量：$\|\beta\| = 1$。由 $f(x)$ 导出的分类规则为
+\begin{equation}
+  G(x) = \operatorname{sign}[x^T \beta + \beta_0]. \tag{12.2}
+\end{equation}
+4.5 节回顾了超平面的几何性质，我们在那里证明了式 (12.1) 中的 $f(x)$ 给出点 $x$ 到超平面 $f(x) = x^T \beta + \beta_0 = 0$ 的带符号距离。由于各类别可分，我们可以找到函数 $f(x) = x^T \beta + \beta_0$，使得 $y_i f(x_i) > 0\ \forall i$。因此，我们能够找到在类别 $1$ 与类别 $-1$ 的训练点之间创造最大\emph{间隔}的超平面（见图 12.1）。优化问题
+\begin{equation}
+  \begin{aligned}
+    & \max_{\beta, \beta_0, \|\beta\| = 1} M \\
+    \text{满足 }\, & y_i (x_i^T \beta + \beta_0) \ge M,\ i = 1, \ldots, N,
+  \end{aligned} \tag{12.3}
+\end{equation}
+刻画了这一概念。图中的带状区域在超平面两侧各延伸 $M$ 个单位，因此总宽度为 $2M$ 个单位。该带状区域称为\term{间隔}{margin}。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-1.pdf}   % book: Figure 12.1
+  \caption{支持向量分类器。左图展示可分情形。决策边界为实线，虚线界定了阴影所示的最大间隔，其宽度为 $2M = 2/\|\beta\|$。右图展示不可分（重叠）情形。标有 $\xi_j^*$ 的点位于各自间隔错误一侧，偏离量为 $\xi_j^* = M\xi_j$；位于正确一侧的点满足 $\xi_j^* = 0$。间隔在总预算 $\sum \xi_i \le \text{常数}$ 的约束下最大化。因此，$\sum \xi_j^*$ 是位于各自间隔错误一侧的点的总距离。}
+\end{figure}
+
+我们此前已证明，这一问题可以更方便地改写为
+\begin{equation}
+  \begin{aligned}
+    & \min_{\beta, \beta_0} \|\beta\| \\
+    \text{满足 }\, & y_i (x_i^T \beta + \beta_0) \ge 1,\ i = 1, \ldots, N,
+  \end{aligned} \tag{12.4}
+\end{equation}
+这里我们去掉了对 $\beta$ 的范数约束。注意到 $M = 1/\|\beta\|$。式 (12.4) 是已分离数据下支持向量准则的通常写法。这是一个凸优化问题（二次准则，带线性不等式约束），其解已在 4.5.2 节中加以刻画。
+
+现在假设各类别在特征空间中存在重叠。处理重叠的一种方式是仍然最大化 $M$，但允许部分点落在间隔的错误一侧。定义松弛变量 $\xi = (\xi_1, \xi_2, \ldots, \xi_N)$。修改式 (12.3) 中的约束有两种自然的方式：
+\begin{align}
+  y_i (x_i^T \beta + \beta_0) &\ge M - \xi_i, \tag{12.5} \\
+  &\text{或} \notag \\
+  y_i (x_i^T \beta + \beta_0) &\ge M(1 - \xi_i), \tag{12.6}
+\end{align}
+且 $\forall i,\ \xi_i \ge 0,\ \sum_{i=1}^{N} \xi_i \le \text{常数}$。这两种选择会导出不同的解。第一种选择看起来更自然，因为它以距间隔的实际距离来度量重叠；第二种选择则以相对距离度量重叠，该距离随间隔宽度 $M$ 而变化。然而，第一种选择导出非凸优化问题，而第二种选择导出凸优化问题；因此式 (12.6) 给出了“标准”支持向量分类器，下文将一直采用这一形式。
+
+这一表述的思路如下。在约束 $y_i(x_i^T \beta + \beta_0) \ge M(1 - \xi_i)$ 中，$\xi_i$ 是预测值 $f(x_i) = x_i^T \beta + \beta_0$ 落在其间隔错误一侧的比例量。因此，通过对求和 $\sum \xi_i$ 施加界限，我们就界定了预测值落在各自间隔错误一侧的总比例量。当 $\xi_i > 1$ 时会发生误分类，因此若将 $\sum \xi_i$ 界定在某个值 $K$ 以内，便将训练误分类总数界定在 $K$ 以内。
+
+如 4.5.2 节的式 (4.48) 那样，我们可以去掉对 $\beta$ 的范数约束，定义 $M = 1/\|\beta\|$，并将式 (12.4) 改写为等价形式\footnote{译注：这里的意思是，把约束换成式 (12.6) 之后的问题 (12.3)，写成与式 (12.4) 同样的形式。}
+\begin{equation}
+  \min \|\beta\| \quad \text{满足 }\,
+  \begin{cases}
+    y_i (x_i^T \beta + \beta_0) \ge 1 - \xi_i\ \forall i, \\
+    \xi_i \ge 0,\ \sum \xi_i \le \text{常数}.
+  \end{cases} \tag{12.7}
+\end{equation}
+这是不可分情形下支持向量分类器的通常定义方式。然而，我们觉得约束 $y_i(x_i^T \beta + \beta_0) \ge 1 - \xi_i$ 中出现固定尺度“1”容易令人困惑，因此更倾向于从式 (12.6) 出发。图 12.1 的右图展示了这种重叠情形。
+
+由准则 (12.7) 的性质我们看到，深处各自类别边界内部的点在塑造边界时并不起多大作用。这似乎是一个颇具吸引力的性质，也使它区别于线性判别分析（4.3 节）。在 LDA 中，决策边界由各类别分布的协方差以及类别质心的位置决定。我们将在 12.3.3 节看到，logistic 回归在这方面与支持向量分类器更为相似。
+
+\subsubsection{计算支持向量分类器\hardmark}
+
+问题 (12.7) 是带线性不等式约束的二次问题，因此是一个凸优化问题。我们介绍一种使用 Lagrange 乘子的二次规划解法。在计算上，将式 (12.7) 重新表述为如下等价形式更为方便：
+\begin{equation}
+  \begin{aligned}
+    & \min_{\beta, \beta_0} \frac{1}{2} \|\beta\|^2 + C \sum_{i=1}^{N} \xi_i \\
+    & \text{满足}\quad \xi_i \ge 0,\ y_i (x_i^T \beta + \beta_0) \ge 1 - \xi_i\ \forall i,
+  \end{aligned} \tag{12.8}
+\end{equation}
+其中“代价”参数 $C$ 取代了式 (12.7) 中的常数；可分情形对应于 $C = \infty$。
+
+Lagrange（原问题）函数为
+\begin{equation}
+  L_P = \frac{1}{2} \|\beta\|^2 + C \sum_{i=1}^{N} \xi_i - \sum_{i=1}^{N} \alpha_i [y_i (x_i^T \beta + \beta_0) - (1 - \xi_i)] - \sum_{i=1}^{N} \mu_i \xi_i, \tag{12.9}
+\end{equation}
+我们关于 $\beta$、$\beta_0$ 和 $\xi_i$ 将其最小化。令相应导数为零，得到
+\begin{align}
+  \beta &= \sum_{i=1}^{N} \alpha_i y_i x_i, \tag{12.10} \\
+  0 &= \sum_{i=1}^{N} \alpha_i y_i, \tag{12.11} \\
+  \alpha_i &= C - \mu_i,\ \forall i, \tag{12.12}
+\end{align}
+以及非负约束 $\alpha_i, \mu_i, \xi_i \ge 0\ \forall i$。将式 (12.10)--(12.12) 代入式 (12.9)，我们得到 Lagrange（Wolfe）对偶目标函数
+\begin{equation}
+  L_D = \sum_{i=1}^{N} \alpha_i - \frac{1}{2} \sum_{i=1}^{N} \sum_{i'=1}^{N} \alpha_i \alpha_{i'} y_i y_{i'} x_i^T x_{i'}, \tag{12.13}
+\end{equation}
+它对任意可行点给出目标函数 (12.8) 的一个下界。我们在满足 $0 \le \alpha_i \le C$ 和 $\sum_{i=1}^{N} \alpha_i y_i = 0$ 的条件下最大化 $L_D$。除式 (12.10)--(12.12) 外，Karush--Kuhn--Tucker 条件还包括以下约束：
+\begin{align}
+  \alpha_i [y_i (x_i^T \beta + \beta_0) - (1 - \xi_i)] &= 0, \tag{12.14} \\
+  \mu_i \xi_i &= 0, \tag{12.15} \\
+  y_i (x_i^T \beta + \beta_0) - (1 - \xi_i) &\ge 0, \tag{12.16}
+\end{align}
+其中 $i = 1, \ldots, N$。这些方程 (12.10)--(12.16) 共同唯一地刻画了原问题和对偶问题的解。
+
+\begin{supderiv}[补充推导：从 Lagrange 函数 (12.9) 到对偶 (12.13)，以及 $0 \le \alpha_i \le C$]
+对 $\beta$、$\beta_0$、$\xi_i$ 求偏导并令其为零：
+\begin{align*}
+  \partial L_P / \partial \beta &= \beta - \textstyle\sum_i \alpha_i y_i x_i = 0 \tag*{\small （即式 (12.10)）}\\
+  \partial L_P / \partial \beta_0 &= -\textstyle\sum_i \alpha_i y_i = 0 \tag*{\small （即式 (12.11)）}\\
+  \partial L_P / \partial \xi_i &= C - \alpha_i - \mu_i = 0 \tag*{\small （即式 (12.12)）}
+\end{align*}
+把 $L_P$ 里含 $\xi_i$ 的项合并成 $\sum_i \xi_i (C - \alpha_i - \mu_i)$，由式 (12.12) 为零；含 $\beta_0$ 的项是 $-\beta_0 \sum_i \alpha_i y_i$，由式 (12.11) 为零。剩下
+\begin{align*}
+  L_P &= \tfrac{1}{2}\|\beta\|^2 - \textstyle\sum_i \alpha_i y_i x_i^T \beta + \sum_i \alpha_i \\
+      &= \tfrac{1}{2}\|\beta\|^2 - \|\beta\|^2 + \textstyle\sum_i \alpha_i \tag*{\small （代入式 (12.10)：$\sum_i \alpha_i y_i x_i^T \beta = \beta^T \beta$）}\\
+      &= \textstyle\sum_i \alpha_i - \tfrac{1}{2} \sum_i \sum_{i'} \alpha_i \alpha_{i'} y_i y_{i'} x_i^T x_{i'}, \tag*{\small （再代入一次式 (12.10)）}
+\end{align*}
+就是式 (12.13)。$\mu_i$ 只出现在式 (12.12) 里：$\mu_i = C - \alpha_i \ge 0$ 等价于 $\alpha_i \le C$，所以对偶问题里 $\mu_i$ 消失，只剩箱形约束 $0 \le \alpha_i \le C$。与可分情形（4.5.2 节）相比，对偶目标完全一样，唯一的差别就是 $\alpha_i$ 多了上界 $C$。
+
+“下界”一句是弱对偶：对任一可行的 $(\beta, \beta_0, \xi)$ 和任意 $\alpha_i, \mu_i \ge 0$，$L_P$ 中减去的两项都非负，所以 $L_P \le$ 式 (12.8) 的目标值；再对 $(\beta, \beta_0, \xi)$ 取最小值只会更小。$\alpha$ 满足对偶约束 $\sum_i \alpha_i y_i = 0$、$0 \le \alpha_i \le C$ 时，这个最小值就是 $L_D$；不满足时它是 $-\infty$，下界没有用处。
+\end{supderiv}
+
+由式 (12.10) 我们看到，$\beta$ 的解具有如下形式：
+\begin{equation}
+  \hat{\beta} = \sum_{i=1}^{N} \hat{\alpha}_i y_i x_i, \tag{12.17}
+\end{equation}
+其中仅当观测 $i$ 恰好使式 (12.16) 中的约束取等号时，系数 $\hat{\alpha}_i$ 才非零（由式 (12.14) 决定）。这些观测称为\term{支持向量}{support vectors}，因为 $\hat{\beta}$ 仅由它们表示。在这些支持点中，有一部分位于间隔边缘上（$\hat{\xi}_i = 0$），因此由式 (12.15) 和式 (12.12) 可知它们满足 $0 < \hat{\alpha}_i < C$；其余支持点（$\hat{\xi}_i > 0$）满足 $\hat{\alpha}_i = C$。由式 (12.14) 我们看到，这些间隔边缘点（$0 < \hat{\alpha}_i, \hat{\xi}_i = 0$）中的任意一个都可用于求解 $\beta_0$，而为了数值稳定性，我们通常取全部解的平均值。
+
+\begin{supnote}[补充理解：KKT 条件把训练点分成三类]
+记 $f(x_i) = x_i^T\hat\beta + \hat\beta_0$。由式 (12.14)--(12.16) 和 $\hat\alpha_i = C - \hat\mu_i$：
+\begin{center}\small
+\begin{tabular}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.17\linewidth}p{0.27\linewidth}@{}}
+\toprule
+位置 & $\hat\xi_i$ & $\hat\alpha_i$ & 理由 \\
+\midrule
+\raggedright 间隔之外：$y_i f(x_i) > 1$ & 0 & 0 & \raggedright 式 (12.16) 严格成立，由式 (12.14) 得 $\hat\alpha_i = 0$ \tabularnewline
+\raggedright 恰在间隔边缘：$y_i f(x_i) = 1$ & 0 & \raggedright $[0, C]$，通常在 $(0, C)$ 内 & \raggedright 图 12.2 中的黑色实心点 \tabularnewline
+\raggedright 间隔之内或分错：$y_i f(x_i) < 1$ & $1 - y_i f(x_i)$ & $C$ & \raggedright 由式 (12.15) 得 $\hat\mu_i = 0$ \tabularnewline
+\bottomrule
+\end{tabular}
+\end{center}
+支持向量是 $\hat\alpha_i > 0$ 的点，即后两类（边缘上恰好 $\hat\alpha_i = 0$ 的点除外，这种情形很少见）。求 $\hat\beta_0$ 时取 $0 < \hat\alpha_i < C$ 的点：它们满足 $y_i(x_i^T\hat\beta + \hat\beta_0) = 1$，因为 $y_i = \pm 1$，所以 $\hat\beta_0 = y_i - x_i^T\hat\beta$。每个这样的点都给出一个值，上面说的“取全部解的平均值”就是对这些值求平均。
+\end{supnote}
+
+
+最大化对偶问题 (12.13) 是比原问题 (12.9) 更简单的凸二次规划问题，可用标准技术求解（例如 Murray 等，1981）。
+
+给定解 $\hat{\beta}_0$ 和 $\hat{\beta}$，决策函数可以写为
+\begin{align}
+  \hat{G}(x) &= \operatorname{sign}[\hat{f}(x)] \notag \\
+             &= \operatorname{sign}[x^T \hat{\beta} + \hat{\beta}_0]. \tag{12.18}
+\end{align}
+
+这一过程的调节参数是代价参数 $C$。
+
+\subsubsection{混合数据例子（续）}
+
+针对图 2.5（原书第 21 页）中两类重叠的混合数据例子，图 12.2 展示了代价参数 $C$ 取两个不同值时的支持向量边界。这两个分类器的表现相当接近。位于边界错误一侧的点是支持向量。此外，位于边界正确一侧但靠近边界（处于间隔内）的点也是支持向量。$C = 0.01$ 时的间隔大于 $C = 10{,}000$ 时的间隔。因此，较大的 $C$ 值更加关注决策边界附近的（正确分类）点，而较小的 $C$ 值则会涉及更远处的数据。无论哪种情形，误分类点不管离边界多远都会获得权重。在本例中，由于线性边界本身的刚性，这一方法对 $C$ 的选取并不十分敏感。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-2.pdf}   % book: Figure 12.2
+  \caption{两类重叠的混合数据例子在两个不同 $C$ 值下的线性支持向量边界。虚线表示间隔边界，其上满足 $f(x) = \pm 1$。支持点（$\alpha_i > 0$）是所有位于各自间隔错误一侧的点。黑色实心圆点表示恰好落在间隔边界上的支持点（$\xi_i = 0, \alpha_i > 0$）。在上图中，62\% 的观测是支持点，而在下图中这一比例为 85\%。背景中的紫色虚线是贝叶斯决策边界。}
+\end{figure}
+
+$C$ 的最优值可以通过交叉验证来估计，如第 7 章所述。有趣的是，留一交叉验证误差以数据中支持点的比例为上界。原因在于，去掉一个并非支持向量的观测不会改变解。因此，这些在原始边界下分类正确的观测，在交叉验证过程中同样会分类正确。然而，这一上界往往偏高，通常对选择 $C$ 用处不大（在我们的两个例子中分别为 62\% 和 85\%）。

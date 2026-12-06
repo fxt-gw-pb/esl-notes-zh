@@ -1,0 +1,163 @@
+\subsection{结构化回归模型}
+
+我们已看到，尽管最近邻和其他局部方法直接着眼于在某一点处估计函数，但它们在高维情形下会面临困难。即使在低维情形下，若更具结构性的方法能够更高效地利用数据，它们也可能并不合适。本节介绍若干类这样的结构化方法。不过在展开之前，我们先进一步讨论为何需要这类方法。
+
+\subsubsection{问题的难点}
+
+考虑任意函数 $f$ 的 RSS 准则，
+\begin{equation}
+  \mathrm{RSS}(f) = \sum_{i=1}^{N} (y_i - f(x_i))^2. \tag{2.37}
+\end{equation}
+最小化式 (2.37) 会得到无穷多个解：任何穿过训练点 $(x_i, y_i)$ 的函数 $\hat{f}$ 都是一个解。任选其中一个具体解，在与训练点不同的测试点上都可能预测得很差。如果在每个 $x_i$ 取值处都有多个观测对 $x_i, y_{i\ell}, \ell = 1, \ldots, N_i$，这种风险便会受到限制。此时，解会穿过每个 $x_i$ 处 $y_{i\ell}$ 的平均值；见习题 2.6。这种情形与我们在第 2.4 节中已经探讨过的类似；事实上，式 (2.37) 正是 2.4 节（原书第 18 页）式 (2.11) 的有限样本版本。如果样本量 $N$ 足够大，足以保证重复观测存在且密集分布，那么这些解似乎都会趋向于极限条件期望。
+
+为了在有限 $N$ 下获得有用的结果，我们必须将式 (2.37) 的备选解限制在一个较小的函数集合内。如何确定限制条件的性质，取决于数据之外的考量。这些限制有时通过 $f_\theta$ 的参数表示加以编码，有时则隐式或显式地内置于学习方法本身。这类受限解集合正是本书的主要议题。不过有一点应当明确：对 $f$ 施加任何能使式 (2.37) 得到唯一解的限制，都并未真正消除由解的多重性带来的不定性。可能的限制条件有无穷多种，每一种都导出一个唯一解，因此这种不定性只是转移到了约束的选择上。
+
+一般而言，大多数学习方法所施加的约束都可以表述为某种形式的\emph{复杂度}限制。这通常意味着在输入空间的小邻域内具有某种规则行为。也就是说，对于在某种度量下彼此足够接近的所有输入点 $x$，$\hat{f}$ 表现出某种特定结构，例如近似常数、线性或低阶多项式的形态。随后便在该邻域内通过求平均或多项式拟合来得到估计量。
+
+约束的强度由邻域大小决定。邻域越大，约束越强，解对所选具体约束的敏感度也越高。例如，在无穷小邻域内作局部常数拟合根本算不上任何约束；而在极大邻域内作局部线性拟合则几乎等同于全局线性模型，限制性极强。
+
+约束的性质取决于所用的度量。有些方法直接指定度量与邻域大小，例如核回归、局部回归和基于树的方法。前文讨论的最近邻方法基于函数局部为常数的假设：在目标输入 $x_0$ 附近，函数变化不大，因此可以对邻近的输出取平均来得到 $\hat{f}(x_0)$。另一些方法（如样条、神经网络和基函数方法）则隐式地定义了局部行为的邻域。在第 5.4.1 节中，我们将讨论\term{等价核}{equivalent kernel}的概念（见原书第 157 页图 5.8），它刻画了任何关于输出呈线性的方法中的这种局部相依性。这些等价核在许多情形下很像上文讨论的显式定义加权核——在目标点处达到峰值，并随远离该点而平滑衰减。
+
+现在有一个事实应当已经很清楚。任何试图在小的各向同性邻域中产生局部变化函数的方法，在高维情形下都会遇到困难——这仍是维数灾难。反过来，所有能够克服维数困难的方法，都配有一种相应（且往往是隐式或自适应）的度量来刻画邻域，这种度量从根本上不允许邻域在所有方向上同时很小。
+
+\subsection{受限估计量的类别}
+
+依据所施加限制条件的性质，形形色色的非参数回归技术或学习方法可以归入若干不同类别。这些类别并非互不相交，事实上有些方法同时属于多个类别。鉴于后续章节将作详细阐述，此处我们仅作简要概述。每一类都配有一个或多个参数，有时恰当地称为\term{平滑参数}{smoothing parameter}，用以控制局部邻域的有效大小。下面我们介绍三大类方法。
+
+\subsubsection{粗糙度惩罚与贝叶斯方法}
+
+此处，我们通过对 $\mathrm{RSS}(f)$ 显式施加粗糙度惩罚来控制函数类：
+\begin{equation}
+  \mathrm{PRSS}(f;\lambda) = \mathrm{RSS}(f) + \lambda J(f). \tag{2.38}
+\end{equation}
+对于在输入空间的小区域内变化过快的函数 $f$，用户选取的泛函 $J(f)$ 会取较大值。例如，针对一维输入的常用\term{三次平滑样条}{cubic smoothing spline}正是下列惩罚最小二乘准则的解：
+\begin{equation}
+  \mathrm{PRSS}(f;\lambda) = \sum_{i=1}^{N} (y_i - f(x_i))^2 + \lambda \int [f''(x)]^2 dx. \tag{2.39}
+\end{equation}
+此处的粗糙度惩罚抑制 $f$ 的二阶导数取过大值，惩罚力度由 $\lambda \ge 0$ 决定。当 $\lambda = 0$ 时不施加任何惩罚，任意插值函数均可作为解；而当 $\lambda = \infty$ 时，仅允许关于 $x$ 呈线性的函数。
+
+对于任意维度的函数都可以构造惩罚泛函 $J$，也可以设计特定形式以施加特定结构。例如，将加性惩罚 $J(f) = \sum_{j=1}^{p} J(f_j)$ 与加性函数 $f(X) = \sum_{j=1}^{p} f_j(X_j)$ 结合使用，即可构造具有光滑坐标函数的加性模型。类似地，\term{投影寻踪回归}{projection pursuit regression}模型具有形式 $f(X) = \sum_{m=1}^{M} g_m(\alpha_m^T X)$，其中方向 $\alpha_m$ 是自适应选取的，且每个函数 $g_m$ 均可配有相应的粗糙度惩罚。
+
+惩罚函数方法，或称\term{正则化}{regularization}方法，表达了我们的先验信念：我们所寻找的函数具有某种光滑性态；事实上，这类方法通常都可以纳入贝叶斯框架。惩罚项 $J$ 对应于对数先验，而 $\mathrm{PRSS}(f;\lambda)$ 对应于对数后验分布，因此最小化 $\mathrm{PRSS}(f;\lambda)$ 相当于寻找后验众数。我们将在第 5 章讨论粗糙度惩罚方法，并在第 8 章讨论贝叶斯范式。
+
+\begin{supderiv}[补充推导：$\mathrm{PRSS}(f; \lambda)$ 与贝叶斯后验众数的对应]
+设数据满足正态加性误差模型 $y_i = f(x_i) + \varepsilon_i$，$\varepsilon_i \sim N(0, \sigma^2)$ 相互独立且与输入独立，记响应向量为 $\mathbf{y} = (y_1, \ldots, y_N)^T$（给定输入 $x_1, \ldots, x_N$；此处将 $f$ 视作有限维参数化表示，函数空间上的严格先验构造见第 5 章与第 8 章）。由式 (2.35)，对数似然为
+\[
+\log \Pr(\mathbf{y} \mid f) = C_1 - \frac{1}{2\sigma^2}\sum_{i=1}^{N} (y_i - f(x_i))^2 = C_1 - \frac{1}{2\sigma^2}\mathrm{RSS}(f),
+\]
+其中 $C_1 = -\frac{N}{2}\log(2\pi) - N\log\sigma$ 与 $f$ 无关，即负对数似然（相差加性常数）正比于 $\mathrm{RSS}(f)$。再赋予 $f$ 如下光滑先验分布：
+\[
+\Pr(f) \propto \exp\!\left[-\frac{1}{2\tau^2}J(f)\right], \qquad \tau > 0,
+\]
+即粗糙度 $J(f)$ 越大，先验概率越低。取对数得 $\log \Pr(f) = C_2 - \frac{1}{2\tau^2}J(f)$（$C_2$ 为对数归一化常数，与 $f$ 无关），负对数先验正比于 $J(f)$。对贝叶斯定理 $\Pr(f \mid \mathbf{y}) = \Pr(\mathbf{y} \mid f)\Pr(f) / \Pr(\mathbf{y})$ 两边取对数：
+\begin{align*}
+\log \Pr(f \mid \mathbf{y})
+&= \log \Pr(\mathbf{y} \mid f) + \log \Pr(f) - \log \Pr(\mathbf{y}) \tag*{\small （贝叶斯定理取对数）} \\
+&= \left[C_1 - \frac{1}{2\sigma^2}\mathrm{RSS}(f)\right] + \left[C_2 - \frac{1}{2\tau^2}J(f)\right] \\
+&\quad - \log \Pr(\mathbf{y}) \tag*{\small （代入对数似然与对数先验）} \\
+&= -\frac{1}{2\sigma^2}\left[\mathrm{RSS}(f) + \frac{\sigma^2}{\tau^2}J(f)\right] + C \tag*{\small （提取 $-\frac{1}{2\sigma^2}$，合并常数 $C$）} \\
+&= -\frac{1}{2\sigma^2}\big[\mathrm{RSS}(f) + \lambda J(f)\big] + C \tag*{\small （令 $\lambda = \sigma^2 / \tau^2$）} \\
+&= -\frac{1}{2\sigma^2}\mathrm{PRSS}(f; \lambda) + C, \tag*{\small （代入式 (2.38)）}
+\end{align*}
+其中 $C = C_1 + C_2 - \log \Pr(\mathbf{y})$ 不依赖 $f$。原书此处略去了负号与常数因子：严格来说，负对数似然正比于 $\mathrm{RSS}(f)$，负对数先验正比于 $\lambda J(f)$，负对数后验正比于 $\mathrm{PRSS}(f; \lambda)$。因 $\log$ 严格递增且 $-\frac{1}{2\sigma^2} < 0$，最大化后验分布（求后验众数，即最大后验估计 MAP）等价于最小化 $\mathrm{PRSS}(f; \lambda)$：
+\[
+\operatorname{argmax}_f \Pr(f \mid \mathbf{y})
+= \operatorname{argmax}_f \log \Pr(f \mid \mathbf{y})
+= \operatorname{argmin}_f \mathrm{PRSS}(f; \lambda).
+\]
+同时可见，惩罚参数 $\lambda = \sigma^2 / \tau^2$ 为噪声方差与先验尺度之比：噪声越大或先验越强调光滑（$\tau^2$ 越小），惩罚力度 $\lambda$ 越大。
+\end{supderiv}
+
+\subsubsection{核方法与局部回归}
+
+这类方法可以视为通过明确指定局部邻域的性质以及局部拟合的规则函数类，来显式给出回归函数或条件期望的估计。局部邻域由\term{核函数}{kernel function} $K_\lambda(x_0, x)$ 指定，它为 $x_0$ 周围区域内的点 $x$ 赋予权重（见原书第 192 页图 6.1）。例如，Gaussian 核具有基于 Gaussian 密度函数的权重函数
+\begin{equation}
+  K_\lambda(x_0, x) = \frac{1}{\lambda}\exp\left[-\frac{\|x - x_0\|^2}{2\lambda}\right] \tag{2.40}
+\end{equation}
+并为各点赋予随其到 $x_0$ 的欧氏距离平方呈指数衰减的权重。参数 $\lambda$ 对应于 Gaussian 密度的方差，控制邻域的宽度。最简单的核估计形式是 Nadaraya--Watson 加权平均
+\begin{equation}
+  \hat{f}(x_0) = \frac{\sum_{i=1}^{N} K_\lambda(x_0, x_i)y_i}{\sum_{i=1}^{N} K_\lambda(x_0, x_i)}. \tag{2.41}
+\end{equation}
+一般地，我们可以将 $f(x_0)$ 的局部回归估计定义为 $f_{\hat{\theta}}(x_0)$，其中 $\hat{\theta}$ 最小化
+\begin{equation}
+  \mathrm{RSS}(f_\theta, x_0) = \sum_{i=1}^{N} K_\lambda(x_0, x_i)(y_i - f_\theta(x_i))^2, \tag{2.42}
+\end{equation}
+而 $f_\theta$ 是某个参数化函数，例如低阶多项式。示例如下：
+\begin{itemize}
+  \item $f_\theta(x) = \theta_0$，即常数函数；这会导出上式 (2.41) 中的 Nadaraya--Watson 估计。
+  \item $f_\theta(x) = \theta_0 + \theta_1 x$ 给出常用的局部线性回归模型。
+\end{itemize}
+
+\begin{supderiv}[补充推导：由局部常数回归式 (2.42) 推导 Nadaraya--Watson 估计式 (2.41)]
+在局部回归准则式 (2.42) 中取常数函数 $f_\theta(x) = \theta_0$（$\theta_0 \in \mathbb{R}$），假定核权重满足 $K_\lambda(x_0, x_i) \ge 0$ 且 $\sum_{i=1}^{N} K_\lambda(x_0, x_i) > 0$（对式 (2.40) 的 Gaussian 核恒有 $K_\lambda(x_0, x_i) > 0$）。此时目标函数为关于标量 $\theta_0$ 的二次函数，对 $\theta_0$ 求导：
+\begin{align*}
+\frac{d}{d\theta_0}\mathrm{RSS}(f_\theta, x_0)
+&= \frac{d}{d\theta_0}\sum_{i=1}^{N} K_\lambda(x_0, x_i)(y_i - \theta_0)^2 \tag*{\small （式 (2.42) 代入 $f_\theta(x_i) = \theta_0$）} \\
+&= \sum_{i=1}^{N} K_\lambda(x_0, x_i)\cdot 2(y_i - \theta_0)(-1) \tag*{\small （求导线性性与链式法则）} \\
+&= -2\sum_{i=1}^{N} K_\lambda(x_0, x_i)(y_i - \theta_0) \tag*{\small （提取公因子 $-2$）} \\
+&= -2\left[\sum_{i=1}^{N} K_\lambda(x_0, x_i)y_i - \theta_0\sum_{i=1}^{N} K_\lambda(x_0, x_i)\right]. \tag*{\small （展开并提出常数 $\theta_0$）}
+\end{align*}
+令一阶导数为 $0$ 并求解 $\theta_0$：
+\begin{align*}
+\theta_0 \sum_{i=1}^{N} K_\lambda(x_0, x_i)
+&= \sum_{i=1}^{N} K_\lambda(x_0, x_i)y_i \tag*{\small （令一阶导数为 $0$，消去 $-2$ 并移项）} \\
+\hat{\theta}_0
+&= \frac{\sum_{i=1}^{N} K_\lambda(x_0, x_i)y_i}{\sum_{i=1}^{N} K_\lambda(x_0, x_i)}. \tag*{\small （两边同除 $\sum_{i=1}^{N} K_\lambda(x_0, x_i) > 0$）}
+\end{align*}
+再验证极小性：二阶导数为
+\[
+\frac{d^2}{d\theta_0^2}\mathrm{RSS}(f_\theta, x_0) = 2\sum_{i=1}^{N} K_\lambda(x_0, x_i) > 0,
+\]
+故 $\hat{\theta}_0$ 为唯一全局最小值点。由于局部回归估计定义为 $f_{\hat{\theta}}(x_0) = \hat{\theta}_0$，即得式 (2.41) 的 Nadaraya--Watson 加权平均：
+\[
+\hat{f}(x_0) = \frac{\sum_{i=1}^{N} K_\lambda(x_0, x_i)y_i}{\sum_{i=1}^{N} K_\lambda(x_0, x_i)}.
+\]
+（顺便可见，若将核函数 $K_\lambda(x_0, x)$ 乘以任意正常数，分子与分母中的该常数互相抵消，不影响 $\hat{f}(x_0)$，因此式 (2.40) 无需写出 Gaussian 密度的精确归一化常数。）
+\end{supderiv}
+
+最近邻方法可视作一种度量更依赖于数据的核方法。事实上，$k$ 近邻的度量为
+\[
+  K_k(x, x_0) = I(\|x - x_0\| \le \|x_{(k)} - x_0\|),
+\]
+其中 $x_{(k)}$ 是按到 $x_0$ 的距离排在第 $k$ 位的训练观测，$I(S)$ 是集合 $S$ 的指示函数。
+
+当然，在高维情形下需要对这些方法加以修正，以避免维数灾难。第 6 章将讨论各种改进方法。
+
+\subsubsection{基函数与字典方法}
+
+这类方法既包括熟悉的线性展开和多项式展开，更重要的是涵盖了种类繁多、更为灵活的模型。$f$ 的模型为基函数的线性展开
+\begin{equation}
+  f_\theta(x) = \sum_{m=1}^{M} \theta_m h_m(x), \tag{2.43}
+\end{equation}
+其中每个 $h_m$ 都是输入 $x$ 的函数，而此处的“线性”指的是参数 $\theta$ 的作用方式。这一类别涵盖的方法十分广泛。在某些情形下，基函数序列是预先指定的，例如关于 $x$、总次数为 $M$ 的多项式基。
+
+对于一维 $x$，$K$ 次多项式样条可以由一组恰当的 $M$ 个样条基函数表示，而这组基函数又由 $M - K - 1$ 个\term{结点}{knot}确定。它们生成的函数在各结点之间为 $K$ 次分段多项式，并在结点处以 $K - 1$ 阶连续性相接。以线性样条（即分段线性函数）为例，一组直观且令人满意的基由函数 $b_1(x) = 1$、$b_2(x) = x$ 以及 $b_{m+2}(x) = (x - t_m)_+$（$m = 1, \ldots, M - 2$）组成，其中 $t_m$ 为第 $m$ 个结点，$z_+$ 表示正部。对于维数大于一的输入，可以使用样条基的张量积（见第 5.2 节，以及第 9 章中的 CART 和 MARS 模型）。参数 $M$ 控制多项式的次数，而在样条情形下则控制结点个数。
+
+\begin{supnote}[补充理解：$K$ 次多项式样条的基函数个数与截断幂基]
+正部记号定义为 $z_+ = \max(z, 0)$（$z > 0$ 时取 $z$，否则取 $0$）。对每个结点 $t_m$，截断幂函数 $(x - t_m)_+^K$ 在 $x \le t_m$ 处恒为 $0$、在 $x > t_m$ 处为 $(x - t_m)^K$，因此在 $t_m$ 处具有直到 $K - 1$ 阶的连续导数，仅在 $K$ 阶导数处允许跳跃。一维 $K$ 次样条的一组直观基（\textbf{截断幂基}）由全局 $K$ 次多项式基 $1, x, \ldots, x^K$（共 $K + 1$ 个）与每个结点对应的 $(x - t_m)_+^K$ 组成：若有 $r$ 个结点，共需 $M = (K + 1) + r$ 个基函数，反过来由 $M$ 个基函数确定的样条恰好有 $r = M - K - 1$ 个结点。正文的线性样条即 $K = 1$ 的特例（$2$ 个全局基 $1, x$ 加 $M - 2$ 个 $(x - t_m)_+$）；第 5.2 节常用的三次样条（$K = 3$）则由 $4$ 个多项式基与 $M - 4$ 个 $(x - t_m)_+^3$ 构成。
+\end{supnote}
+
+\term{径向基函数}{radial basis function}是位于特定质心处的对称 $p$ 维核，
+\begin{equation}
+  f_\theta(x) = \sum_{m=1}^{M} K_{\lambda_m}(\mu_m, x)\theta_m; \tag{2.44}
+\end{equation}
+例如，Gaussian 核 $K_\lambda(\mu, x) = e^{-\|x - \mu\|^2/(2\lambda)}$ 就很常用。
+
+径向基函数有质心 $\mu_m$ 和尺度 $\lambda_m$ 需要确定；样条基函数则有结点。一般而言，我们也希望由数据来决定这些量。把它们也纳入参数，会使回归问题从直接的线性问题转变为组合困难的非线性问题。在实践中，人们常采用贪心算法或两阶段过程等捷径。第 6.7 节介绍了若干这类方法。
+
+带有线性输出权重的单层前馈神经网络模型可视为一种自适应基函数方法。该模型形式为
+\begin{equation}
+  f_\theta(x) = \sum_{m=1}^{M} \beta_m \sigma(\alpha_m^T x + b_m), \tag{2.45}
+\end{equation}
+其中 $\sigma(x) = 1/(1 + e^{-x})$ 称为\term{激活函数}{activation function}。这里与投影寻踪模型一样，方向 $\alpha_m$ 和\emph{偏置}项 $b_m$ 都需要确定，而它们的估计正是计算的核心部分。细节将在第 11 章给出。
+
+这类自适应选取基函数的方法也称为\term{字典方法}{dictionary method}：人们手头有一个可能无穷的候选基函数集合（即字典 $\mathcal{D}$）可供挑选，并借助某种搜索机制来构建模型。
+
+\begin{supfig}{三类受限估计量用在同一组数据上}
+从 $Y=e^{-8X^2}+\varepsilon$（图 2.7 的函数取一维，$\varepsilon\sim N(0,0.2^2)$）抽 60 个点，分别用 2.8 节的三类方法拟合，每类取两个平滑参数，灰色虚线是真实函数。
+三类方法的出发点不同：左图惩罚曲率（式 (2.39)），中图对邻近点加权平均（式 (2.41)；图中标的是 Gaussian 核的标准差 $\sqrt{\lambda}$），右图用 $M$ 个等距的 Gaussian 径向基做最小二乘（式 (2.44) 固定 $\mu_m$ 与 $\lambda_m$ 的情形）。
+但它们都有一个控制平滑程度的参数，而且表现相同：参数偏向“复杂”一端（红线）时曲线追着噪声跑，偏向“简单”一端（蓝线）时把峰削平。
+怎样选这个参数，正是 2.9 节的话题。
+\supgraphic[1.0]{S02-restricted.pdf}
+\end{supfig}
+

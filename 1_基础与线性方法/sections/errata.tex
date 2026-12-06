@@ -1,0 +1,68 @@
+% 由 board.py build 生成 errata.tex 的模板：各任务的行写在 errata.d/<任务>.tex，不要直接改 errata.tex。
+% 附录：与原书的差异说明
+\section*{附录\quad 与原书的差异说明}
+\addcontentsline{toc}{section}{附录\quad 与原书的差异说明}
+
+正文中已直接改正下列原书错误（用推导或 R 复现核对过）。本讲义依据的第 12 次印刷本已改正了早期印次的大部分错误。
+
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}p{2.8cm} p{4.0cm} p{3.0cm} p{4.4cm}@{}}
+\toprule
+位置 & 原书 & 本讲义 & 说明\\
+\midrule
+\endfirsthead
+\toprule
+位置 & 原书 & 本讲义 & 说明\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+% ---- errata.d/S01.tex ----
+2.2 节第 1 段 & the glucose prediction example & 照译“葡萄糖预测例子” & 未改动，只作说明。第 1 章开头列举学习问题时提到过用红外光谱估计血液葡萄糖含量，但没有作为例子展开；第 1 章中输出为定量的例子是前列腺癌（例 2）\\
+% ---- errata.d/S02.tex ----
+2.6.1 节第 4 段 & as in (2.1) & 如式 (2.3) 那样 & 式 (2.1) 是线性模型本身，最小二乘准则（残差平方和）是式 (2.3)\\
+% ---- errata.d/S03.tex ----
+3.2.3 节，式 (3.29) 后一段 & the precision with which we can estimate $\hat\beta_p$ & 估计 $\beta_p$ 的精度 & 被估计的是参数 $\beta_p$，不是估计量 $\hat\beta_p$\\
+3.3.4 节第 3 段 & \texttt{lcvol} & \texttt{lcavol} & 变量名印错；第 1 章、3.2.1 节和表 3.3 都写作 lcavol\\
+3.4.1 节式 (3.50) 后一段 & the minimum occurs at $\mathrm{df}(\lambda)=5.0$ & 照译“最小值出现在 $\mathrm{df}(\lambda)=5.0$” & 未改动，只作说明。按图 3.7 的图注，紫色竖线标的是“一倍标准误”规则选出的模型，不一定是交叉验证曲线的最低点；见 3.4.2 节末的“R 复现”框\\
+3.4.3 节图 3.11 图注 & $\beta_1^2+\beta_2^2\le t^2$ & 照原书 & 未改动，只作说明。正文和式 (3.42) 写作 $\le t$；两种写法只差 $t$ 的定义，不影响结论\\
+3.4.4 节“LAR 与 lasso 的自由度公式” & $\mathrm{df}(\hat{\mathbf y})=\mathrm{tr}(\mathbf S_\lambda)$ & $\mathrm{tr}(\mathbf H_\lambda)$ & 记号笔误：岭回归的帽子矩阵在式 (3.50) 和下一句都记作 $\mathbf H_\lambda$（$\mathbf S_\lambda$ 是第 5 章平滑矩阵的记号）\\
+3.4.4 节式 (3.58) 后 & Exercise 3.23 shows that these equations imply a piecewise-linear coefficient profile & 习题 3.27 & 交叉引用错误：系数剖面分段线性是习题 3.27(c) 的内容；习题 3.23 讲的是 LAR 中相关系数保持相等并递减（式 (3.55) 后正文引用的正是它）\\
+3.2.2 节末 & The proof (Exercise 3.3) uses the triangle inequality & 照原书 & 未改动，只作说明。常见的证明用的是正交分解（勾股定理）：$\mathrm{Var}(\mathbf c^T\mathbf y)=\sigma^2(\|\mathbf c_0\|^2+\|\mathbf d\|^2)$，见卷末习题 3.3 的解答提要\\
+3.4.3 节式 (3.53) 后 & Laplace 先验中 $\tau=1/\lambda$ & 照原书 & 未改动，只作说明。要使后验众数恰为式 (3.53) 的解，先验应取 $\exp(-\lambda|\beta_j|/(2\sigma^2))$，即 $\tau=2\sigma^2/\lambda$；按式 (3.52) 的写法（RSS 前有 $\frac12$）则 $\tau=\sigma^2/\lambda$。原书相当于取 $2\sigma^2=1$\\
+% ---- errata.d/S04.tex ----
+3.5.1 节，图 3.17 & 图注说收缩因子“对应图 3.7” & 未改动，只作说明 & 图中岭回归 8 个点之和为 4.48，对应 $\mathrm{df}\approx4.5$，而图 3.7、图 3.8 选定的是 $\mathrm{df}=5$；形状不变（见该节 R 复现）\\
+3.5.2 节，算法 3.3 第 3 步 & $\hat{\mathbf{y}}^{(m)}=\mathbf{X}\hat\beta^{\mathrm{pls}}(m)$ & 未改动，只作说明 & 省去了第 1 步的截距项 $\bar y\mathbf{1}$，相当于 $\mathbf{y}$ 已中心化（见该处补充推导）\\
+3.7 节第 2 段 & $k$ separate \ldots{} $\lambda_1,\ldots,\lambda_k$；all $k$ outputs & $K$，$\lambda_1,\ldots,\lambda_K$ & 本节输出个数记为 $K$\\
+3.7 节，式 (3.70) & $\hat{\mathbf{B}}^{\mathrm{rr}}(M)$ & $\hat{\mathbf{B}}^{\mathrm{rr}}(m)$ & 与式 (3.69)、(3.71) 一致\\
+3.7 节，式 (3.71) 后 & $(\mathbf{Y}-\mathbf{X}\hat{\mathbf{B}})^T(\mathbf{Y}-\mathbf{X}\hat{\mathbf{B}})/(N-pK)$ & 未改动，只作说明 & 多元回归中 $\symbf{\Sigma}$ 的无偏估计分母为 $N$ 减去每个输出的系数个数（含截距时为 $N-p-1$）；只要 $N>pK$，分母是正数因子，不影响降秩回归的解（习题 3.22 同）\\
+3.7 节，式 (3.75) 后 & as in (3.46) & 式 (3.47) & 岭回归的拟合算子 $\mathbf{X}(\mathbf{X}^T\mathbf{X}+\lambda\mathbf{I})^{-1}\mathbf{X}^T$ 在式 (3.47)；式 (3.46) 是最小二乘拟合\\
+3.8.1 节第 2 段 & Section 16.1 (page 608) & 16.2.1 节 & 算法 16.1 在 16.2.1 节\\
+3.8.3 节，式 (3.79) 后 & \ldots{} least squares solution if $N<p$ & $N>p$ & 下一句是 $p\ge N$ 的情形；$N<p$ 时最小二乘解不唯一\\
+3.8.5 节，SCAD & Fan and Li (2005) & Fan 与 Li（2001） & 该文发表于 JASA 2001 年第 96 卷（原书参考文献表也误作 2005）\\
+3.8.5 节，式 (3.82) 后 & with ultimately no shrinkage as $a\to\infty$ & $|\beta|\ge a\lambda$ 时不再收缩 & $a\to\infty$ 时 SCAD 退化为 lasso（见该处补充理解）\\
+3.9 节 & Lawson and Hansen (1974) & Lawson 与 Hanson（1974） & 作者姓名拼错（原书参考文献表同）\\
+文献注记 & The criterion for the forward stagewise criterion & 向前分步回归的准则 & 重复了 criterion\\
+习题 3.20，式 (3.86) & $v_T(\mathbf{X}^T\mathbf{X})v=1$ & $v^T(\mathbf{X}^T\mathbf{X})v=1$ & 转置号误排为下标\\
+% ---- errata.d/S05.tex ----
+习题 4.8 & $L < \max(K-1, p)$ & $L < \min(K-1, p)$ & $K$ 个均值中心化后的秩至多为 $\min(K-1, p)$，$L$ 小于它才构成约束\\
+式 (4.42)--(4.43) & $\partial\frac{D(\beta,\beta_0)}{\partial\beta}$ & $\frac{\partial D(\beta,\beta_0)}{\partial\beta}$ & 排版时 $\partial$ 放到了分式外\\
+4.5.1 节，感知机的三个问题之后 & The second problem & 照原书译作“第二个问题” & 从下文“把残差降为零”“完美分离并非总能做到”看，说的是第三个问题（数据不可分）\\
+4.5.2 节，式 (4.48) 之后 & slab of thickness $1/\|\beta\|$ & 照原书 & $1/\|\beta\|$ 是决策边界到平板每一侧的距离 $M$；整个平板宽 $2/\|\beta\|$（见图 4.16）\\
+4.3.3 节，式 (4.16) 之后 & $a$ given by the largest eigenvalue of $\mathbf{W}^{-1}\mathbf{B}$ & 最大特征值对应的特征向量 & $a$ 是方向向量，应为特征向量\\
+% ---- errata.d/S06.tex ----
+7.4 节，式 (7.16) 之后 & estimate the expected error rather than $\mathrm{E}_{\mathcal{T}}$ & 而非条件误差 $\mathrm{Err}_{\mathcal{T}}$ & $\mathrm{E}_{\mathcal{T}}$ 是期望算子，这里要和期望误差对比的是式 (7.15) 的条件误差\\
+7.4 节，式 (7.20) 之后 & the expected error $\omega$ & 期望乐观度 $\omega$ & 按式 (7.20)，$\omega$ 是平均乐观度，不是期望误差\\
+7.6 节，式 (7.34) & 惩罚 $\alpha\sum_m w_m^2$，$\mathrm{df} = \sum_m \theta_m/(\theta_m + \alpha)$ & 照原书 & 惩罚项的 Hessian 是 $2\alpha\mathbf{I}$，按原书写法应为 $\theta_m/(\theta_m + 2\alpha)$；若惩罚取 $\frac{\alpha}{2}\sum_m w_m^2$（Bishop 1995 的写法），原式成立\\
+7.3 节，图 7.2 的说明文字 & the black dot labeled ``closest fit'' is $x^T\beta_*$ & 照原书 & 图 7.2 里标 Closest fit 的点是这一次实现（Realization）在模型空间上的投影，即最小二乘拟合；$x^T\beta_*$ 是标 Closest fit in population 的点（黄圈圆心）\\
+7.3.1 节，图 7.3 的说明文字 & prediction error (red) & 预测误差（橙色） & 图 7.3 及其图注里预测误差曲线是橙色\\
+7.9 节，VC 维的定义之前 & $I(\sin\alpha\cdot x)$，$I(\alpha_0 + \alpha_1 x)$ & $I(\sin(\alpha x) > 0)$，$I(\alpha_0 + \alpha_1 x > 0)$ & 正文漏了“$> 0$”；图 7.5 的图注写全了\\
+7.9.1 节，图 7.7 的说明文字 & those labeled REG & 标注为 linear 的 & 图 7.7 的横轴标签是 reg/KNN、reg/linear、class/KNN、class/linear，按子集大小选模型的是 linear 一类\\
+% ---- errata.d/S07.tex ----
+习题 7.2 & $N(\mathrm{E}\hat{f}(x_0), \mathrm{Var}(\hat{f}(x_0))$ & 补上最外层右括号 & 括号不配对\\
+7.11 节，式 (7.57) 之后的 1 近邻例子 & with the targets independent of the class labels & 输入与类别标签相互独立 & 目标即类别标签；按上下文（原书第 251 页首行、第 252 页 $\gamma$ 的定义）应为输入与类别标签独立\\
+\end{longtable}
+}

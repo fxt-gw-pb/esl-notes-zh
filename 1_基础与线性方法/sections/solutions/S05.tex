@@ -1,0 +1,12 @@
+% 第 4 章习题解答提要：只写标“推荐”的几道，每道几句思路（见 STYLE.md 第 6 节末）
+\subsection*{第 4 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[4.2] (a) 两类的 LDA 规则就是两个判别函数 (4.10) 之差大于 0，代入 $\hat{\pi}_k = N_k/N$ 整理即可。
+  (b)(c) 写出最小二乘的正规方程。题给编码使 $\bar{y} = 0$，总离差阵可分解为 $(N - 2)\hat{\symbf{\Sigma}} + N\hat{\symbf{\Sigma}}_B$。$\hat{\symbf{\Sigma}}_B\beta$ 总与 $\hat{\mu}_2 - \hat{\mu}_1$ 同向，因此 $\hat{\beta} \propto \hat{\symbf{\Sigma}}^{-1}(\hat{\mu}_2 - \hat{\mu}_1)$，与 LDA 方向相同。
+  (d) 任意两值编码都是上述编码的线性变换，方向不变。
+  (e) 截距与 LDA 不同，所以除非 $N_1 = N_2$，两条规则一般不相同。
+  \item[4.5] 若 $x_0$ 把两类完全分开，令斜率 $\to \pm\infty$、截距取 $-$斜率$\times x_0$，每个点的拟合概率都趋于正确的 0 或 1，对数似然趋于上确界 0；而任何有限参数都达不到 0，所以极大似然估计不存在（发散）。(a) $x\in\mathbb{R}^p$ 时把 $x_0$ 换成分离超平面，沿它的法向量放大系数，道理相同（图 4.16）。(b) 多于两类时，只要有一类能被超平面与其余各类分开，多项 logistic 回归的对数似然同样能逼近 0，估计发散。推广到 $p$ 维：数据能被超平面分开时，系数沿分离方向发散。
+  \item[4.6] (a) 可分说明存在 $\beta$ 使所有 $y_i\beta^T z_i > 0$；把它除以其中最小的值，就得到满足 $y_i\beta_{\mathrm{sep}}^T z_i \ge 1$ 的 $\beta_{\mathrm{sep}}$。
+  (b) 展开 $\|\beta_{\mathrm{new}} - \beta_{\mathrm{sep}}\|^2$，用 $\|z_i\| = 1$、误分类时 $y_i\beta_{\mathrm{old}}^T z_i \le 0$，以及 $y_i\beta_{\mathrm{sep}}^T z_i \ge 1$，得到每步至少减少 1。因此步数不超过 $\|\beta_{\mathrm{start}} - \beta_{\mathrm{sep}}\|^2$。
+  \item[4.9] 每类分别估计均值、协方差和先验，代入二次判别函数 (4.12)，取值最大的一类。可用 R 的 \texttt{MASS::qda} 核对自己的程序；测试错误率应与表 4.1 中 QDA 的结果相近。
+\end{description}

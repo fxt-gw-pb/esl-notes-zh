@@ -1,0 +1,612 @@
+% C12：CASI 第 15 章 大规模假设检验与错误发现率（全译；放第 18 章末）
+\compstart{CASI 第 15 章}{大规模假设检验与错误发现率}{Large-Scale Hypothesis Testing and False-Discovery Rates}
+
+\begin{supnote}[导读]
+\textbf{出处}：Efron \& Hastie, \emph{Computer Age Statistical Inference}（Cambridge University Press，2016），第 15 章，第 271--297 页。全章全译，包括 15.7 节的文献段和注记 †1--†10。
+
+\textbf{为什么读}：ESL 18.7 节讲了 BH 方法、置换 P 值和 pFDR 的贝叶斯解释，但留下几件事没讲：BH 这条频率学派的规则为什么等价于一个经验贝叶斯后验概率的门槛（15.3 节）；局部错误发现率 $\mathrm{fdr}(z)$ 怎样从数据估计（15.4 节）；理论原假设分布 $\mathcal{N}(0, 1)$ 什么时候不可信，要不要从数据估计原假设分布（15.5 节）；以及“和哪些情形放在一起比”这个问题（15.6 节）。15.2 节末批评者提出的四个问题贯穿全章，可以带着它们读。
+
+\textbf{与 ESL 的对应}：
+\begin{itemize}[leftmargin=1.5em]
+  \item CASI 15.1--15.2 节 ↔ ESL 18.7--18.7.1 节：CASI 图 15.2 ↔ ESL 表 18.5；$\mathcal{D}_q$［式 (15.14)］即 ESL 算法 18.2 的 BH 方法；CASI 图 15.3 ↔ ESL 图 18.19。CASI 另讲了 ESL 没有的 Holm 方法，并把 $t$ 统计量先变换成 $z$ 值、只看右尾。
+  \item CASI 15.3 节 ↔ ESL 18.7.3 节与习题 18.18、18.20。ESL 证明了固定拒绝域下 $\mathrm{pFDR}(\Gamma) = \Pr(Z_j = 0 \mid t_j \in \Gamma)$；CASI 进一步把 BH 的条件改写成 $\widehat{\mathrm{Fdr}}(z_{(i)}) \le \pi_0 q$［式 (15.28)］。
+  \item CASI 15.4 节 ↔ ESL 式 (18.54)。$\hat{f}(z)$ 用直方图计数的 Poisson 回归估计，即第 8 章末 CASI 第 10 章配套译读 10.4 节的“Lindsey 方法”。
+  \item CASI 15.5 节是 ESL 没有的内容。ESL 习题 18.19(c) 在置换原假设分布下估计 $\pi_0$；CASI 指出置换只能修正渐近近似的误差，修正不了相关、未观测协变量和效应量模型这另外三条质疑。本节之后附一张补充图，演示相关如何让一次研究的原假设分布变宽或变窄。ESL 18.7.1 节的补充图看的是同一现象对错误发现比例的影响（那里记作 FDP，即本章的 Fdp）。
+  \item CASI 15.6 节回到第 3 章末 CASI 第 7 章配套译读 7.4 节留下的问题“哪些他人？”；CASI 第 7 章的 James--Stein 估计也在那里。
+\end{itemize}
+
+\textbf{记号}：
+\begin{itemize}[leftmargin=1.5em]
+  \item 检验个数写 $N$（ESL 18.7 节写 $M$），样本量写 $n$（ESL 写 $N$）。
+  \item 假阳性、真阳性个数写 $a$、$b$（图 15.2），ESL 表 18.5 写 $V$、$S$。CASI 的 $S_0(z)$、$S_1(z)$、$S(z)$ 是右尾的生存函数 $1 - F(z)$，与 ESL 表 18.5 的 $S$ 无关。
+  \item $p_{(i)}$ 从小到大排，相应的 $z_{(i)}$ 从大到小排；ESL 18.7.2 节的 $t_{(j)}$ 从小到大排。
+  \item 几个相近的记号：$\mathrm{FDR}$ 是频率学派的期望［式 (15.12)］，$\mathrm{Fdp}$ 是单次研究的比例［式 (15.11)］；$\mathrm{Fdr}(z_0)$ 是给定 $z \ge z_0$ 时原假设为真的后验概率［式 (15.24)］；$\mathrm{fdr}(z_0)$ 是给定 $z = z_0$ 时的后验概率［式 (15.34)］。
+  \item 同一字母两用：$\alpha$ 在 15.1 节是 FWER 的水平，在注记 †6 是均方根相关；$N_0$ 在 15.1--15.3 节是原假设为真的个数，在注记 †8 是落入 $\mathcal{A}_0$ 的个数。ESL 18.7.3 节的 $Z_j$ 是 0/1 指示变量，不是这里的 $z$ 值。
+  \item null distribution 译“原假设分布”，theoretical / empirical / permutation null 依次译“理论原假设分布”“经验原假设分布”“置换原假设分布”；relevance 译“关联性”。
+\end{itemize}
+
+\textbf{原书疑误}：5 处已在脚注说明。两处错印已在正文改正：15.2 节 $\mathcal{D}_q$ 的阈值引作式 (15.13)，应为 (15.14)；15.3 节第 3 条“增大 $S_0(z_0)$ 的方差”应为 $\hat{S}(z_0)$。三处照原书：15.3 节第 4 条把 $\mathrm{Fdr}(z_0)$ 说成非原假设的后验概率；15.5 节效应量模型的 $g(\mu) \sim \mathcal{N}(0.10, 0.63^2)$ 与边际 $\mathcal{N}(0.10, 1.40^2)$ 对不上；注记 †6 把 $\alpha^2$ 称作均方根相关，式 (15.61) 写 $\mathrm{cov}$、下文写 $\mathrm{cor}$。另有几处排印小问题照原书，不另出注：图 15.7 图内标 $\mathcal{N}(0.1, 1.40^2)$；15.5 节四条质疑没有编号，下文按顺序称“第 1 条”至“第 4 条”；注记 †6 “the control subject”应为复数；式 (15.63) 分母的 $P_{\delta_0,\sigma_0}$ 即上文的 $P(\delta_0, \sigma_0)$。
+
+\textbf{与医学的联系}：
+\begin{itemize}[leftmargin=1.5em]
+  \item 前列腺癌、DTI 都是医学数据。15.5 节的警察数据在医学里有直接的对应：比较几十家医院的死亡率时，各医院的标准化 $z$ 值往往比 $\mathcal{N}(0, 1)$ 宽，原因正是未调整的病例组合差异（第 3 条质疑）。医院比较中的“漏斗图”常用的过度离散校正（Spiegelhalter，2005，\emph{Qual.\ Saf.\ Health Care} 14: 347--351），思路与经验原假设分布相同：用大多数医院自身的离散程度作标尺，而不是理论标尺。
+  \item 15.6 节的 DTI 例子提示：影像组学、全脑体素分析里，“和哪些体素放在一起估计原假设分布”会改变结论。分层（按脑区、按表达水平）之前应先说明理由，事后挑选参照集同样是一种多重比较。
+\end{itemize}
+
+\textbf{怎么读}：读完 ESL 18.7 节以后读，约 2 小时。15.3 节与 15.5 节是重点；15.4 节可对照第 8 章末的 Lindsey 方法读；注记 †4、†5 是两段短推导，值得自己推一遍。
+\end{supnote}
+
+
+到二十世纪最后十年，电子计算已全面主导统计实践。几乎所有应用——无论经典方法还是其他方法——至此都在一系列计算机平台上完成：SAS、SPSS、Minitab、Matlab、S（后来的 R）等。
+
+进入二十一世纪后，这一趋势进一步加速：科学数据的产出速度急剧加快，统计方法学竭力跟上这一步伐，且大多取得了成功。这是一场双向追逐：统计算法追赶日益庞大的数据集，而推断分析则努力为这些算法阐明理论合理性。
+
+CASI 第 III 部分探讨二十一世纪\footnote{准确地说，历史学家可能会称之为“漫长的二十一世纪”，因为我们将从 1995 年讲起。}统计学的若干专题。选用“专题”一词，意在表明这只是从众多可能主题中所作的挑选。CASI 第 II 部分得以回顾战后时期很大一部分（当然并非全部）重要进展。如今没有事后审视的优势，我们的综述将重在示例说明，而非给出定论。
+
+对许多统计学家而言，\term{微阵列}{microarray}是他们接触大规模数据分析的起点。这类革命性的生物医学仪器能够一次测定数千个基因各自的活性——并由此提出了同时开展数千次假设检验的需求，而预期的结果不过是在海量原假设为真的情形中大海捞针般找出少数值得关注的基因。本章讨论大规模假设检验，以及它所催生的统计推断突破——\textbf{错误发现率}。
+
+\compsub{CASI 15.1}{大规模检验}
+
+前列腺癌（\texttt{prostate}）数据（CASI 图 3.4）来自一项涵盖 $n = 102$ 名男性的微阵列研究，包括 52 名前列腺癌患者和 50 名正常对照。对每名男性测量了一组 $N = 6033$ 个基因的表达水平，得到一个 $6033 \times 102$ 的测量值矩阵 $x_{ij}$，
+\begin{equation}
+  x_{ij} = \text{第 } j \text{ 名男性第 } i \text{ 个基因的活性}. \tag{CASI 15.1}
+\end{equation}
+
+对每个基因，计算两样本 $t$ 统计量 $t_i$（CASI 式 (2.17)），比较 52 名患者与 50 名对照在基因 $i$ 上的表达水平。在原假设 $H_{0i}$（即患者与对照的响应来自基因 $i$ 表达水平的同一正态分布）下，$t_i$ 服从自由度为 100 的标准 Student $t$ 分布 $t_{100}$。作变换
+\begin{equation}
+  z_i = \Phi^{-1}\left(F_{100}(t_i)\right), \tag{CASI 15.2}
+\end{equation}
+其中 $F_{100}$ 为 $t_{100}$ 分布的累积分布函数（cdf），$\Phi^{-1}$ 为标准正态累积分布函数的反函数，从而使 $z_i$ 在原假设下服从标准正态分布：
+\begin{equation}
+  H_{0i} : z_i \sim \mathcal{N}(0, 1). \tag{CASI 15.3}
+\end{equation}
+
+研究者当然希望能发现一些\term{非原假设}{non-null}基因，即患者与对照响应不同的基因。可以证明，同时适用于原假设基因与非原假设基因的合理模型如下：\footnote{即 CASI 模型 (3.28)，此处以记号 $z_i$ 替代了原来的 $x_i$。}\,\textsuperscript{†1}
+\begin{equation}
+  z_i \sim \mathcal{N}(\mu_i, 1), \tag{CASI 15.4}
+\end{equation}
+其中 $\mu_i$ 为基因 $i$ 的\term{效应量}{effect size}。原假设基因满足 $\mu_i = 0$，而研究者希望找到 $\mu_i$ 效应为较大正值或负值的基因。
+
+图 15.1 给出了这 6033 个 $z_i$ 值的直方图。红色曲线是经缩放的 $\mathcal{N}(0, 1)$ 密度，倘若\emph{全部}基因实际上均符合原假设（即所有 $\mu_i$ 都等于零），便适用该曲线。\footnote{即 $c e^{-z^2/2}/\sqrt{2\pi}$，其中 $c$ 的选取使曲线下面积等于直方图面积。}我们看到，该曲线在中心附近略偏高，在尾部则偏低。很好！尽管大多数基因看似原假设为真，但与该曲线的偏离表明存在若干非原假设情形——这正是研究者希望找到的。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi15-1.pdf}   % book: Figure 15.1
+  \caption*{\textbf{CASI 图 15.1}\quad 前列腺癌研究中 $N = 6033$ 个 $z$ 值（每个基因对应一个）的直方图。若所有基因的原假设均成立（式 (15.3)），直方图将贴合红色曲线。我们可以对哪些基因拒绝原假设？}
+\end{figure}
+
+\term{大规模检验}{large-scale testing}指的正是这种情形：在观测到大量（$N$ 个）检验统计量后，我们应当决定拒绝哪些原假设（如果有的话）？经典检验理论仅涉及单个情形，即 $N = 1$。20 世纪 60 年代兴起了一套多重检验理论，其中“多重”意指 $N$ 介于 2 到大约 20 之间。微阵列时代催生的数据集则使 $N$ 达到数百、数千，如今甚至数百万。这听起来像是难上加难，但事实上，正如我们将看到的，大 $N$ 框架在推断上反而存在某些优势。
+
+大规模检验最令人困扰的事实是极易被误导。在显著性水平 0.05 下分别进行 100 次假设检验，即便每一种情形的原假设实际上都为真，也会产生约 5 个“显著”结果。经典的 \term{Bonferroni 界}{Bonferroni bound}通过提高判定单个情形显著（即非原假设）所需的证据阈值，避免了这种谬误。对于同时进行的 $N$ 次检验，若总体显著性水平为 $\alpha$（例如 $\alpha = 0.05$），Bonferroni 界仅在第 $i$ 个原假设 $H_{0i}$ 达到个体显著性水平 $\alpha/N$ 时才予以拒绝。当 $\alpha = 0.05$、$N = 6033$ 且 $H_{0i} : z_i \sim \mathcal{N}(0, 1)$ 时，单侧 Bonferroni 显著性阈值为 $-\Phi^{-1}(0.05/N) = 4.31$（相比之下，$N = 1$ 时为 1.645）。前列腺癌研究中仅有 4 个基因超过这一阈值。
+
+经典假设检验通常以\term{显著性水平}{significance level}和 \textbf{P 值}来表述。若检验统计量 $z$ 在原假设下的累积分布函数为 $F_0(z)$，则\footnote{左侧 P 值为 $p = F_0(z)$。此处讨论中我们将避免使用双侧 P 值。}
+\begin{equation}
+  p = 1 - F_0(z) \tag{CASI 15.5}
+\end{equation}
+为右侧 P 值，$z$ 越大则 P 值越小。“显著性水平”指预先选定的阈值，例如 $\alpha = 0.05$。若观测到 $p \le \alpha$，则称原假设“在水平 $\alpha$ 下被拒绝”。CASI 表 13.4（原书第 245 页；其中“覆盖水平”意为 1 减去显著性水平）展示了 Fisher 解释 P 值的标度。
+
+针对单个原假设 $H_0$ 的 $\alpha$ 水平检验，按定义满足
+\begin{equation}
+  \alpha = \Pr\{\text{拒绝为真的 } H_0\}. \tag{CASI 15.6}
+\end{equation}
+
+对于由 $N$ 个原假设 $H_{0i}$ 组成的集合，\textbf{族错误率}是指做出哪怕一次错误拒绝的概率，
+\begin{equation}
+  \mathrm{FWER} = \Pr\{\text{拒绝任一为真的 } H_{0i}\}. \tag{CASI 15.7}
+\end{equation}
+
+Bonferroni 方法在水平 $\alpha$ 下控制 FWER：设 $I_0$ 是\emph{为真} $H_{0i}$ 对应的下标集，不妨设其有 $N_0$ 个成员。于是
+\begin{equation}
+  \begin{aligned}
+    \mathrm{FWER} &= \Pr\left\{\bigcup_{I_0} \left(p_i \le \frac{\alpha}{N}\right)\right\} \le \sum_{I_0} \Pr\left\{p_i \le \frac{\alpha}{N}\right\} \\
+    &= N_0 \frac{\alpha}{N} \le \alpha,
+  \end{aligned} \tag{CASI 15.8}
+\end{equation}
+其中第一行由 Boole 不等式得出（它甚至不要求各 $p_i$ 之间相互独立）。
+
+Bonferroni 界相当保守：当 $N = 6033$、$\alpha = 0.05$ 时，我们只拒绝满足 $p_i \le 8.3 \cdot 10^{-6}$ 的情形。在 FWER 约束下，人们只能做得略好一点。“Holm 方法”\textsuperscript{†2}较 Bonferroni 略有改进，具体步骤如下：
+\begin{itemize}
+  \item 将观测到的 P 值从小到大排序，
+    \begin{equation}
+      p_{(1)} \le p_{(2)} \le p_{(3)} \le \ldots \le p_{(i)} \le \ldots \le p_{(N)}, \tag{CASI 15.9}
+    \end{equation}
+    以 $H_{0(i)}$ 表示相应的原假设。
+  \item 设 $i_0$ 为满足下式的最小下标 $i$：
+    \begin{equation}
+      p_{(i)} > \alpha/(N - i + 1). \tag{CASI 15.10}
+    \end{equation}
+  \item \emph{拒绝}所有 $i < i_0$ 的原假设 $H_{0(i)}$，并\emph{接受}所有 $i \ge i_0$ 的原假设。
+\end{itemize}
+可以证明，Holm 方法在水平 $\alpha$ 下控制 FWER，同时在判定拒绝方面比 Bonferroni 略微宽松。
+
+\compsub{CASI 15.2}{错误发现率}
+
+FWER 准则旨在控制在 $N$ 个同时进行的假设检验中出现哪怕\emph{一次}错误拒绝的概率。FWER 最初面向小规模检验（例如 $N \le 20$）而提出，对于处理 $N$ 达数千问题的科学家而言，它通常过于保守。一种截然不同且更为宽松的准则——错误发现率（FDR）控制——已成为标准。
+
+图 15.2 示意了某个假想的决策规则 $\mathcal{D}$ 应用于 $N$ 个同时假设检验问题的数据时的结果，其中 $N_0$ 个原假设为真，$N_1 = N - N_0$ 个为非原假设。一个无所不知的神谕报告了该规则的结果：共拒绝了 $R$ 个原假设；其中 $a$ 个属于\term{错误发现}{false discovery}，即成立的原假设，从而给出“错误发现比例”（Fdp）：
+\begin{equation}
+  \mathrm{Fdp}(\mathcal{D}) = a/R. \tag{CASI 15.11}
+\end{equation}
+（当 $R = 0$ 时，我们定义 $\mathrm{Fdp} = 0$。）Fdp 是不可观测的——没有神谕，我们无法看到 $a$——但在一定假定下，我们可以控制它的期望。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi15-2.pdf}   % book: Figure 15.2
+  \caption*{\textbf{CASI 图 15.2}\quad 决策规则 $\mathcal{D}$ 拒绝了 $N$ 个原假设中的 $R$ 个；其中 $a$ 项决策是错误的，即它们是“错误发现”，而 $b$ 项是“真实发现”。错误发现比例 Fdp 等于 $a/R$。}
+\end{figure}
+
+定义
+\begin{equation}
+  \mathrm{FDR}(\mathcal{D}) = E\{\mathrm{Fdp}(\mathcal{D})\}. \tag{CASI 15.12}
+\end{equation}
+设 $q$ 为预先选定的介于 0 与 1 之间的数值，若决策规则 $\mathcal{D}$ 满足
+\begin{equation}
+  \mathrm{FDR}(\mathcal{D}) \le q, \tag{CASI 15.13}
+\end{equation}
+则称 $\mathcal{D}$ 在水平 $q$ 上控制 FDR。要找到这样的规则似乎很难，但实际上一个相当简洁而巧妙的办法就能办到。按式 (15.9) 将观测到的 P 值从小到大排序，定义 $i_{\max}$ 为满足
+\begin{equation}
+  p_{(i)} \le \frac{i}{N} q \tag{CASI 15.14}
+\end{equation}
+的最大下标，并令 $\mathcal{D}_q$ 为如下规则\footnote{有时按其提出者 Benjamini 与 Hochberg 记作“$\mathrm{BH}_q$”；见本章末注释。}：对 $i \le i_{\max}$ 拒绝 $H_{0(i)}$，否则接受。下列定理的证明出处见本章末注释。\textsuperscript{†3}
+
+\medskip
+\noindent\textbf{定理（Benjamini--Hochberg FDR 控制）}\quad \emph{若成立的原假设对应的 P 值相互独立，则}
+\begin{equation}
+  \mathrm{FDR}(\mathcal{D}_q) = \pi_0 q \le q, \qquad \text{其中 } \pi_0 = N_0/N. \tag{CASI 15.15}
+\end{equation}
+\medskip
+
+换言之，$\mathcal{D}_q$ 在水平 $\pi_0 q$ 上控制 FDR。原假设比例 $\pi_0$ 未知（尽管可估计），因此通常的说法是 $\mathcal{D}_q$ 在水平 $q$ 上控制 FDR。这样做损失不大：大规模检验问题大多是撒网式探索，其中大多数情形的原假设为真，使得 $\pi_0$ 接近 1，目标是识别出少数非原假设情形。实践中通常取 $q = 0.1$。
+
+FDR 控制之所以广受欢迎，关键在于它在宣告显著方面比 FWER 更为宽容。\footnote{对于非原假设的识别，经典术语“显著”用在 FDR 控制中似乎不太恰当，尤其是考虑到 15.3 节的贝叶斯联系，因此我们有时会改用“值得关注”来替代。}Holm 方法 (15.10) 在满足
+\begin{equation}
+  p_{(i)} \le \mathrm{Threshold}(\text{Holm's}) = \frac{\alpha}{N - i + 1} \tag{CASI 15.16}
+\end{equation}
+时拒绝原假设 $H_{0(i)}$，而 $\mathcal{D}_q$［式 (15.14)］\footnote{译注：原书作式 (15.13)。}的阈值为
+\begin{equation}
+  p_{(i)} \le \mathrm{Threshold}(\mathcal{D}_q) = \frac{q}{N} i. \tag{CASI 15.17}
+\end{equation}
+在通常关注的范围内（即 $N$ 较大而 $i$ 较小时），二者之比
+\begin{equation}
+  \frac{\mathrm{Threshold}(\mathcal{D}_q)}{\mathrm{Threshold}(\text{Holm's})} = \frac{q}{\alpha}\left(1 - \frac{i - 1}{N}\right) i \tag{CASI 15.18}
+\end{equation}
+几乎随 $i$ 线性增长。
+
+图 15.3 以图 15.1 前列腺癌数据的右尾为例展示了这一比较，其中 $p_i = 1 - \Phi(z_i)$［式 (15.3)、(15.5)］，且 $\alpha = q = 0.1$。FDR 方法对 28 个最大的 $z$ 值（$z_{(i)} \ge 3.33$）拒绝 $H_{0(i)}$，而 FWER 控制仅对 7 个最极端的 $z$ 值（$z_{(i)} \ge 4.14$）作出拒绝。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi15-3.pdf}   % book: Figure 15.3
+  \caption*{\textbf{CASI 图 15.3}\quad 对图 15.1 中 \texttt{prostate} 数据最大的 50 个 $z$ 值，绘出排序后的 P 值 $p_{(i)} = 1 - \Phi(z_{(i)})$ 随 $i$ 的变化。FDR 控制边界（算法 $\mathcal{D}_q$，$q = 0.1$）对 28 个最小的 $p_{(i)}$ 值拒绝 $H_{0(i)}$，而 Holm 的 FWER 方法（$\alpha = 0.1$）仅对 7 个最小值作出拒绝。（Holm 边界 (15.16) 向上倾斜的斜率太小，在此图中难以看出。）}
+\end{figure}
+
+假设检验一向是频率学派决策理论的传统阵地，严格执行“第一类”错误控制，水平往往定在 0.05。令人意外的是，一种新的控制准则——FDR——已在大规模检验情形中站稳脚跟。批评者注意到图 15.3 中 FDR 放宽了拒绝标准，可能会提出若干尖锐的问题。
+\begin{enumerate}
+  \item 控制一个\emph{率}（即 FDR），是否与控制一个\emph{概率}（第一类错误的概率）同样有意义？
+  \item 应当如何选择 $q$？
+  \item 该控制定理依赖于各 P 值之间的独立性。在前列腺癌研究这类情形中，这难道不是不太可能成立吗？
+  \item 基因 $i_0$（例如某个满足 $z_{i_0} = 3$ 的基因）的 FDR 显著性取决于所有其他基因的结果：超过 3 的“其他”$z_i$ 值越多，基因 $i_0$ 就越值得关注（因为这会增大 $i_0$ 在排序列表 (15.9) 中的序号 $i$，从而使 $p_{i_0}$ 更有可能落到 $\mathcal{D}_q$ 阈值 (15.14) 以下）。这在推断上说得通吗？
+\end{enumerate}
+对 $\mathcal{D}_q$ 算法作贝叶斯／经验贝叶斯重述有助于回答这些问题，下文将对此展开讨论。
+
+\compsub{CASI 15.3}{经验贝叶斯大规模检验}
+
+在实践中，单个情形的假设检验历来是频率学派的领地。这类方法对科学家要求甚少——只需选定检验统计量并计算其原假设分布——同时通常能给出明确的裁决。相比之下，贝叶斯模型选择无论在推断上有何优点，都会引出 CASI 13.3 节讨论的那类棘手的建模问题。
+
+令人欣喜的是，在大规模检验中情况有所不同：贝叶斯方法——至少以经验贝叶斯的形式出现时——不再需要大费周章的建模，并且有助于理清同时检验结果的解释。这一点对上一节的 FDR 控制算法 $\mathcal{D}_q$ 尤为适用。
+
+\term{两群模型}{two-groups model}为同时检验提供了一个简洁的贝叶斯框架：$N$ 个情形（在前列腺癌研究中即各个基因）中的每一个，要么原假设为真（先验概率为 $\pi_0$），要么为非原假设（概率为 $\pi_1 = 1 - \pi_0$）；相应的观测值 $z$ 因而具有密度 $f_0(z)$ 或 $f_1(z)$，
+\begin{equation}
+\begin{aligned}
+  \pi_0 &= \Pr\{\text{原假设为真}\} & \qquad & f_0(z)\ \text{原假设为真时的密度}, \\
+  \pi_1 &= \Pr\{\text{非原假设}\} & \qquad & f_1(z)\ \text{非原假设时的密度}.
+\end{aligned}
+\tag{CASI 15.19}
+\end{equation}
+对前列腺癌研究而言，$\pi_0$ 接近 1，$f_0(z)$ 是标准正态密度 $\phi(z) = \exp(-z^2/2)/\sqrt{2\pi}$（式 (15.3)），而非原假设密度则有待估计。
+
+设 $F_0(z)$ 和 $F_1(z)$ 为对应于 $f_0(z)$ 和 $f_1(z)$ 的累积分布函数（cdf）值，其“生存曲线”为
+\begin{equation}
+  S_0(z) = 1 - F_0(z) \quad \text{与} \quad S_1(z) = 1 - F_1(z), \tag{CASI 15.20}
+\end{equation}
+其中 $S_0(z_0)$ 是原假设为真时的 $z$ 值超过 $z_0$ 的概率，$S_1(z)$ 亦然。最后，定义混合生存曲线 $S(z)$ 为
+\begin{equation}
+  S(z) = \pi_0 S_0(z) + \pi_1 S_1(z). \tag{CASI 15.21}
+\end{equation}
+\term{混合密度}{mixture density}
+\begin{equation}
+  f(z) = \pi_0 f_0(z) + \pi_1 f_1(z) \tag{CASI 15.22}
+\end{equation}
+决定了 $S(z)$：
+\begin{equation}
+  S(z_0) = \int_{z_0}^{\infty} f(z)\,dz. \tag{CASI 15.23}
+\end{equation}
+
+现假定观测到第 $i$ 个情形的 $z_i$ 超过了某一阈值 $z_0$（比如 $z_0 = 3$）。贝叶斯公式给出
+\begin{equation}
+\begin{aligned}
+  \mathrm{Fdr}(z_0) &\equiv \Pr\{\text{第 } i \text{ 个情形原假设为真} \mid z_i \ge z_0\} \\
+  &= \pi_0 S_0(z_0)/S(z_0),
+\end{aligned}
+\tag{CASI 15.24}
+\end{equation}
+其与 CASI 式 (3.5)（原书第 23 页）的对应关系为 $\pi_0 = g(\mu)$、$S_0(z_0) = f_\mu(x)$ 与 $S(z_0) = f(x)$。Fdr 是“贝叶斯错误发现率”，与频率学派量 FDR（式 (15.12)）形成对照。
+
+在典型应用中，假定 $S_0(z_0)$ 已知\footnote{但参见 15.5 节。}（在前列腺癌研究中等于 $1 - \Phi(z_0)$），且假定 $\pi_0$ 接近 1。式 (15.24) 中的分母 $S(z_0)$ 是未知的，但——这正是关键所在——在大规模检验情形下它有一个显然的估计值，即
+\begin{equation}
+  \hat{S}(z_0) = N(z_0)/N, \qquad \text{其中 } N(z_0) = \#\{z_i \ge z_0\}. \tag{CASI 15.25}
+\end{equation}
+（由两群模型的定义，每个 $z_i$ 都具有边际密度 $f(z)$，因而 $\hat{S}(z_0)$ 就是式 (15.23) 中 $S(z_0)$ 的常规经验估计值。）将其代入式 (15.24)，便得到贝叶斯错误发现率的经验贝叶斯估计值
+\begin{equation}
+  \widehat{\mathrm{Fdr}}(z_0) = \pi_0 S_0(z_0)/\hat{S}(z_0). \tag{CASI 15.26}
+\end{equation}
+
+与 FDR 控制之间的联系几乎立即可见。首先，由定义 (15.5) 和 (15.20)，我们有 $p_i = S_0(z_i)$；此外，对第 $i$ 大的 $z$ 值，也有 $\hat{S}(z_{(i)}) = i/N$（式 (15.25)）。将两者合在一起，条件 (15.14)，即 $p_{(i)} \le (i/N)q$，就变为
+\begin{equation}
+  S_0(z_{(i)}) \le \hat{S}(z_{(i)}) \cdot q, \tag{CASI 15.27}
+\end{equation}
+即 $S_0(z_{(i)})/\hat{S}(z_{(i)}) \le q$，可写作
+\begin{equation}
+  \widehat{\mathrm{Fdr}}(z_{(i)}) \le \pi_0 q \tag{CASI 15.28}
+\end{equation}
+（式 (15.26)）。换言之，$\mathcal{D}_q$ 算法拒绝满足 $p_{(i)} \le (i/N)q$ 的原假设\footnote{如在 FDR 控制定理 (15.15) 之前所陈述的，该算法在允许拒绝方面实际上略微更宽松。}，实际上就是在拒绝那些原假设为真的经验贝叶斯后验概率过小的情形，具体界限由式 (15.28) 给出。对开展研究的科学家而言，FDR 控制的贝叶斯本质带来了一项明确优势：借此可以数值评估，自己跟进任一入选情形最终白费时间的概率有多大。
+
+现在我们可以回答上一节末尾提出的四个问题：
+\begin{enumerate}
+  \item FDR 控制\emph{确实}与某个概率有关——即原假设为真的贝叶斯后验概率。
+  \item 为 $\mathcal{D}_q$ 选取 $q$，相当于设定所能容忍的原假设为真的最大贝叶斯风险\footnote{对于某个特别受关注的情形，这一计算可以反过来做：若该情形的排序序号为 $i$，则按式 (15.14)，取 $q = N p_i / i$ 恰好将其置于拒绝边界上，这个值便是它的\textbf{$q$ 值}。前列腺癌数据中第 50 大的 $z$ 值为 $z_i = 2.99$，对应 $p_i = 0.00139$，$q$ 值为 0.168，这既是频率学派的拒绝边界，也是原假设为真的经验贝叶斯概率。}（通常先在式 (15.28) 中取 $\pi_0 = 1$）。
+  \item 多数情况下，各个 $z_i$（以及相应的 $p_i$）彼此相关。然而即便存在相关，式 (15.25) 中的 $\hat{S}(z_0)$ 对 $S(z_0)$ 仍是无偏的，从而式 (15.26) 中的 $\widehat{\mathrm{Fdr}}(z_0)$ 对式 (15.24) 中的 $\mathrm{Fdr}(z_0)$ 也近乎无偏。相关\emph{确实}需要付出代价：它会增大 $\hat{S}(z_0)$ 和 $\widehat{\mathrm{Fdr}}(z_0)$ 的\emph{方差}。\footnote{译注：原书作 $S_0(z_0)$。$S_0(z_0)$ 是假定已知的理论值，没有方差。}
+  \item 在贝叶斯两群模型 (15.19) 中，所有非原假设的 $z_i$ 都是来自非原假设密度 $f_1(z)$（生存曲线为 $S_1(z)$）的独立同分布观测。原假设为真的情形中，$z_i$ 超过某一阈值 $z_0$ 的个数具有\emph{固定}期望 $N \pi_0 S_0(z_0)$。因此，超过 $z_0$ 的观测值 $z_i$ 增多，必然源于 $f_1(z)$ 具有更厚的右尾，从而意味着非原假设的后验概率 $\mathrm{Fdr}(z_0)$（式 (15.24)）更大。\footnote{译注：照原书。按式 (15.24)，$\mathrm{Fdr}(z_0)$ 是\emph{原假设}为真的后验概率；这里说的是 $\mathrm{Fdr}(z_0)$ 变小，即非原假设的后验概率 $1 - \mathrm{Fdr}(z_0)$ 变大。}下一节的\emph{局部错误发现}框架会把这一点阐释得更加清楚。这凸显了经验贝叶斯推断中“从他人的经验中学习”的一面（CASI 7.4 节）。至于“哪些他人？”这一问题，将在 15.6 节再作讨论。
+\end{enumerate}
+
+图 15.4 展示了两群模型 (15.19)。这 $N$ 个情形按比例 $\pi_0$ 和 $\pi_1$ 随机分派至两条分支，随后各自按 $f_0(z)$ 或 $f_1(z)$ 产生 $z$ 值。假设我们使用一个简单的决策规则 $\mathcal{D}$：若 $z_i$ 超过某一阈值 $z_0$，则拒绝第 $i$ 个原假设，否则接受，
+\begin{equation}
+  \mathcal{D} : \begin{cases}
+    \text{拒绝 } H_{0i} & \text{若 } z_i > z_0 \\
+    \text{接受 } H_{0i} & \text{若 } z_i \le z_0.
+  \end{cases}
+  \tag{CASI 15.29}
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi15-4.pdf}   % book: Figure 15.4
+  \caption*{\textbf{CASI 图 15.4}\quad 两群模型 (15.19) 的示意图。此处统计学家观测到来自混合密度 $f(z) = \pi_0 f_0(z) + \pi_1 f_1(z)$ 的取值 $z_i$，并根据 $z_i$ 大于还是小于阈值 $z_0$ 决定拒绝还是接受原假设 $H_{0i}$。}
+\end{figure}
+
+图 15.2 中的神谕知道，原假设为真的情形中有 $N_0(z_0) = a$ 个 $z$ 值超过了 $z_0$，非原假设情形中类似地有 $N_1(z_0) = b$ 个，由此得到
+\begin{equation}
+  N(z_0) = N_0(z_0) + N_1(z_0) = R \tag{CASI 15.30}
+\end{equation}
+次总拒绝。错误发现比例（式 (15.11)）为
+\begin{equation}
+  \mathrm{Fdp} = \frac{N_0(z_0)}{N(z_0)} \tag{CASI 15.31}
+\end{equation}
+但因为我们只能看到 $N(z_0)$，这一比例是不可观测的。
+
+错误发现率理论的巧妙推断策略，是用 $N_0(z_0)$ 的\emph{期望}
+\begin{equation}
+  E\{N_0(z_0)\} = N \pi_0 S_0(z_0), \tag{CASI 15.32}
+\end{equation}
+替换式 (15.31) 中的 $N_0(z_0)$，从而给出
+\begin{equation}
+  \widehat{\mathrm{Fdp}} = \frac{N \pi_0 S_0(z_0)}{N(z_0)} = \frac{\pi_0 S_0(z_0)}{\hat{S}(z_0)} = \widehat{\mathrm{Fdr}}(z_0), \tag{CASI 15.33}
+\end{equation}
+其中用到了式 (15.25) 和 (15.26)。从两群模型出发，$\widehat{\mathrm{Fdr}}(z_0)$ 既是贝叶斯概率 $\mathrm{Fdr}(z_0)$ 显然的经验（即频率学派）估计值，也是 Fdp 的估计值。
+
+若置于 CASI 图 14.1 的贝叶斯--Fisher--频率学派三角形中，错误发现率诞生于频率学派一角附近，随后至少部分地向贝叶斯一角迁移。这与 CASI 第 7 章的 James--Stein 估计量有着惊人的相似之处。两种理论都始于一个引人注目的频率学派定理，随后在经验贝叶斯框架下获得了推断上的合理解释。两者都依赖于间接证据——从他人的经验中学习。不同之处在于，James--Stein 估计历来引发争议，而 FDR 控制则迅速跻身广泛使用的方法殿堂。这或许反映了 21 世纪观念的转变，又或许仅仅是因为 $\mathcal{D}_q$ 规则更好地掩盖了其贝叶斯一面。
+
+\compsub{CASI 15.4}{局部错误发现率}
+
+尾部面积统计量（P 值）向来是经典逐一假设检验的代名词，而 $\mathcal{D}_q$ 算法将 P 值的解释沿用到了大规模检验理论中。但从贝叶斯视角来看，计算尾部面积既无必要，也不理想：观测到检验统计量 $z_i$ 等于某个值 $z_0$ 后，我们更关心的应当是给定 $z_i = z_0$ 时原假设为真的概率，而非给定 $z_i \ge z_0$ 时的概率。
+
+为此，我们定义\textbf{局部错误发现率}
+\begin{equation}
+  \mathrm{fdr}(z_0) = \Pr\{\text{情形 } i \text{ 原假设为真} \mid z_i = z_0\} \tag{CASI 15.34}
+\end{equation}
+以区别于式 (15.24) 中的尾部面积错误发现率 $\mathrm{Fdr}(z_0)$。下文的核心要点是：在大规模检验问题中，可以得到相当准确的 $\mathrm{fdr}$ 经验贝叶斯估计。
+
+作为初步尝试，假设用于拒绝原假设的候选区域 $\mathcal{Z}_0$ 是以 $z_0$ 为中心的小区间，
+\begin{equation}
+  \mathcal{Z}_0 = \left[z_0 - \frac{d}{2}, z_0 + \frac{d}{2}\right], \tag{CASI 15.35}
+\end{equation}
+其中 $d$ 可取例如 0.1。我们可以重绘图 15.4，此时令 $N_0(\mathcal{Z}_0)$、$N_1(\mathcal{Z}_0)$ 与 $N(\mathcal{Z}_0)$ 分别表示落入 $\mathcal{Z}_0$ 中的原假设、非原假设以及全部 $z$ 值的个数。局部错误发现比例
+\begin{equation}
+  \mathrm{fdp}(z_0) = N_0(\mathcal{Z}_0) / N(\mathcal{Z}_0) \tag{CASI 15.36}
+\end{equation}
+是不可观测的，但我们可以仿照式 (15.31)--(15.33) 的做法，用 $N_0(\mathcal{Z}_0)$ 的近似期望 $N \pi_0 f_0(z_0) d$ 将其替换，从而得到估计\footnote{式 (15.37) 使上一节的论点 (4) 更加清晰：落入 $\mathcal{Z}_0$ 的“其他”$z$ 值越多，$N(\mathcal{Z}_0)$ 就越大，从而使 $\widehat{\mathrm{fdr}}(z_0)$ 减小，使 $z_i = z_0$ 代表非原假设情形的可能性更大。}
+\begin{equation}
+  \widehat{\mathrm{fdr}}(z_0) = N \pi_0 f_0(z_0) d / N(\mathcal{Z}_0). \tag{CASI 15.37}
+\end{equation}
+
+式 (15.37) 的估计在实践中噪声过大且并无必要；$z$ 值的分布通常是光滑的，因此可以采用回归估计来求 $\mathrm{fdr}(z_0)$。在两群模型 (15.19) 中（此时 CASI 式 (3.5) 中的 $\mu$ 为原假设或非原假设状态的指示变量，$x$ 则为 $z$），由贝叶斯定理可得
+\begin{equation}
+  \mathrm{fdr}(z) = \pi_0 f_0(z) / f(z). \tag{CASI 15.38}
+\end{equation}
+穿过 $z$ 值直方图绘制一条光滑曲线 $\hat{f}(z)$，即可得到效率更高的估计
+\begin{equation}
+  \widehat{\mathrm{fdr}}(z_0) = \pi_0 f_0(z_0) / \hat{f}(z_0); \tag{CASI 15.39}
+\end{equation}
+原假设比例 $\pi_0$ 可以估计得到——见 15.5 节——或者直接设为 1。
+
+图 15.5 展示了图 15.1 前列腺癌研究数据的 $\widehat{\mathrm{fdr}}(z)$，其中式 (15.39) 里的 $\hat{f}(z)$ 按下文所述方法估计。对满足 $|z_i| \le 2$ 的 93\% 情形，该曲线徘徊在 1 附近，合理地表明大多数基因与前列腺癌无关。当 $|z_i| \ge 3$ 时曲线迅速下降，在 $z_i \ge 3.34$ 和 $z_i \le -3.40$ 处达到惯常认为“值得关注”的阈值
+\begin{equation}
+  \widehat{\mathrm{fdr}}(z) \le 0.2. \tag{CASI 15.40}
+\end{equation}
+右尾有 27 个基因、左尾有 25 个基因达到这一阈值，它们都是值得标记以供后续研究的合理候选基因。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi15-5.pdf}   % book: Figure 15.5
+  \caption*{\textbf{CASI 图 15.5}\quad 图 15.1 前列腺癌研究的局部错误发现率估计 $\widehat{\mathrm{fdr}}(z)$（式 (15.39)）；右侧 27 个基因和左侧 25 个基因（以短竖线标出）满足 $\widehat{\mathrm{fdr}}(z_i) \le 0.2$；浅色虚线为左尾和右尾的尾部面积估计 $\widehat{\mathrm{Fdr}}(z)$（式 (15.26)）。}
+\end{figure}
+
+式 (15.39) 所用的曲线 $\hat{f}(z)$ 是对图 15.1 的直方图作四次对数多项式 Poisson 回归拟合得到的，方法同 CASI 图 10.5 及 CASI 式 (10.52)--(10.56)。以极大似然法拟合 2 次至 6 次的对数多项式，所得总残差偏差（CASI 式 (8.35)）列于表 15.1。从 3 次升至 4 次时，拟合大幅改善，但此后便无显著改进，下降量均小于 CASI 式 (12.75) 提示的原假设值 2。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{CASI 表 15.1}\quad 对前列腺癌数据作对数多项式 Poisson 回归所得的总残差偏差（多项式次数为 2 至 6）；以 4 次为佳。}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    次数 & 2 & 3 & 4 & 5 & 6 \\
+    \midrule
+    偏差 & 138.6 & 137.0 & 65.1 & 64.1 & 63.7 \\
+    \bottomrule
+  \end{tabular}
+\end{table} % book: Table 15.1
+
+图 15.6 中的点表示图 15.1 直方图的分箱计数对数（不含零计数），实线显示 4 次多项式的 MLE 拟合。图中同时画出了标准正态对数密度
+\begin{equation}
+  \log f_0(z) = -\frac{1}{2} z^2 + \text{常数}. \tag{CASI 15.41}
+\end{equation}
+它在 $|z| < 2$ 范围内拟合得相当好，凸显了绝大多数基因处于原假设状态。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi15-6.pdf}   % book: Figure 15.6
+  \caption*{\textbf{CASI 图 15.6}\quad 各点为图 15.1 直方图的分箱计数对数。黑色实线为四次对数多项式拟合曲线，用于计算图 15.5 中的 $\widehat{\mathrm{fdr}}(z)$。红色虚线为原假设对数密度（式 (15.41)），在 $|z| \le 2$ 范围内拟合得相当不错。}
+\end{figure}
+
+将某个情形判定为值得关注的截断值 $\widehat{\mathrm{fdr}}(z) \le 0.2$ 并非完全随意。由定义式 (15.38) 与 (15.22) 经简单代数运算可知，它等价于
+\begin{equation}
+  \frac{f_1(z)}{f_0(z)} \ge 4 \frac{\pi_0}{\pi_1}. \tag{CASI 15.42}
+\end{equation}
+如果假定 $\pi_0 \ge 0.90$（这在多数大规模检验情形下都是合理的），则贝叶斯因子 $f_1(z)/f_0(z)$ 会相当大，
+\begin{equation}
+  \frac{f_1(z)}{f_0(z)} \ge 36, \tag{CASI 15.43}
+\end{equation}
+在 CASI 表 13.3 的 Jeffreys 标度中已构成反对原假设的“强证据”。
+
+局部错误发现率与尾部面积错误发现率之间存在一个简单的关系：\textsuperscript{†4}
+\begin{equation}
+  \mathrm{Fdr}(z_0) = E\{\mathrm{fdr}(z) \mid z \ge z_0\}; \tag{CASI 15.44}
+\end{equation}
+因此，$\mathrm{Fdr}(z_0)$ 是 $z$ 大于 $z_0$ 时 $\mathrm{fdr}(z)$ 的平均值。在值得关注的情形下，当 $z$ 较大时 $\mathrm{fdr}(z)$ 是递减函数（如图 15.5 右侧所示），从而有 $\mathrm{Fdr}(z_0) < \mathrm{fdr}(z_0)$。这解释了为何惯常采用的显著性截断值 $\widehat{\mathrm{Fdr}}(z) \le 0.1$ 小于式 (15.40) 中的 $\widehat{\mathrm{fdr}}(z) \le 0.2$。\textsuperscript{†5}
+
+局部错误发现率的贝叶斯解释带来了贝叶斯自洽性的优势。我们不必像左侧和右侧尾部面积估计 $\widehat{\mathrm{Fdr}}$ 那样修改定义，因为 $\widehat{\mathrm{fdr}}(z)$ 无需任何改动即可同时适用于双侧尾部。\footnote{更进一步，两群模型中的 $z$ 还可以是多维的。此时尾部面积错误发现率不再适用，但式 (15.38) 依然可以合理地定义 $\mathrm{fdr}(z)$。}此外，我们也不需要为“真发现率”另建一套理论，因为
+\begin{equation}
+  \mathrm{tdr}(z_0) \equiv 1 - \mathrm{fdr}(z_0) = \pi_1 f_1(z_0) / f(z_0) \tag{CASI 15.45}
+\end{equation}
+正是给定 $z_i = z_0$ 时情形 $i$ 为\emph{非原假设}的条件概率。
+
+\compsub{CASI 15.5}{原假设分布的选择}
+
+原假设分布——即两群模型 (15.19) 中的 $f_0(z)$——在大规模检验中起着关键作用，正如它在经典单情形理论中一样。然而，在大规模问题中情况有所不同：同时考察数千个 $z$ 值时，常规的理论原假设分布可能会明显不适用于手头的情形。从更积极的角度看，大规模应用或许能使我们凭经验确定一个更切合实际的原假设分布。
+
+图 15.7 的警察数据说明了可能发生的情况。该数据评估了 2006 年纽约市 $N = 2749$ 名警员在盘查行人时可能存在的种族偏见。每名警员都得到一个分数 $z_i$，较大的正分数提示存在种族偏见。这些 $z_i$ 值是一个复杂 logistic 回归模型给出的汇总分数，该模型旨在抵消盘查时段、地点和情境上的差异。logistic 回归理论提示，在不存在种族偏见时，理论原假设分布为
+\begin{equation}
+  H_{0i} : z_i \sim \mathcal{N}(0, 1). \tag{CASI 15.46}
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi15-7.pdf}   % book: Figure 15.7
+  \caption*{\textbf{CASI 图 15.7}\quad 警察数据；$N = 2749$ 名纽约市警员的 $z$ 分数直方图，较大的 $z_i$ 提示存在种族偏见。与理论原假设分布 $z_i \sim \mathcal{N}(0, 1)$ 相比，直方图的中部过宽。对中心数据作 MLE 拟合得到 $\mathcal{N}(0.10, 1.40^2)$ 作为经验原假设分布。}
+\end{figure}
+
+问题在于，图 15.7 中 $z$ 值直方图的中部太宽了——对于原假设为真、理应占很大比例的警员而言，直方图本应紧贴 $\mathcal{N}(0, 1)$ 曲线。（这与图 15.1 中前列腺癌数据的情况不同。）下文将讨论的一种 MLE 拟合算法给出适用于此处的\term{经验原假设分布}{empirical null}：
+\begin{equation}
+  H_{0i} : z_i \sim \mathcal{N}(0.10, 1.40^2). \tag{CASI 15.47}
+\end{equation}
+图 15.8 所示 $z_i$ 值的 Q-Q 图进一步印证了这一点：从中我们看到，大多数情形都很好地落在一条 $\mathcal{N}(0.09, 1.42^2)$ 直线上，仅在两端有少数离群值。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi15-8.pdf}   % book: Figure 15.8
+  \caption*{\textbf{CASI 图 15.8}\quad 警察数据 $z$ 分数的 Q-Q 图；大多数分数紧密贴合 $\mathcal{N}(0.09, 1.42^2)$ 直线，两端仅有少数离群值。画圈的点表示基于经验原假设分布所得局部错误发现率估计值满足 $\widehat{\mathrm{fdr}}(z_i) \le 0.2$ 的情形。若采用理论原假设分布 $\mathcal{N}(0, 1)$，则有 216 个情形满足 $\widehat{\mathrm{fdr}}(z_i) \le 0.2$，其中左侧 91 个，右侧 125 个。}
+\end{figure}
+
+这里的利害关系非同小可。基于经验原假设分布 (15.47)，只有四名警员达到“很可能存在种族偏见”的切点 $\widehat{\mathrm{fdr}}(z_i) \le 0.2$，即图 15.8 最右侧画圈的四个点；第五个点的 $\widehat{\mathrm{fdr}} = 0.38$，而其余所有点均超过 0.80。理论原假设分布 $\mathcal{N}(0, 1)$ 则严苛得多，对全部 125 名满足 $z_i \ge 2.50$ 的警员都给出了 $\widehat{\mathrm{fdr}} \le 0.2$。报纸头条的差别可想而知。
+
+从经典视角来看，质疑理论原假设分布似乎离经叛道，尤其是在单情形检验中并无替代品可用。不过，一旦经由警察研究这类数据集警醒，要列出怀疑的理由并不难：
+\begin{itemize}
+  \item \emph{渐近理论}\quad 诸如式 (15.46) 这类理论原假设分布的计算依赖于 Taylor 级数近似，这可能导致不准确，在原假设分布至关重要的尾部尤其如此。
+  \item \emph{相关}\quad 即使 $N$ 个 $z$ 值之间存在相关，错误发现率方法\emph{在平均意义上}仍是正确的。然而，严重的相关会使 $z$ 值直方图失稳，导致它随机地比理论预测更宽或更窄，从而削弱手头数据集上基于理论原假设分布的结果。\textsuperscript{†6}
+  \item \emph{未观测协变量}\quad 警察研究是\emph{观察性}的：各次盘查并非随机分配给不同警员，而是按其实际发生的情况加以观测。时段、街区等已观测协变量虽已纳入 logistic 回归模型，但始终无法排除存在强影响未观测协变量的可能。
+  \item \emph{效应量考量}\quad 假设检验的设定假定很大一部分情形确实属于原假设，这未必合适。适用的或许是一种\emph{效应量}模型，其中 $\mu_i \sim g(\cdot)$ 且 $z_i \sim \mathcal{N}(\mu_i, 1)$，而先验 $g(\mu)$ 在 $\mu = 0$ 处\emph{没有}原子。无原子的选取 $g(\mu) \sim \mathcal{N}(0.10, 0.63^2)$ 能很好地拟合图 15.8 中的 Q-Q 图。\footnote{译注：照原书。若 $\mu_i \sim \mathcal{N}(0.10, \tau^2)$、$z_i \sim \mathcal{N}(\mu_i, 1)$，则 $z_i$ 的边际分布为 $\mathcal{N}(0.10, 1 + \tau^2)$；要与式 (15.47) 的 $\mathcal{N}(0.10, 1.40^2)$ 一致，需 $\tau^2 = 1.40^2 - 1 \approx 0.98^2$。$0.63^2 \approx 1.40 - 1$，似是把 1.40 当成了方差。}
+\end{itemize}
+
+\paragraph{经验原假设分布的估计}
+
+我们在此采取的观点是：理论原假设分布 (15.46)（即 $z_i \sim \mathcal{N}(0, 1)$）并非完全错误，而是需要针对手头的数据集加以调整。为此，我们假定两群模型 (15.19) 成立，且 $f_0(z)$ 为正态分布，但未必是 $\mathcal{N}(0, 1)$，不妨记为
+\begin{equation}
+  f_0(z) \sim \mathcal{N}(\delta_0, \sigma_0^2). \tag{CASI 15.48}
+\end{equation}
+为计算局部错误发现率 $\mathrm{fdr}(z) = \pi_0 f_0(z)/f(z)$，我们需要估计分子中的三个参数 $(\delta_0, \sigma_0, \pi_0)$，即原假设密度的均值、标准差以及原假设为真情形的比例。（分母 $f(z)$ 按 15.4 节的方法估计。）
+
+除式 (15.48) 之外，我们的关键假定是 $\pi_0$ 很大（例如 $\pi_0 \ge 0.90$），且 $0$ 附近的大多数 $z_i$ 都属于原假设为真的情形。算法 \texttt{locfdr}\textsuperscript{†7} 首先在 $z = 0$ 附近选取一个集合 $\mathcal{A}_0$，并假定 $\mathcal{A}_0$ 中的\emph{全部} $z_i$ 都属于原假设为真的情形；用两群模型的语言，这一假定可表述为
+\begin{equation}
+  f_1(z) = 0 \quad \text{对 } z \in \mathcal{A}_0. \tag{CASI 15.49}
+\end{equation}
+式 (15.49) 出现轻度违背是意料之中的，这会在经验原假设分布估计值中引入较小的偏倚。基于落入 $\mathcal{A}_0$ 内观测 $z_i$ 的个数与取值作极大似然估计，即可得到经验原假设分布估计值\textsuperscript{†8} $(\hat{\delta}_0, \hat{\sigma}_0, \hat{\pi}_0)$。
+
+将 \texttt{locfdr} 应用于警察数据时，算法选取了 $\mathcal{A}_0 = [-1.8, 2.0]$，并给出估计值
+\begin{equation}
+  \left(\hat{\delta}_0, \hat{\sigma}_0, \hat{\pi}_0\right) = (0.10, 1.40, 0.989). \tag{CASI 15.50}
+\end{equation}
+表 15.2 给出的两项小型模拟研究，大致展示了 \texttt{locfdr} 估计过程中固有的变异性与偏倚。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{CASI 表 15.2}\quad 使用 \texttt{locfdr} 估计经验原假设分布的两项模拟研究中，$(\hat{\delta}_0, \hat{\sigma}_0, \hat{\pi}_0)$ 的均值与标准差。每次试验包含 $N = 5000$ 个情形，$(\delta_0, \sigma_0, \pi_0)$ 如表所示；共 250 次试验；采用两群模型 (15.19)，非原假设密度 $f_1(z)$ 取 $\mathcal{N}(3, 1)$（左侧）或 $\mathcal{N}(4.2, 1)$（右侧）。}
+  \begin{tabular}{lccc@{\hspace{1.8em}}ccc}
+    \toprule
+    & $\delta_0$ & $\sigma_0$ & $\pi_0$ & $\delta_0$ & $\sigma_0$ & $\pi_0$ \\
+    \midrule
+    \textbf{真值} & \textbf{0} & \textbf{1.0} & \textbf{0.95} & \textbf{0.10} & \textbf{1.40} & \textbf{0.95} \\
+    均值 & 0.015 & 1.017 & 0.962 & 0.114 & 1.418 & 0.958 \\
+    标准差 & 0.019 & 0.017 & 0.005 & 0.025 & 0.029 & 0.006 \\
+    \bottomrule
+  \end{tabular}
+\end{table} % book: Table 15.2
+
+第三种方法介于理论原假设分布与经验原假设分布估计之间、但更接近前者，它依赖于置换。图 15.1 前列腺癌数据中由 6033 个 $z$ 值组成的向量 $\boldsymbol{z}$，来自一项包含 102 名男性的研究，其中 52 名为癌症患者，50 名为对照。将这些男性的数据随机置换——即从 102 人中随机抽取 50 人作为“对照”，其余 52 人作为“患者”——然后按式 (15.1)--(15.2) 的步骤计算，便可得到一个向量 $\boldsymbol{z}^*$，其中癌症组与对照组之间任何真实差异都已被消除。$z_i^*$ 值的直方图（也可以合并多次置换的结果）就给出了“置换原假设分布”。在这里，我们将 Fisher 最初的置换思想（CASI 4.4 节）推广到了大规模检验中。
+
+对前列腺癌研究数据进行十次置换，得到了一个近乎完美的 $\mathcal{N}(0, 1)$ 置换原假设分布。（这与置换 $t$ 检验的经典理论预期一致。）置换方法能够可靠地克服针对理论原假设分布的第 1 条质疑——过度依赖渐近近似——但无法解决第 2、3 和 4 条质疑。\textsuperscript{†9}
+
+无论差异出于何种原因，理论原假设分布与经验原假设分布在实际操作上的区别是清楚的：采用后者时，离群情形的显著性相对大多数情形的离散程度来评判，而非像前者那样以理论标尺衡量。对于警察数据，这一做法颇具说服力，但事情并非只有一面。估计原假设分布会大幅增加 $\widehat{\mathrm{fdr}}$ 或 $\widehat{\mathrm{Fdr}}$ 的变异性。对于前列腺癌数据这类情形，当理论原假设分布看上去几乎正确时，\footnote{对于前列腺癌数据，\texttt{locfdr} 算法给出的结果为 $(\hat{\delta}_0, \hat{\sigma}_0, \hat{\pi}_0) = (0.00, 1.06, 0.984)$。}坚持使用它是合理的。
+
+21 世纪应用中的超大规模数据集鼓励发展自成体系的方法论，仅从手头数据出发，尽可能少地依赖理论构造。在大规模检验问题中，错误发现率的经验贝叶斯分析基于数据来估计 $\hat{\pi}_0$、$\hat{f}_0$ 与 $\hat{f}$，从这个意义上说已相当接近这一理想。
+
+\begin{supnote}[补充理解：相关为什么会让原假设分布变宽或变窄]
+15.5 节的第 2 条质疑和注记 †6 说：$z$ 值彼此相关时，错误发现率方法平均而言仍然正确，但手头这一次数据的直方图可能比理论原假设分布宽或窄。补充图模拟了 5000 个 $z$ 值，其中 250 个为非原假设（均值 3）；$z$ 值通过 50 个公共因子相关，两两相关系数的标准差约 0.11。每个原假设 $z$ 值的边际分布都是 $\mathcal{N}(0, 1)$，理论原假设分布“平均而言”完全正确；但在一次研究中，原假设 $z$ 值的实际标准差在 500 次模拟中从 0.86 到 1.12 不等（5\%--95\% 分位数）。
+
+用理论原假设分布做 BH（$q = 0.1$，双侧）时，平均 Fdp 为 0.088，与理论一致，但随这一次的宽窄大起大落：实际标准差大于 1.1 的模拟，平均 Fdp 为 0.24；小于 0.9 的只有 0.015。用经验原假设分布后（这里用注记 †8 极大似然法的分箱版本：在中位数 $\pm 1.5$ 内，对直方图计数做 Poisson 回归，期望计数的对数取 $z$ 的二次式，由二次曲线的顶点和曲率得到 $\hat{\delta}_0$、$\hat{\sigma}_0$），Fdp 的标准差从 0.071 降到 0.031，没有一次超过 0.3。拒绝多少随这一次的宽窄调整：原假设分布偏宽时拒绝得少（中位数 72 个；理论原假设分布下为 175 个，平均 Fdp 0.24），偏窄时反而拒绝得多（190 个对 124 个），这正是 15.5 节末说的“离群情形的显著性相对大多数情形的离散程度来评判”。$\hat{\sigma}_0$ 平均偏大约 2.5\%，因为中心区间的右端混进了非原假设分布的左尾（与表 15.2 中估计值的偏倚同源），所以经验原假设分布略偏保守（平均 Fdp 0.060）。这里的相关较强；$z$ 值近乎独立时（如前列腺癌数据，$\hat{\alpha} = 0.016$），估计原假设分布只会白白增加 $\widehat{\mathrm{fdr}}$ 的变异，即 15.5 节末说的另一面。
+\end{supnote}
+
+\begin{supfig}{相关的 $z$ 值与经验原假设分布}
+\supgraphic[0.98]{C12-empnull.pdf}
+代码 \texttt{code/supfig\_C12.py}，约 1 分钟。5000 个 $z$ 值，250 个非原假设（均值 3），500 次模拟。(a)(b) 原假设 $z$ 值实际标准差处于 5\% 和 95\% 分位数的两次模拟，虚线为 $\mathcal{N}(0, 1)$，实线为估计的经验原假设分布（均按 95\% 原假设缩放）。(c) 每个点是一次模拟，横轴为这一次原假设 $z$ 值的实际标准差，纵轴为 BH（$q = 0.1$，双侧）的错误发现比例；虚线为 $q = 0.1$。
+\end{supfig}
+
+\compsub{CASI 15.6}{关联性}
+
+错误发现率把我们带回\emph{间接证据}的范畴（见 CASI 6.4 节与 7.4 节）。在前列腺癌研究中，我们对任意单个基因的关注自然取决于它自身的 $z$ 分数，但也取决于其他基因的分数——沿用此前的说法，就是“从他人的经验中学习”。
+
+我们一直回避的关键问题是：“哪些他人？”我们的默认回答一直是“进入同一数据集的全部情形”，即前列腺癌研究中的所有基因、警察研究中的所有警员。最后一个例子将说明，这种策略为何可能十分危险。
+
+一项 \texttt{DTI}（弥散张量成像，diffusion tensor imaging）研究比较了六名阅读障碍儿童与六名正常对照儿童。每次 \texttt{DTI} 扫描都在 $N = 15{,}443$ 个“体素”（即 15,443 个三维脑坐标）处记录液体流动情况。对每个体素 $i$，计算用于比较阅读障碍儿童与正常对照儿童的分数 $z_i$，并加以校准，使“无差异”时的理论原假设分布为
+\begin{equation}
+  H_{0i} : z_i \sim \mathcal{N}(0, 1) \tag{CASI 15.51}
+\end{equation}
+如式 (15.3) 所示。
+
+图 15.9 展示了全部 15,443 个 $z_i$ 值的直方图：中心附近近似正态，右侧有厚尾；\texttt{locfdr} 给出的经验原假设分布参数为
+\begin{equation}
+  \left(\hat{\delta}_0, \hat{\sigma}_0, \hat{\pi}_0\right) = (-0.12, 1.06, 0.984), \tag{CASI 15.52}
+\end{equation}
+其中满足 $z_i \ge 3.17$ 的 149 个体素对应的 $\widehat{\mathrm{fdr}}$ 值 $\le 0.20$。使用理论原假设分布 (15.51) 所得结果仅有小幅差异：此时满足 $z_i \ge 3.07$ 的 177 个体素有 $\widehat{\mathrm{fdr}}_i \le 0.20$。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi15-9.pdf}   % book: Figure 15.9
+  \caption*{\textbf{CASI 图 15.9}\quad \texttt{DTI} 研究的 $z$ 分数直方图，比较阅读障碍儿童与正常对照儿童在 15,443 个脑区位置上的差异。基于经验原假设分布的 FDR 分析给出 149 个满足 $\widehat{\mathrm{fdr}}(z_i) \le 0.20$ 的体素，即满足 $z_i \ge 3.17$ 的体素（以红色短线标出）。}
+\end{figure}
+
+图 15.10 以体素分数 $z_i$ 为纵轴，对其距大脑后部的距离 $x_i$ 作图。不同响应呈现明显的波浪状起伏。较大的取值出现在区间 $50 \le x \le 70$ 内，这里整个 $z$ 值分布——低值、中值与高值——都被整体抬高。满足 $\widehat{\mathrm{fdr}}_i \le 0.20$ 的 149 个体素大多位于这一波峰的顶端。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi15-10.pdf}   % book: Figure 15.10
+  \caption*{\textbf{CASI 图 15.10}\quad 一项 \texttt{DTI} 研究的 15,443 个 $z_i$ 分数（纵轴）与各体素距大脑后部距离 $x_i$（横轴）的图形。带星号的点是满足 $\widehat{\mathrm{fdr}}(z_i) \le 0.20$ 的 149 个体素，其 $x_i$ 大多落在区间 $[50, 70]$ 内。}
+\end{figure}
+
+图 15.10 引出了公平比较的问题。或许 $x_i$ 介于 50 与 70 之间的 4,653 个体素只应彼此比较，而不应与全部 15,443 个情形比较。这样做得到
+\begin{equation}
+  \left(\hat{\delta}_0, \hat{\sigma}_0, \hat{\pi}_0\right) = (0.23, 1.18, 0.970), \tag{CASI 15.53}
+\end{equation}
+此时仅有 66 个体素满足 $\widehat{\mathrm{fdr}}_i \le 0.20$，即满足 $z_i \ge 3.57$ 的体素。
+
+这一切都归结为\term{关联性}{relevance}问题：在评估体素 $i_0$ 的显著性时，哪些其他体素 $i$ 是与之有关联的？有人或许会认为，这是收集数据的科学家而非统计分析人员该回答的问题；但这条路恐怕行不通，至少在缺乏大量反复协作的情况下难以奏效。标准贝叶斯分析通过直接规定来解决这一问题：设定一个先验，也就同时断定了它的关联性。经验贝叶斯情形暴露了这类断定背后潜藏的风险。
+
+CASI 7.4 节曾触及关联性问题，其中的有限平移规则［CASI 式 (7.47)］旨在保护极端情形，防止它们向大多数普通情形过度收缩。人们可以设想存在一个“关联性函数”$\rho(x_i, z_i)$：在给定情形 $i$ 的协变量信息 $x_i$ 和响应 $z_i$ 时，它以某种方式调整整体的错误发现率估计，使其正确适用于所关注的情形——但这样的理论目前几乎尚不存在。\textsuperscript{†10}
+
+\paragraph{小结}
+
+大规模检验——尤其是以错误发现率实现的版本——与经典的 Fisher--Neyman--Pearson 理论截然不同：
+
+\begin{itemize}
+  \item 频率学派的单情形假设检验依赖于从理论原假设分布抽取样本时的理论长期表现。当手头有例如 $N = 5000$ 次同时检验的数据时，统计学家便掌握了自己的“长期重复”，从而降低了理论建模的重要性。特别地，数据本身可能会对理论原假设分布提出质疑，代之以一个更恰当的经验原假设分布。
+  \item 经典检验理论纯粹属于频率学派，而错误发现率结合了频率学派与贝叶斯思想。
+  \item 在经典检验中，情形 $i$ 的实得显著性水平仅取决于其自身的分数 $z_i$，而 $\widehat{\mathrm{fdr}}(z_i)$ 或 $\widehat{\mathrm{Fdr}}(z_i)$ 还取决于其他情形观测到的 $z$ 值。
+  \item 单次检验理论的应用通常期望\emph{拒绝}原假设，常见的标准是在检验水平 0.05 下达到 0.80 的效能。大规模检验则恰恰相反，通常的目标是\emph{接受}绝大多数原假设，只留下少数值得关注的情形作进一步研究。
+  \item 诸如 $\mu = 0$ 这类精确原假设在大规模应用中没那么重要：统计学家很乐意接受相当大比例虽非零、但小到不值得关注的效应量 $\mu_i$。
+  \item 错误发现率假设检验涉及大量估计工作，模糊了统计推断两大主要分支之间的界限。
+\end{itemize}
+
+\compsub{CASI 15.7}{注记与细节}
+
+错误发现率的故事说明，科学技术的发展（此处为微阵列）如何影响统计推断的进展。1955 至 1995 年间，人们发展出一套相当丰富的同时推断理论，主要致力于在假设检验数目较少（或许最多 20 个）的情形下，以频率学派方法控制族错误率。Miller（1981）以及 Westfall 与 Young（1993）都是很好的参考文献。
+
+Benjamini 与 Hochberg 1995 年的开创性论文在恰逢其时的节点引入了错误发现率，正好赶上微阵列应用所催生的大规模数据集浪潮——这类数据如今涉及数千个同时检验。本章的大部分内容取材自 Efron（2010），该书着重强调了 Fdr 理论的经验贝叶斯本质。警察数据在 Ridgeway 与 MacDonald（2009）中有详尽的讨论与分析。
+
+\textbf{†1}［原书第 272 页］\emph{模型 (15.4)}。Efron（2010）的 7.4 节讨论了关于 $z$ 值非原假设分布的如下结论：若像式 (15.2) 那样的变换在原假设下给出一个 $z$ 值（即标准正态随机变量 $z \sim \mathcal{N}(0, 1)$），则在合理的备择假设下，它可以很好地近似为 $z \sim \mathcal{N}(\mu, \sigma_\mu^2)$。对式 (15.2) 中的具体情形——自由度为 100 的 Student $t$ 分布——有 $\sigma_\mu^2 \doteq 1$，正如式 (15.4) 所示。
+
+\textbf{†2}［原书第 274 页］\emph{Holm 方法}。Efron（2010）的第 3 章综述了包括 Holm 方法在内的多种 FWER 控制方法。这些方法展现出丰富的数学巧思，也构成了 FDR 理论赖以发展的背景。
+
+\textbf{†3}［原书第 276 页］\emph{FDR 控制定理}。Storey 等（2004）利用鞅理论重新推导了 Benjamini 与 Hochberg 令人瞩目的控制定理 (15.15)。如图 15.2 所示的错误发现基本思想可追溯至 Soric（1989）。
+
+\textbf{†4}［原书第 285 页］\emph{式 (15.44)}。对 $\mathrm{fdr}(z) = \pi_0 f_0(z)/f(z)$ 积分，可得
+\begin{equation}
+\begin{aligned}
+  E\{\mathrm{fdr}(z) \mid z \ge z_0\} &= \int_{z_0}^\infty \pi_0 f_0(z)\,dz \,\Bigg/\, \int_{z_0}^\infty f(z)\,dz \\
+  &= \pi_0 S_0(z_0)/S(z_0) = \mathrm{Fdr}(z_0).
+\end{aligned}
+\tag{CASI 15.54}
+\end{equation}
+
+\textbf{†5}［原书第 286 页］\emph{$\mathrm{Fdr}$ 与 $\mathrm{fdr}$ 的阈值}。假设生存曲线 $S_0(z)$ 与 $S_1(z)$（式 (15.20)）在较大的 $z$ 值处满足“Lehmann 备择”关系
+\begin{equation}
+  \log S_1(z) = \gamma \log S_0(z), \tag{CASI 15.55}
+\end{equation}
+其中 $\gamma$ 是小于 1 的正常数。（对于非原假设密度 $f_1(z)$ 比原假设密度 $f_0(z)$ 产生更大的正 $z$ 值这一情形，这是合理的条件。）对式 (15.55) 求导并稍作整理，可得
+\begin{equation}
+  \frac{\pi_0}{\pi_1} \frac{f_0(z)}{f_1(z)} = \frac{1}{\gamma} \frac{\pi_0}{\pi_1} \frac{S_0(z)}{S_1(z)}. \tag{CASI 15.56}
+\end{equation}
+但 $\mathrm{fdr}(z) = \pi_0 f_0(z)/(\pi_0 f_0(z) + \pi_1 f_1(z))$ 在代数上等价于
+\begin{equation}
+  \frac{\mathrm{fdr}(z)}{1 - \mathrm{fdr}(z)} = \frac{\pi_0}{\pi_1} \frac{f_0(z)}{f_1(z)}, \tag{CASI 15.57}
+\end{equation}
+对 $\mathrm{Fdr}(z)/(1 - \mathrm{Fdr}(z))$ 同理，由此得到
+\begin{equation}
+  \frac{\mathrm{fdr}(z)}{1 - \mathrm{fdr}(z)} = \frac{1}{\gamma} \frac{\mathrm{Fdr}(z)}{1 - \mathrm{Fdr}(z)}. \tag{CASI 15.58}
+\end{equation}
+当 $z$ 很大时，$\mathrm{fdr}(z)$ 与 $\mathrm{Fdr}(z)$ 均趋于零，从而给出渐近关系
+\begin{equation}
+  \mathrm{fdr}(z) \doteq \mathrm{Fdr}(z)/\gamma. \tag{CASI 15.59}
+\end{equation}
+例如，若 $\gamma = 1/2$，则在 $z$ 很大处 $\mathrm{fdr}(z)$ 约为 $\mathrm{Fdr}(z)$ 的两倍。这正是建议将相对阈值取为 $\widehat{\mathrm{fdr}}(z_i) \le 0.20$（相较于 $\widehat{\mathrm{Fdr}}(z_i) \le 0.10$）的动机。
+
+\textbf{†6}［原书第 288 页］\emph{相关效应}。图 15.5 中用于估计 $\hat{f}(z)$ 的 Poisson 回归方法，是把由 $z_i$ 值构成的 $N$ 维向量 $\boldsymbol{z}$ 当作各分量相互独立来处理的。CASI 式 (10.54) 的近似——即第 $k$ 个分箱计数满足 $y_k \mathrel{\dot{\sim}} \mathrm{Poi}(\mu_k)$——需要独立性。若不独立，可以证明 $\mathrm{var}(y_k)$ 会高于 Poisson 值 $\mu_k$，满足
+\begin{equation}
+  \mathrm{var}(y_k) \doteq \mu_k + \alpha^2 c_k. \tag{CASI 15.60}
+\end{equation}
+这里 $c_k$ 是依赖于 $f(z)$ 的固定常数，而 $\alpha^2$ 是所有配对 $z_i$ 与 $z_j$ 之间的均方根相关，\footnote{译注：照原书。按式 (15.61)，$\alpha^2$ 是两两相关系数平方的平均，$\alpha$ 才是均方根相关。式 (15.61) 写的是 $\mathrm{cov}(z_i, z_j)^2$，下文估计的是 $\mathrm{cor}(z_i, z_j)^2$；各 $z_i$ 方差为 1 时两者相同。}
+\begin{equation}
+  \alpha^2 = \left[\sum_{i=1}^N \sum_{j \ne i} \mathrm{cov}(z_i, z_j)^2\right] \Bigg/ N(N - 1). \tag{CASI 15.61}
+\end{equation}
+在存在相关时，图 15.5 中的 $\widehat{\mathrm{fdr}}(z)$ 等估计仍几乎无偏，但其抽样变异会作为 $\alpha$ 的函数而增大。Efron（2010）的第 7 章和第 8 章详细讨论了相关效应。
+
+通常可以估计 $\alpha$。设 $\boldsymbol{X}$ 为前列腺癌研究中对照研究对象测得的 $6033 \times 50$ 基因表达水平矩阵。第 $i$ 行与第 $j$ 行给出了 $\mathrm{cor}(z_i, z_j)^2$ 的一个无偏估计。现代计算的速度足以算出全部 $N(N - 1)/2$ 对（尽管这并非必需，抽样会更快），由此即可得到估计值 $\hat{\alpha}$。在对照研究对象中它等于 $0.016 \pm 0.001$，在癌症患者的 $6033 \times 52$ 矩阵中它等于 $0.015 \pm 0.001$。相关在前列腺癌研究中并不太令人担忧，但其他微阵列研究会出现大得多的 $\hat{\alpha}$ 值。Efron（2010）的 6.4 节和 8.3 节讨论了即使理论原假设分布对所有原假设为真的情形都正确，相关仍可能如何削弱基于理论原假设分布的推断。
+
+\textbf{†7}［原书第 289 页］\emph{程序} \texttt{locfdr}。这是一个可从 CRAN 获取的 R 程序，可分别基于理论原假设分布与经验原假设分布提供 fdr 和 Fdr 估计值。
+
+\textbf{†8}［原书第 289 页］\emph{经验原假设分布的极大似然估计}。设 $\mathcal{A}_0$ 为“零集”（式 (15.49)），$\boldsymbol{z}_0$ 为观测到落入 $\mathcal{A}_0$ 中的 $z_i$ 所构成的集合，$\mathcal{I}_0$ 为其下标集合，$N_0$ 为落入 $\mathcal{A}_0$ 中的 $z_i$ 个数。再定义
+\begin{equation}
+\begin{gathered}
+  \phi_{\delta_0,\sigma_0}(z) = e^{-\frac{1}{2}\left(\frac{z - \delta_0}{\sigma_0}\right)^2} \bigg/ \sqrt{2\pi\sigma_0^2}, \\
+  P(\delta_0, \sigma_0) = \int_{\mathcal{A}_0} \phi_{\delta_0,\sigma_0}(z)\,dz \quad \text{与} \quad \theta = \pi_0 P(\delta_0, \sigma_0).
+\end{gathered}
+\tag{CASI 15.62}
+\end{equation}
+（因此，根据式 (15.48)--(15.49)，有 $\theta = \Pr\{z_i \in \mathcal{A}_0\}$。）于是 $\boldsymbol{z}_0$ 的密度与似然为
+\begin{equation}
+  f_{\delta_0,\sigma_0,\pi_0}(\boldsymbol{z}_0) = \left[\binom{N}{N_0}\theta^{N_0}(1 - \theta)^{N - N_0}\right]\left[\prod_{\mathcal{I}_0}\frac{\phi_{\delta_0,\sigma_0}(z_i)}{P_{\delta_0,\sigma_0}}\right], \tag{CASI 15.63}
+\end{equation}
+其中第一个因子是观测到 $N_0$ 个 $z_i$ 落入 $\mathcal{A}_0$ 的二项概率，第二个因子是给定落入 $\mathcal{A}_0$ 时这些 $z_i$ 的条件概率（密度）。对第二个因子作数值最大化可得到 $(\hat{\delta}_0, \hat{\sigma}_0)$，由第一个因子可得到 $\hat{\theta} = N_0/N$，进而得到 $\hat{\pi}_0 = \hat{\theta}/P(\hat{\delta}_0, \hat{\sigma}_0)$。这是一种偏似然论证，与 CASI 9.4 节相同；\texttt{locfdr} 将 $\mathcal{A}_0$ 的中心取在这 $N$ 个 $z_i$ 值的中位数处，其宽度约为基于四分位距给出的 $\sigma_0$ 估计值的两倍。
+
+\textbf{†9}［原书第 290 页］\emph{置换原假设分布}。已有相当可观的理论研究探讨“置换 $t$ 检验”：在单个检验的两样本情形下，对数据作置换并计算 $t$ 统计量，经过大量重复后所得直方图会可靠地接近标准 $t$ 分布的直方图；见 Hoeffding（1952）。这正是 Fisher 将标准 $t$ 检验用于非正态数据的依据。
+
+这一论点有其两面性。置换方法往往会重现理论原假设分布，即使在图 15.7 那样理论原假设分布并不适用的情形下也是如此。其中的困难在 Efron（2010）的 6.5 节中有所讨论。
+
+\textbf{†10}［原书第 293 页］\emph{关联性理论}。假设在图 15.10 所示的 \texttt{DTI} 例子中，对观测到的满足 $x_i = 60$ 的 $z_i$，我们只想把 $x = 60$ 的体素视作有关联的。此时可能没有足够多有关联的情形来恰当地估计 $\mathrm{fdr}(z_i)$ 或 $\mathrm{Fdr}(z_i)$。Efron（2010）的 10.1 节说明了如何高效地修正完整数据估计值 $\widehat{\mathrm{fdr}}(z_i)$ 或 $\widehat{\mathrm{Fdr}}(z_i)$ 以适应这种情形。

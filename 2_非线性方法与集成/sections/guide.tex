@@ -1,0 +1,55 @@
+% 关于本讲义（统一的来源说明；正文中不再逐处标注出处）
+\section*{关于本讲义}
+\addcontentsline{toc}{section}{关于本讲义}
+
+\paragraph{来源。}
+本讲义的正文译自 T.~Hastie、R.~Tibshirani 与 J.~Friedman 所著 \emph{The Elements of Statistical Learning: Data Mining, Inference, and Prediction}
+（第 2 版，Springer，2009；2017 年第 12 次印刷修订本）。本卷包括第 5、6、8、9、15、10、16 章（原书第 139–218、261–388、587–624 页；第 6 章、9.3–9.5 节和 16.1、16.3 节为选读，5.9 节不收），按学习顺序排列，章号仍照原书。
+各章的小节划分、讲解顺序、例子、数据、图表与习题均依照原书逐段翻译；方程、图、表、算法、习题的编号与原书相同。
+为照顾中文阅读习惯，个别语句的语序做了调整。翻译时参考了网上开源的中文译本 ESL-CN 的术语，但译文按原书重新逐段译出并审校。
+仅供个人学习使用。
+
+\paragraph{处理方式。}
+\begin{itemize}
+  \item 原书的图直接从原书裁剪（矢量图），图注译为中文；图中的英文标注保持原样。原书的图是彩色的，
+        阅读时可同时打开原书 PDF 对照。
+  \item 原书的表格重新排成三线表，数字照原书。
+  \item 原书页边用一个小图标标出较难、初读可以跳过的节和段，本讲义在相应标题或段首标作“{\color{black!55}\textsf{\small［难］}}”。
+  \item 原书的例子用 R（个别用 Python）按原书数据复现核对过。数据取自 CRAN 存档的 R 包 \texttt{ElemStatLearn}（与原书网站的数据相同），
+        代码在本卷的 \texttt{code/} 文件夹中。
+  \item 原书的个别错误在正文中直接改正，并列在书末“与原书的差异说明”中。
+\end{itemize}
+
+\ifshowsup
+\paragraph{补充内容。}
+标有下列标题的方框是原书之外另加的内容，初读时可以先跳过：
+\begin{itemize}
+  \item \textbf{补充推导}：补上原书跳过的推导步骤；
+  \item \textbf{补充理解}：简短解释术语、记号和概念；
+  \item \textbf{补充图}：用原书的例子和数据另画的示意图；
+  \item \textbf{R 复现}、\textbf{复现}、\textbf{核对}：用 R 或 Python 复现原书的图、表或数字；
+  \item \textbf{延伸}：其他教材对本节内容的补充，注明出处；
+  \item \textbf{自测与动手}：每章末（第 5、10 章在章中另有一组）的练习，先自己做，再看书末的提示。
+\end{itemize}
+原书习题全部照译；每章挑出几道较重要的标“［推荐］”，书末“习题解答提要”只给这几道的几句思路。
+把入口文件中的 \verb|\showsuptrue| 改为 \verb|\showsupfalse| 重新编译，即得到不含任何补充的纯译本（同时去掉配套译读、记分牌和推荐标记）。只想去掉配套译读时，把 \verb|\showcomptrue| 改为 \verb|\showcompfalse|。
+
+\paragraph{配套译读与记分牌。}
+并读书目中与本卷最相关的几节译成了中文，放在对应章末，标题注明“配套译读”和出处：
+第 5 章末是 Harrell 的 \emph{Regression Modeling Strategies}（RMS）2.4、2.6、2.7.2 节（连续预测变量的样条、关联检验与样条交互）；
+第 8 章末是 Efron 与 Hastie 的 \emph{Computer Age Statistical Inference}（CASI）第 10–11 章（刀切法与自助法、自助法置信区间）；
+第 9 章末是 RMS 第 3 章（缺失数据）；第 15 章末是 CASI 第 17 章（随机森林与 boosting）；
+卷末专题“模型的解释”取自 Molnar 的 \emph{Interpretable Machine Learning}（偏依赖与个体条件期望图、置换重要性、Shapley 值与 SHAP）。
+有的全译，有的精译改写（保留论证和数字，压缩重复的叙述），每篇开头的导读说明收了哪些节、与 ESL 哪些内容对应。
+卷末的“记分牌（第二版）”在卷一的两份数据（SAheart、prostate）上，用同一套交叉验证加入本卷的非线性方法与集成方法。
+
+\else
+\paragraph{纯译本。}
+本册只含原书的译文、图表和习题，以及书末的“与原书的差异说明”；另加的补充框、自测与提示、配套译读、记分牌和推荐标记都已去掉，
+这些内容见同一文件夹中的译注版。
+\fi
+
+\paragraph{与其他讲义的关系。}
+ESL 默认读者熟悉线性回归。logistic 回归、极大似然、IRLS、偏差等内容在《广义线性模型导论（中文译注版）》中有更细的讲解，
+补充框中遇到时会注明对应章节，不再重复。术语与该套讲义以及《生存分析自学教程（中文译注版）》一致，
+例如 bias 译作“偏倚”，“偏差”专指 deviance。

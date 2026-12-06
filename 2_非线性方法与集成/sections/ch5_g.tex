@@ -1,0 +1,82 @@
+\subsection{正则化与再生核 Hilbert 空间\hardmark}
+
+本节我们将样条纳入正则化方法与再生核 Hilbert 空间这一更广泛的框架中。本节技术性较强，不感兴趣或感到生畏的读者可以跳过。
+
+一类一般的正则化问题具有如下形式
+\begin{equation}
+  \min_{f \in \mathcal{H}} \left[ \sum_{i=1}^{N} L(y_i, f(x_i)) + \lambda J(f) \right] \tag{5.42}
+\end{equation}
+其中 $L(y, f(x))$ 是损失函数，$J(f)$ 是惩罚泛函，$\mathcal{H}$ 是定义 $J(f)$ 的函数空间。Girosi 等（1995）描述了相当一般的惩罚泛函，形如
+\begin{equation}
+  J(f) = \int_{\mathbb{R}^d} \frac{|\tilde{f}(s)|^2}{\tilde{G}(s)}\,ds, \tag{5.43}
+\end{equation}
+其中 $\tilde{f}$ 表示 $f$ 的 Fourier 变换，$\tilde{G}$ 是某个在 $\|s\| \to \infty$ 时趋于零的正函数。其思路在于，$1/\tilde{G}$ 会加大对 $f$ 中高频成分的惩罚。在一些额外假定下，他们证明解具有如下形式
+\begin{equation}
+  f(X) = \sum_{k=1}^{K} \alpha_k \phi_k(X) + \sum_{i=1}^{N} \theta_i G(X - x_i), \tag{5.44}
+\end{equation}
+其中 $\phi_k$ 张成惩罚泛函 $J$ 的零空间，$G$ 是 $\tilde{G}$ 的逆 Fourier 变换。平滑样条和薄板样条都属于这一框架。这一解的显著特点在于，尽管准则 (5.42) 定义在无穷维空间上，其解却是有限维的。在接下来的小节中，我们来看一些具体的例子。
+
+\subsubsection{由核生成的函数空间}
+
+形如 (5.42) 的问题中，有一个重要子类由正定核 $K(x, y)$ 生成，对应的函数空间 $\mathcal{H}_K$ 称为\term{再生核 Hilbert 空间}{reproducing kernel Hilbert space, RKHS}。惩罚泛函 $J$ 同样由该核定义。我们对这类模型作简短而简化的介绍，内容改编自 Wahba（1990）和 Girosi 等（1995），在 Evgeniou 等（2000）中亦有很好的总结。
+
+设 $x, y \in \mathbb{R}^p$。我们考虑由 $\{K(\cdot, y),\, y \in \mathbb{R}^p\}$ 线性张成的函数空间，即形如 $f(x) = \sum_m \alpha_m K(x, y_m)$ 的任意线性组合，其中每一项核均视为第一个自变量的函数，并由第二个自变量索引。假设 $K$ 具有特征展开
+\begin{equation}
+  K(x, y) = \sum_{i=1}^{\infty} \gamma_i \phi_i(x)\phi_i(y) \tag{5.45}
+\end{equation}
+其中 $\gamma_i \ge 0$，$\sum_{i=1}^{\infty} \gamma_i^2 < \infty$。$\mathcal{H}_K$ 中的元素可用这些特征函数展开为
+\begin{equation}
+  f(x) = \sum_{i=1}^{\infty} c_i \phi_i(x), \tag{5.46}
+\end{equation}
+且满足约束
+\begin{equation}
+  \|f\|_{\mathcal{H}_K}^2 \stackrel{\mathrm{def}}{=} \sum_{i=1}^{\infty} c_i^2 / \gamma_i < \infty, \tag{5.47}
+\end{equation}
+其中 $\|f\|_{\mathcal{H}_K}$ 是由 $K$ 诱导的范数。在空间 $\mathcal{H}_K$ 中，式 (5.42) 的惩罚泛函定义为范数平方 $J(f) = \|f\|_{\mathcal{H}_K}^2$。$J(f)$ 可以解释为广义岭惩罚：在展开式 (5.45) 中特征值较大的函数受到的惩罚较小，反之亦然。
+
+\begin{supnote}[补充理解：RKHS 内积如何给出范数 (5.47) 及与式 (5.21) 的对照]
+在核 $K$ 的正交特征函数基 $\{\phi_i\}$ 下，设 $f(x) = \sum_{i=1}^{\infty} c_i \phi_i(x)$、$g(x) = \sum_{i=1}^{\infty} d_i \phi_i(x)$，定义 $\mathcal{H}_K$ 内积 $\langle f, g \rangle_{\mathcal{H}_K} = \sum_{i=1}^{\infty} c_i d_i / \gamma_i$（限 $\gamma_i > 0$ 项）。令 $g = f$，诱导范数平方即为 $\|f\|_{\mathcal{H}_K}^2 = \langle f, f \rangle_{\mathcal{H}_K} = \sum_{i=1}^{\infty} c_i^2 / \gamma_i$，即式 (5.47)。因 $\sum \gamma_i^2 < \infty$，$\gamma_i$ 随高阶粗糙成分趋零，而 $c_i^2$ 权重为 $1/\gamma_i$，故 $\gamma_i$ 越小的方向惩罚越重。对照 5.4.1 节式 (5.21) 的广义岭惩罚 $\lambda \boldsymbol{\theta}^T \mathbf{D}\boldsymbol{\theta} = \lambda \sum_{k=1}^{N} d_k \theta_k^2$（$d_k$ 为 $\mathbf{D}$ 的特征值），式 (5.47) 正是其无穷维推广，以 $1/\gamma_i$ 对应 $d_k$。
+\end{supnote}
+
+改写式 (5.42)，我们有
+\begin{equation}
+  \min_{f \in \mathcal{H}_K} \left[ \sum_{i=1}^{N} L(y_i, f(x_i)) + \lambda \|f\|_{\mathcal{H}_K}^2 \right] \tag{5.48}
+\end{equation}
+或等价地
+\begin{equation}
+  \min_{\{c_j\}_1^\infty} \left[ \sum_{i=1}^{N} L(y_i, \sum_{j=1}^{\infty} c_j \phi_j(x_i)) + \lambda \sum_{j=1}^{\infty} c_j^2 / \gamma_j \right]. \tag{5.49}
+\end{equation}
+
+可以证明（Wahba，1990；另见习题 5.15），式 (5.48) 的解是有限维的，且具有如下形式
+\begin{equation}
+  f(x) = \sum_{i=1}^{N} \alpha_i K(x, x_i). \tag{5.50}
+\end{equation}
+基函数 $h_i(x) = K(x, x_i)$（作为第一个自变量的函数）称为 $\mathcal{H}_K$ 中 $x_i$ 处的\term{求值表示元}{representer of evaluation}，因为对 $f \in \mathcal{H}_K$，容易看出 $\langle K(\cdot, x_i), f \rangle_{\mathcal{H}_K} = f(x_i)$。类似地，$\langle K(\cdot, x_i), K(\cdot, x_j) \rangle_{\mathcal{H}_K} = K(x_i, x_j)$（$\mathcal{H}_K$ 的\emph{再生}性质），从而
+\begin{equation}
+  J(f) = \sum_{i=1}^{N} \sum_{j=1}^{N} K(x_i, x_j)\alpha_i \alpha_j \tag{5.51}
+\end{equation}
+对 $f(x) = \sum_{i=1}^{N} \alpha_i K(x, x_i)$ 成立。
+
+根据式 (5.50) 和式 (5.51)，式 (5.48) 化简为有限维准则
+\begin{equation}
+  \min_{\boldsymbol{\alpha}} L(\mathbf{y}, \mathbf{K}\boldsymbol{\alpha}) + \lambda \boldsymbol{\alpha}^T \mathbf{K}\boldsymbol{\alpha}. \tag{5.52}
+\end{equation}
+这里我们采用向量记号，其中 $\mathbf{K}$ 是第 $ij$ 个元素为 $K(x_i, x_j)$ 的 $N \times N$ 矩阵，其余以此类推。可以用简单的数值算法优化式 (5.52)。这种将无穷维问题 (5.48) 或 (5.49) 化简为有限维优化问题的现象，在支持向量机文献中称为\term{核性质}{kernel property}（见第 12 章）。
+
+这类模型有一种贝叶斯解释，其中将 $f$ 解释为零均值平稳 Gaussian 过程的一次实现，先验协方差函数为 $K$。特征分解产生一系列正交特征函数 $\phi_j(x)$，对应的方差为 $\gamma_j$。典型情形是，“光滑”的函数 $\phi_j$ 具有较大的先验方差，而“粗糙”的 $\phi_j$ 具有较小的先验方差。式 (5.48) 中的惩罚项是先验对联合似然的贡献，它对先验方差较小的成分施加更重的惩罚（与式 (5.43) 对比）。
+
+为简便起见，我们这里处理的是 $\mathcal{H}$ 中所有成员都受到惩罚的情形，如式 (5.48) 所示。更一般地，$\mathcal{H}$ 中可能存在一些我们希望原样保留的成分，例如 5.4 节中三次平滑样条的线性函数。5.7 节的多维薄板样条以及张量积样条也属于这一类。在这些情形下，采用表示 $\mathcal{H} = \mathcal{H}_0 \oplus \mathcal{H}_1$ 更为方便，其中\term{零空间}{null space}$\mathcal{H}_0$ 例如由关于 $x$ 的低次多项式组成，它们不受惩罚。惩罚项变为 $J(f) = \|P_1 f\|^2$，其中 $P_1$ 是 $f$ 在 $\mathcal{H}_1$ 上的正交投影。\footnote{译注：原书漏了平方。与式 (5.48) 的 $J(f) = \|f\|_{\mathcal{H}_K}^2$ 对应，应为范数的平方。}解的形式为 $f(x) = \sum_{j=1}^{M} \beta_j h_j(x) + \sum_{i=1}^{N} \alpha_i K(x, x_i)$，其中第一项表示 $\mathcal{H}_0$ 中的展开。从贝叶斯视角看，$\mathcal{H}_0$ 中各成分的系数具有非正常先验，其方差为无穷大。
+
+\begin{supnote}[补充理解：惩罚项的贝叶斯解释与线性混合效应模型类比]
+在模型 $y_i = f(x_i) + \varepsilon_i$（$\varepsilon_i \sim N(0, \sigma^2)$ 独立同分布）下，若赋予 $f$ 零均值 Gaussian 过程先验、协方差函数为 $\sigma_f^2 K$（即 $c_j \sim N(0, \sigma_f^2 \gamma_j)$ 独立；正文取 $\sigma_f^2 = 1$），则联合对数密度为 $\text{常数} - \sum_{i=1}^{N}\{y_i - f(x_i)\}^2 / (2\sigma^2) - \sum_{j=1}^{\infty} c_j^2 / (2\sigma_f^2 \gamma_j)$。乘以 $-2\sigma^2$ 可知，极大化后验密度（求\textbf{后验众数}）等价于极小化 $\sum_{i=1}^{N}\{y_i - f(x_i)\}^2 + \lambda J(f)$，其中 $\lambda = \sigma^2/\sigma_f^2$。这与线性混合效应模型 $\mathbf{y} = \mathbf{X}\boldsymbol{\beta} + \mathbf{Z}\mathbf{b} + \boldsymbol{\varepsilon}$（随机效应 $\mathbf{b} \sim N(\mathbf{0}, \sigma_b^2 \mathbf{I})$）直接对应：不惩罚的固定效应 $\boldsymbol{\beta}$ 类似零空间 $\mathcal{H}_0$，受收缩的随机效应 $\mathbf{b}$ 类似 $\mathcal{H}_1$，而 $\lambda$ 正对应方差比 $\sigma^2/\sigma_b^2$。
+\end{supnote}
+
+\begin{supfig}{零空间 $\mathcal{H}_0$ 决定数据范围之外的走向}
+\supgraphic[0.72]{S09-nullspace.pdf}
+南非心脏病数据，收缩压 sbp 对年龄（15--64 岁）作三种拟合，有效自由度都取 4：平滑样条（常数和直线不受罚）；Gaussian 核 $K(x, y) = e^{-\nu(x - y)^2}$（年龄缩放到 $[0, 1]$，$\nu = 10$）加一个不受罚的常数；同样的 Gaussian 核，什么都罚。
+\begin{itemize}[leftmargin=1.5em]
+  \item 灰色带内三条曲线相近，全部受罚的那条在年轻一端略低。
+  \item 出了数据范围，三者分道扬镳：平滑样条沿直线外推（90 岁时 170 mmHg）；核加常数回到样本均值附近（137 mmHg）；全部受罚的趋于 0（90 岁时 4 mmHg）。离数据远时每个 $K(x, x_i)$ 都趋于 0，而常数也被罚了。
+  \item 哪种外推都不可信。但这说明 $\mathcal{H}_0$ 不是数学细节：不受罚的那部分，就是模型在没有数据的地方默认的样子。实际用核方法时，通常先把 $y$ 中心化，或单独留一个截距。
+\end{itemize}
+\end{supfig}

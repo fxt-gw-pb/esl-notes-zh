@@ -1,0 +1,36 @@
+
+=== Spam Table 3.3 Replication (raw, seed=1, 3065/1536, 10-fold CV + 1SE) ===
+Method         Param                  Test MSE     (SE)   Misclass     (SE)
+LS             p=57                     0.1277   0.0149     0.1146   0.0081
+Fwd Stepwise   k=29                     0.1314   0.0156     0.1191   0.0083
+Ridge          df=33.3, lam=1689.8      0.1198   0.0086     0.1191   0.0083
+Lasso          s=0.64, nz=42            0.1288   0.0141     0.1263   0.0085
+PCR            M=41                     0.1250   0.0110     0.1074   0.0079
+PLS            M=3                      0.1260   0.0137     0.1113   0.0080
+
+=== Spam Table 3.3 Replication (raw, seed=42, 3065/1536, 10-fold CV + 1SE) ===
+Method         Param                  Test MSE     (SE)   Misclass     (SE)
+LS             p=57                     0.1135   0.0058     0.1237   0.0084
+Fwd Stepwise   k=22                     0.1225   0.0083     0.1380   0.0088
+Ridge          df=30.6, lam=2072.3      0.1169   0.0046     0.1354   0.0087
+Lasso          s=0.60, nz=38            0.1189   0.0065     0.1413   0.0089
+PCR            M=21                     0.1212   0.0065     0.1419   0.0089
+PLS            M=2                      0.1231   0.0084     0.1354   0.0087
+
+=== Spam Table 3.3 Replication (raw, seed=2026, 3065/1536, 10-fold CV + 1SE) ===
+Method         Param                  Test MSE     (SE)   Misclass     (SE)
+LS             p=57                     0.1116   0.0057     0.1126   0.0081
+Fwd Stepwise   k=25                     0.1163   0.0071     0.1237   0.0084
+Ridge          df=33.3, lam=1689.8      0.1134   0.0045     0.1224   0.0084
+Lasso          s=0.65, nz=40            0.1148   0.0059     0.1276   0.0085
+PCR            M=18                     0.1174   0.0064     0.1263   0.0085
+PLS            M=2                      0.1189   0.0074     0.1243   0.0084
+
+=== Spam Table 3.3 Replication (log(x+0.1), seed=1, 3065/1536, 10-fold CV + 1SE) ===
+Method         Param                  Test MSE     (SE)   Misclass     (SE)
+LS             p=57                     0.0710   0.0030     0.0651   0.0063
+Fwd Stepwise   k=24                     0.0708   0.0030     0.0645   0.0063
+Ridge          df=40.7, lam=747.2       0.0711   0.0029     0.0651   0.0063
+Lasso          s=0.71, nz=39            0.0720   0.0030     0.0664   0.0064
+PCR            M=45                     0.0718   0.0031     0.0638   0.0062
+PLS            M=4                      0.0715   0.0031     0.0671   0.0064

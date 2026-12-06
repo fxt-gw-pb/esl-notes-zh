@@ -1,0 +1,64 @@
+\subsubsection{自适应最近邻}
+
+随机森林分类器与 $k$ 近邻分类器（13.3 节）有许多共同之处；事实上，前者正是后者的加权版本。由于每棵树都生长至最大规模，对特定的 $\Theta^*$，$T(x; \Theta^*(\mathbf{Z}))$ 就是某个训练样本的响应值。\footnote{此处我们略去了一个事实：纯结点不会再继续切分，因此一个终端结点中可能包含不止一个观测。}树生长算法从可供选用的预测变量中挑出信息量最大的变量，找到通向该观测的“最优”路径。平均过程为这些训练响应值赋予权重，最终由它们投票决定预测结果。因此，通过随机森林的投票机制，\emph{靠近}目标点的观测获得权重——一种等价核——这些权重组合起来形成分类决策。
+
+图 15.11 展示了在混合数据上 3 近邻与随机森林决策边界的相似性。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig15-11.pdf}   % book: Figure 15.11
+  \caption{随机森林与 3-NN 在混合数据上的比较。随机森林中单棵树沿坐标轴方向的特性，使决策区域也呈现出沿坐标轴方向的形态。}
+\end{figure}
+
+\begin{rcheck}[R 复现：图 15.11 的数字]
+代码见 \texttt{code/S13\_rf.R}。不另抽测试集，而用数据自带网格上的真实条件概率按边际密度加权算测试误差。
+5 个种子下，随机森林（500 棵树，$m = 1$）的训练误差都是 0，测试误差 0.238--0.241；3 近邻训练误差 0.130，测试误差 0.242；贝叶斯错误率 0.210，与图 15.11 一致。
+\end{rcheck}
+
+\begin{supfig}{随机森林是一种自适应的近邻方法}
+\supgraphic[0.98]{S13-adaptnn.pdf}
+混合数据上的随机森林（同图 15.11：$m = 1$，树长满，2000 棵）。森林的预测可以写成训练点的加权平均 $\hat f(x_0) = \sum_i w_i(x_0)\,y_i$：
+每棵树中，与 $x_0$ 落在同一终端结点的自助样本平分这棵树的权重，再对所有树平均。终端结点都是纯的，所以这个加权平均正好等于投票比例。
+圈的面积表示 $w_i(x_0)$，星号是 $x_0$，叉号是它的 3 个最近邻。
+\begin{itemize}[leftmargin=1.5em]
+  \item 每棵树都长满，终端结点里只有很少几个点；但对 2000 棵树平均后，有 73--115 个训练点分到了权重，有效近邻数（$1/\sum_i w_i^2$）为 17--26，比 3 近邻宽得多。
+  \item 邻域的形状随位置而变：右图 $x_0$ 一侧几乎都是橙色点，权重沿 $X_1$ 方向一直伸到左边远处；中图 $x_0$ 靠近两类交界，权重集中在近旁。
+        这就是“自适应”：类别不变的方向上邻域放宽，变化快的方向上收窄；邻域的边沿坐标轴方向，对照图 15.11 的决策边界。
+\end{itemize}
+\end{supfig}
+
+\subsection{文献注记}
+
+这里所述的随机森林由 Breiman（2001）提出，不过其中许多思想此前已在文献中以不同形式出现过。特别是，Ho（1995）引入了“random forest”这一术语，并对在特征随机子空间中生长的多棵树取共识。利用随机扰动与平均来避免过拟合的思想由 Kleinberg（1990）提出，之后亦见于 Kleinberg（1996）。Amit 与 Geman（1997）将基于图像特征生长的随机化树用于图像分类问题。Breiman（1996a）提出了 bagging，这是其随机森林版本的前身。Dietterich（2000b）也提出通过额外随机化来改进 bagging。他的做法是在每个结点上把候选切分排序，取最好的 20 个，再从中随机选取一个。他通过模拟与实际例子表明，这种额外随机化改善了 bagging 的性能。Friedman 与 Hall（2007）证明，子抽样（不放回）是 bagging 的一种有效替代方法。他们指出，在大小为 $N/2$ 的样本上生长树并取平均，在偏倚与方差方面与 bagging 近似等价，而采用更小比例的 $N$ 则能（通过去相关）进一步降低方差。
+
+随机森林有若干免费的软件实现。本章中我们使用了 R 中的 \texttt{randomForest} 包，该包由 Andy Liaw 维护，可从 \texttt{CRAN} 网站获取。该包同时支持切分变量选择和子抽样。Adele Cutler 维护着一个随机森林网站 \url{http://www.math.usu.edu/~adele/forests/}，（截至 2008 年 8 月）Leo Breiman 与 Adele Cutler 编写的软件可在该网站免费获取。他们的代码以及“random forests”这一名称已独家授权给 Salford Systems 用于商业发行。新西兰 Waikato 大学的 \texttt{Weka} 机器学习资源库 \url{http://www.cs.waikato.ac.nz/ml/weka/} 提供了随机森林的免费 \texttt{java} 实现。
+
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{15.\arabic*}, leftmargin=*]
+  \item \recmark{}推导方差公式 (15.1)。当 $\rho$ 为负时，该公式似乎失效；诊断此情形下的问题。
+
+  \item \recmark{}证明：随着自助样本个数 $B$ 增大，随机森林的 OOB 误差估计趋近于其 $N$ 折 CV 误差估计，且在极限下这一等式精确成立。
+
+  \item 考虑图 15.7 所用的模拟模型（Mease 与 Wyner，2008）。二分类观测按如下概率生成：
+  \begin{equation}
+    \Pr(Y = 1 \mid X) = q + (1 - 2q) \cdot I\left[\sum_{j=1}^{J} X_j > J/2\right], \tag{15.11}
+  \end{equation}
+  其中 $X \sim U[0, 1]^p$，$0 \le q \le \frac{1}{2}$，且 $J \le p$ 为某个预先给定的（偶）数。描述这一概率曲面，并给出贝叶斯错误率。
+
+  \item \recmark{}设 $x_i$（$i = 1, \dots, N$）独立同分布，均值为 $\mu$、方差为 $\sigma^2$。设 $\bar{x}_1^*$ 和 $\bar{x}_2^*$ 为样本均值的两次自助实现值。证明抽样相关 $\mathrm{corr}(\bar{x}_1^*, \bar{x}_2^*) = \frac{n}{2n - 1} \approx 50\%$。\footnote{译注：原书此处前面用 $N$、公式里用 $n$，指同一个样本量。}在此过程中，推导 $\mathrm{var}(\bar{x}_1^*)$ 与 bagging 均值 $\bar{x}_{\mathrm{bag}}$ 的方差。这里 $\bar{x}$ 是\emph{线性}统计量；对线性统计量，bagging 不会降低方差。
+
+  \item \recmark{}证明在点 $x$ 处一对随机森林树之间的抽样相关由下式给出：
+  \begin{equation}
+    \rho(x) = \frac{\mathrm{Var}_{\mathbf{Z}}[\mathrm{E}_{\Theta|\mathbf{Z}} T(x; \Theta(\mathbf{Z}))]}{\mathrm{Var}_{\mathbf{Z}}[\mathrm{E}_{\Theta|\mathbf{Z}} T(x; \Theta(\mathbf{Z}))] + \mathrm{E}_{\mathbf{Z}} \mathrm{Var}_{\Theta|\mathbf{Z}}[T(x; \Theta(\mathbf{Z}))]}. \tag{15.12}
+  \end{equation}
+  分子项为 $\mathrm{Var}_{\mathbf{Z}}[\hat{f}_{\mathrm{rf}}(x)]$，分母第二项则是由随机森林中的随机化引起的期望条件方差。
+
+  \item 对 \texttt{spam} 数据拟合一系列随机森林分类器，以探索其对参数 $m$ 的敏感性。在适当选取的 $m$ 取值范围内，同时绘制 OOB 误差与测试误差关于 $m$ 的图。
+
+  \item \recmark{}假设我们对 $N$ 个观测拟合线性回归模型，其响应变量为 $y_i$，预测变量为 $x_{i1}, \dots, x_{ip}$。假定所有变量均已标准化，均值为零、标准差为一。设 $\mathrm{RSS}$ 为训练数据上的均方残差，$\hat{\beta}$ 为估计系数。记 $\mathrm{RSS}_j^*$ 为如下方式得到的训练数据均方残差：使用相同的 $\hat{\beta}$，但在计算预测值前将第 $j$ 个变量的 $N$ 个取值随机置换。证明：
+  \begin{equation}
+    \mathrm{E}_P[\mathrm{RSS}_j^* - \mathrm{RSS}] = 2\hat{\beta}_j^2, \tag{15.13}
+  \end{equation}
+  其中 $\mathrm{E}_P$ 表示关于置换分布的期望。论证在独立测试集上评估时，这一结论也近似成立。
+\end{enumerate}

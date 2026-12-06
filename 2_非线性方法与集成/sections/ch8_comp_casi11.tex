@@ -1,0 +1,537 @@
+% 配套译读：Efron & Hastie, Computer Age Statistical Inference (2016) 第 11 章，第 181–207 页。C07。
+% 11.1–11.5 节全译，11.6 节不译，11.7 节选译（注 †1–†6）。置于 ESL 中文译注讲义第 8 章章末，接在第 10 章之后。
+
+\compstart{CASI 第 11 章}{自助法置信区间}{Bootstrap Confidence Intervals}
+\begin{supnote}[导读]
+\textbf{出处}：同上，第 11 章，第 181--207 页。11.1--11.5 节全译；11.6 节（客观贝叶斯区间与置信分布）不译，它与 CASI 第 13 章的客观贝叶斯方法联系更紧，离 ESL 较远；11.7 节“注记与细节”只译节首两段和注 †1--†6。原书的错印在正文里改正，并在脚注说明。
+
+\textbf{为什么读}：ESL 8.2.1 节用 $B = 200$ 个自助样本的 2.5\% 和 97.5\% 百分位数画逐点置信带，没有讨论这样的区间准不准。本章从 Neyman 构造讲起（11.1 节），依次讲百分位数法（11.2 节）、偏倚校正的 BC 法（11.3 节）、再加上“加速”的 BCa 法（11.4 节）和自助法 $t$ 区间（11.5 节），说明每一步改进针对的是哪一种误差。医学论文里常见的“bootstrap 95\% CI”多数是百分位数法；R 包 \texttt{boot} 的 \texttt{boot.ci()} 可以算本章的标准、百分位数、BCa 与自助法 $t$ 区间（\texttt{type} 分别取 \texttt{"norm"}、\texttt{"perc"}、\texttt{"bca"}、\texttt{"stud"}）。
+
+\textbf{与 ESL 的对应}：CASI 11.2 节的百分位数法 ↔ ESL 8.2.1 节图 8.2 的 95\% 逐点置信带。
+
+\textbf{记号差异}：$z^{(\alpha)} = \Phi^{-1}(\alpha)$，例如 $z^{(0.975)} = 1.96$；$\hat{G}$ 是自助重复值的经验累积分布函数，$\hat{G}^{-1}(\alpha)$ 即其 $100\alpha$ 百分位数；$\hat{\theta}_{\mathrm{BCa}}[\alpha]$ 指单侧水平 $\alpha$ 的置信限，95\% 中心区间取 $\alpha = 0.025$ 与 0.975 两个端点。
+
+\textbf{与医学的联系}：右偏的数据（住院费用、住院天数、许多生物标志物）样本小时，各种区间都常常整体偏在真值一侧。本章末补充图 (a)(b) 用对数正态数据演示：$n = 20$ 时，名义 95\% 的区间里，百分位数法约有 15\% 的时候整个区间落在真值下方，BCa 约 11\%，自助法 $t$ 约 7\%（名义值 2.5\%）。
+
+\textbf{怎么读}：在第 10 章之后读，约 3--4 小时。11.3--11.4 节的变换论证是全章重点，读时可对照表 11.1--11.3 的数字；注 †4（BCa 的变换不变性与“正确性”）和 †5 偏理论，可以选读。
+\end{supnote}
+
+刀切法与自助法代表了对现代计算能力的另一种运用：它们不是去拓展经典方法学——例如从普通最小二乘法推广到广义线性模型——而是拓展经典推断的适用范围。
+
+CASI 第 10 章聚焦于标准误。本章将着手处理一个更具雄心的推断目标：置信区间的自助法自动化。我们熟悉的\term{标准区间}{standard interval}
+\begin{equation}
+  \hat{\theta} \pm 1.96\,\widehat{\mathrm{se}}, \tag{CASI 11.1}
+\end{equation}
+对应约 95\% 的覆盖概率，在实践中极为有用，但往往不够准确。若从 Poisson 模型 $\hat{\theta} \sim \mathrm{Poi}(\theta)$ 中观测到 $\hat{\theta} = 10$，则 95\% 标准区间 $(3.8, 16.2)$（其中 $\widehat{\mathrm{se}} = \hat{\theta}^{1/2}$）只能勉强近似于精确区间\footnote{采用 11.1 节的 Neyman 构造（该节将予以说明）；另见 11.4 节的表 11.2。}
+\begin{equation}
+  (5.1, 17.8). \tag{CASI 11.2}
+\end{equation}
+
+标准区间 (11.1) 关于 $\hat{\theta}$ 对称，这正是其主要弱点。随 $\theta$ 增大，Poisson 分布的变异性也随之增大，因此区间 (11.2) 在 $\hat{\theta} = 10$ 右侧延伸得比左侧更远。以自动化方式准确捕捉这类效应，正是自助法置信区间理论的目标。
+
+\compsub{CASI 11.1}{单参数问题的 Neyman 构造}
+
+CASI 表 3.1 的学生成绩数据包含 $n = 22$ 对观测，
+\begin{equation}
+  x_i = (m_i, v_i), \qquad i = 1, 2, \ldots, 22, \tag{CASI 11.3}
+\end{equation}
+其中 $m_i$ 和 $v_i$ 分别是第 $i$ 名学生在“力学”（mechanics）和“向量”（vectors）考试中的成绩。算得 $m_i$ 与 $v_i$ 之间的样本相关系数 $\hat{\theta}$ 为
+\begin{equation}
+  \hat{\theta} = 0.498. \tag{CASI 11.4}
+\end{equation}
+
+\emph{问题}：关于 $m$ 与 $v$ 之间的真实相关系数 $\theta$，我们能推断出什么？CASI 图 3.2 展示了三种可能的贝叶斯答案。置信区间提供的是频率学派的解答，也是迄今为止应用实践中最为流行的方法。
+
+首先假定数对 $(m_i, v_i)$ 服从二元正态模型（CASI 式 (5.12)）。在此情形下，给定真实相关系数 $\theta$ 时，样本相关系数 $\hat{\theta}$ 的概率密度 $f_\theta(\hat{\theta})$ 具有已知形式（CASI 式 (3.11)）。图 11.1 中的实线绘制了 $\theta = 0.498$（即令 $\theta$ 取观测值 $\hat{\theta}$）时的 $f$。用更严谨的记号来说，该曲线绘制的是 $f_{\hat{\theta}}(r)$ 作为取值于 $[-1, 1]$ 的哑元 $r$ 的函数\footnote{这是参数自助法分布（CASI 式 (10.49)）的一个例子，其中 $\hat{\mu}$ 即此处的 $\hat{\theta}$。}。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi11-1.pdf}   % book: Figure 11.1
+  \caption*{\textbf{CASI 图 11.1}\quad 实线为 $\hat{\theta} = 0.498$（学生成绩数据的 MLE 估计值）对应的正态相关系数密度 $f_{\hat{\theta}}(r)$（CASI 式 (3.11)）；$\hat{\theta}(\mathrm{lo}) = 0.093$ 与 $\hat{\theta}(\mathrm{up}) = 0.751$ 是 $\theta$ 的 95\% 置信区间端点，其对应密度以虚线绘出。它们在 $\hat{\theta}$ 处给出的尾部面积为 0.025（式 (11.6)）。}
+\end{figure}
+
+图 11.1 中还画出了另外两条曲线 $f_\theta(r)$，对应于 $\theta$ 分别取
+\begin{equation}
+  \hat{\theta}(\mathrm{lo}) = 0.093 \quad \text{与} \quad \hat{\theta}(\mathrm{up}) = 0.751. \tag{CASI 11.5}
+\end{equation}
+这两个值由下式数值求解得到：
+\begin{equation}
+  \int_{\hat{\theta}}^{1} f_{\hat{\theta}(\mathrm{lo})}(r)\,dr = 0.025 \quad \text{与} \quad \int_{-1}^{\hat{\theta}} f_{\hat{\theta}(\mathrm{up})}(r)\,dr = 0.025. \tag{CASI 11.6}
+\end{equation}
+用文字表述，$\hat{\theta}(\mathrm{lo})$ 是使 $\hat{\theta} = 0.498$ 上方概率至少为 0.025 的最小 $\theta$ 值，而 $\hat{\theta}(\mathrm{up})$ 是使 $\hat{\theta}$ 下方概率至少为 0.025 的最大 $\theta$ 值；
+\begin{equation}
+  \theta \in \left[\hat{\theta}(\mathrm{lo}), \hat{\theta}(\mathrm{up})\right] \tag{CASI 11.7}
+\end{equation}
+是真实相关系数的 95\% 置信区间，对 $\theta$ 的每一个可能取值，式 (11.7) 均以概率 0.95 成立。
+
+刚才我们描述了单参数问题 $f_\theta(\hat{\theta})$ 中置信区间的 \term{Neyman 构造}{Neyman's construction}。（后文将讨论更困难的情形：除所关心的参数 $\theta$ 之外，还存在“多余参数”。）作为经典频率学派推断的明珠之一，它依赖一种\term{枢轴论证}{pivotal argument}——即 CASI 2.1 节中的第 5 个“巧妙手段”——来证明它给出的确实是真正的置信区间，亦即以所声称的概率水平（图 11.1 中为 0.95）包含真实参数值 $\theta$。该论证见本章末注释。\textsuperscript{†1}
+
+在 Poisson 分布的计算 (11.2) 中，有必要精确界定“使 $\hat{\theta}$ 上方概率至少为 0.025 的最小 $\theta$ 值”的确切含义。具体做法是假定：对任意 $\theta$，$\hat{\theta} = 10$ 处的概率 $f_\theta(\hat{\theta})$ 有一半计入“上方”；计算上限时亦采用同样做法。\footnote{译注：这样得到的精确区间常称为 mid-p 区间，即式 (11.2) 的 $(5.08, 17.82)$。R 的 \texttt{poisson.test(10)} 给出的是不拆分概率原子的 Garwood 区间 $(4.80, 18.39)$：两侧尾部概率都不超过 0.025，覆盖率至少 95\%，所以更宽。}
+
+\paragraph{变换不变性}
+
+置信区间具有一项重要而实用的性质，即变换不变性。在 Poisson 例 (11.2) 中，设我们所关心的对象从参数 $\theta$ 转为参数 $\phi = \log\theta$。此时，只需对 $\theta$ 的 95\% 精确区间 (11.2) 两端点取对数，即可变换得到 $\phi$ 的 95\% 精确区间：
+\begin{equation}
+  (\log(5.1), \log(17.8)) = (1.63, 2.88). \tag{CASI 11.8}
+\end{equation}
+
+一般而言，设我们从密度族 $f_\theta(\hat{\theta})$ 中观测到 $\hat{\theta}$，并为 $\theta$ 构造了覆盖水平为 $\alpha$（在前例中 $\alpha = 0.95$）的置信区间 $\mathcal{C}(\hat{\theta})$。现设参数 $\phi$ 是 $\theta$ 的单调递增函数，记为
+\begin{equation}
+  \phi = m(\theta) \tag{CASI 11.9}
+\end{equation}
+（在式 (11.8) 中为 $m(\theta) = \log\theta$），点估计值也相应取为 $\hat{\phi} = m(\hat{\theta})$。于是 $\mathcal{C}(\hat{\theta})$ 逐点映射为 $\phi$ 的 $\alpha$ 水平置信区间 $\mathcal{C}^\phi(\hat{\phi})$，
+\begin{equation}
+  \mathcal{C}^\phi(\hat{\phi}) = \left\{\phi = m(\theta)\text{，其中 }\theta \in \mathcal{C}\left(\hat{\theta}\right)\right\}. \tag{CASI 11.10}
+\end{equation}
+这无非是在说，事件 $\{\theta \in \mathcal{C}(\hat{\theta})\}$ 与事件 $\{\phi \in \mathcal{C}^\phi(\hat{\phi})\}$ 是同一事件，因此若前者总以概率 $\alpha$ 发生，后者也必然如此。
+
+变换不变性与正态相关系数之间有着历史渊源。Fisher 在 1915 年导出 $f_\theta(\hat{\theta})$（CASI 式 (3.11)）是一次数学上的辉煌胜利，但在机械计算时代却难以派上用场。Fisher 极为巧妙地提出，改用变换后的参数 $\phi = m(\theta)$，
+\begin{equation}
+  \phi = m(\theta) = \frac{1}{2}\log\left(\frac{1 + \theta}{1 - \theta}\right), \tag{CASI 11.11}
+\end{equation}
+统计量亦相应取为 $\hat{\phi} = m(\hat{\theta})$。此时，以惊人的近似精度有
+\begin{equation}
+  \hat{\phi} \dot{\sim} \mathcal{N}\left(\phi, \frac{1}{n - 3}\right). \tag{CASI 11.12}
+\end{equation}
+见图 11.2，其中展示了 $\phi$ 尺度上的 Neyman 构造。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi11-2.pdf}   % book: Figure 11.2
+  \caption*{\textbf{CASI 图 11.2}\quad 图 11.1 的情形按式 (11.11) 变换为 $\phi = m(\theta)$ 后的结果。各曲线近似为 $N(\phi, \sigma^2)$，其中标准差 $\sigma = 1/\sqrt{19} = 0.229$。}
+\end{figure}
+
+换言之，我们又回到了 Fisher 所钟爱的情形（CASI 式 (4.31)）——简单的正态平移问题，此时
+\begin{equation}
+  \mathcal{C}^\phi\left(\hat{\phi}\right) = \hat{\phi} \pm 1.96 \frac{1}{\sqrt{n - 3}} \tag{CASI 11.13}
+\end{equation}
+便是 $\phi$“显然正确”的 95\% 置信区间\footnote{这种说法存在时代错置。Neyman 后来为其完备理论造出“置信区间”一词，Fisher 对这一术语极为反感；他将式 (11.13) 视作\emph{归纳推断逻辑}的一个例证。}，它紧密近似于 Neyman 构造。随后，按逆变换
+\begin{equation}
+  \theta = \frac{e^{2\phi} - 1}{e^{2\phi} + 1}, \tag{CASI 11.14}
+\end{equation}
+将式 (11.13) 的端点变换回 $\theta$ 尺度，便（几乎）得到了图 11.1 中的区间 $\mathcal{C}(\hat{\theta})$，却省去了繁复的计算。
+
+贝叶斯置信陈述天生具有变换不变性。与标准区间 (11.1) 不同，Neyman 区间同样具有不变性，这使得贝叶斯统计学家更能接受它们。变换不变性将在论证下文自助法置信区间的合理性时发挥重要作用。
+
+\compsub{CASI 11.2}{百分位数法}
+
+我们的目标是实现置信区间计算的自动化：给定统计估计量 $\hat{\theta}$ 的自助法分布，我们希望自动为未观测到的参数 $\theta$ 生成恰当的置信区间。为此，下面将依次介绍四个精度递增的自助法置信区间算法。
+
+第一种也是最简单的方法是使用标准区间 (11.1)，对 95\% 的覆盖概率取 $\hat{\theta} \pm 1.96\widehat{\mathrm{se}}$，其中 $\widehat{\mathrm{se}}$ 取为自助法标准误 $\widehat{\mathrm{se}}_{\mathrm{boot}}$（CASI 式 (10.16)）。这一做法的局限在图 11.3 中十分明显：图中直方图展示了学生成绩数据样本相关系数的 $B = 2000$ 次非参数自助重复 $\hat{\theta}^*$（按 CASI 10.2 节的方式得到）。标准区间的依据在于直接按字面采用 $\hat{\theta}$ 的渐近正态性，
+\begin{equation}
+  \hat{\theta} \dot{\sim} \mathcal{N}(\theta, \sigma^2), \tag{CASI 11.15}
+\end{equation}
+其中 $\sigma$ 为真实标准误。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi11-3.pdf}   % book: Figure 11.3
+  \caption*{\textbf{CASI 图 11.3}\quad 学生成绩样本相关系数 $B = 2000$ 次非参数自助重复 $\hat{\theta}^*$ 的直方图；实线为如图 11.1 所示的理想参数自助法分布 $f_{\hat{\theta}}(r)$。观测相关系数为 $\hat{\theta} = 0.498$。小三角形标出了直方图的 0.025 与 0.975 分位数。}
+\end{figure}
+
+当样本量 $n$ 足够大时，关系式 (11.15) 通常成立；但对学生成绩数据，我们看到渐近正态性尚\emph{未}显现，直方图明显向左拖尾。在这种情况下，我们不能指望标准方法有良好表现。（正如光滑曲线所示，参数自助法分布同样非正态。）
+
+\term{百分位数法}{percentile method}利用自助法分布的形状来改进标准区间 (11.1)。在按 CASI 10.2 节的非参数方式或 CASI 10.4 节的参数方式生成 $B$ 次自助重复 $\hat{\theta}^{*1}, \hat{\theta}^{*2}, \ldots, \hat{\theta}^{*B}$ 后，我们用其分布上最直接的百分位数来定义百分位数置信限。图 11.3 中直方图的 0.025 与 0.975 百分位数分别为 0.118 与 0.758，它们便是 95\% 中心非参数百分位数区间的端点。
+
+我们可以借助\term{自助累积分布函数}{bootstrap cdf}$\hat{G}(t)$ 来更精确地陈述，其中 $\hat{G}(t)$ 为小于 $t$ 的自助样本所占比例，
+\begin{equation}
+  \hat{G}(t) = \#\left\{\hat{\theta}^{*b} \le t\right\} \Big/ B. \tag{CASI 11.16}
+\end{equation}
+自助法分布的 $\alpha$ 百分位点 $\hat{\theta}^{*(\alpha)}$ 由 $\hat{G}$ 的反函数给出，
+\begin{equation}
+  \hat{\theta}^{*(\alpha)} = \hat{G}^{-1}(\alpha); \tag{CASI 11.17}
+\end{equation}
+$\hat{\theta}^{*(\alpha)}$ 是使比例 $\alpha$ 的自助样本落在其左侧的取值。百分位数区间的水平 $\alpha$ 上端点记为 $\hat{\theta}_{\%\mathrm{ile}}[\alpha]$，按定义有
+\begin{equation}
+  \hat{\theta}_{\%\mathrm{ile}}[\alpha] = \hat{\theta}^{*(\alpha)} = \hat{G}^{-1}(\alpha). \tag{CASI 11.18}
+\end{equation}
+在这一记号下，95\% 中心百分位数区间为
+\begin{equation}
+  \left(\hat{\theta}_{\%\mathrm{ile}}[0.025],\, \hat{\theta}_{\%\mathrm{ile}}[0.975]\right). \tag{CASI 11.19}
+\end{equation}
+这一构造如图 11.4 所示。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi11-4.pdf}   % book: Figure 11.4
+  \caption*{\textbf{CASI 图 11.4}\quad 基于图 11.3 中 2000 次非参数重复 $\hat{\theta}^*$，由百分位数法得到的 95\% 中心置信区间。}
+\end{figure}
+
+百分位数区间具有变换不变性。如式 (11.9) 那样令 $\phi = m(\theta)$，相应地令 $\hat{\phi} = m(\hat{\theta})$（$m(\cdot)$ 单调递增），自助重复值为 $\hat{\phi}^{*b} = m(\hat{\theta}^{*b})$，$b = 1, 2, \ldots, B$。自助百分位数以相同方式变换，
+\begin{equation}
+  \hat{\phi}^{*(\alpha)} = m\left(\hat{\theta}^{*(\alpha)}\right), \tag{CASI 11.20}
+\end{equation}
+因此，如式 (11.18) 所示，
+\begin{equation}
+  \hat{\phi}_{\%\mathrm{ile}}[\alpha] = m\left(\hat{\theta}_{\%\mathrm{ile}}[\alpha]\right), \tag{CASI 11.21}
+\end{equation}
+这就验证了变换不变性。
+
+百分位数法在何种意义上改进了标准区间？一个回答涉及变换不变性。假设存在单调变换 $\phi = m(\theta)$ 与 $\hat{\phi} = m(\hat{\theta})$，使得
+\begin{equation}
+  \hat{\phi} \sim \mathcal{N}(\phi, \sigma^2) \tag{CASI 11.22}
+\end{equation}
+对每个 $\theta$ 均成立，且 $\sigma^2$ 为常数。对正态相关系数，Fisher 变换 (11.11)--(11.12) 几乎做到了这一点。
+
+此时，参数自助重复值同样服从式 (11.22)，
+\begin{equation}
+  \hat{\phi}^* \sim \mathcal{N}\left(\hat{\phi}, \sigma^2\right). \tag{CASI 11.23}
+\end{equation}
+亦即，自助累积分布函数 $\hat{G}^\phi$ 为均值 $\hat{\phi}$、方差 $\sigma^2$ 的正态分布。$\hat{G}^\phi$ 的 $\alpha$ 百分位数等于
+\begin{equation}
+  \hat{\phi}_{\%\mathrm{ile}}[\alpha] = \hat{\phi}^{*(\alpha)} = \hat{\phi} + z^{(\alpha)}\sigma, \tag{CASI 11.24}
+\end{equation}
+其中 $z^{(\alpha)}$ 表示标准正态分布的 $\alpha$ 百分位数，
+\begin{equation}
+  z^{(\alpha)} = \Phi^{-1}(\alpha) \tag{CASI 11.25}
+\end{equation}
+（$z^{(0.975)} = 1.96$，$z^{(0.025)} = -1.96$，等等）。
+
+也就是说，百分位数法将为 $\phi$ 给出 Fisher 所谓“显然正确”的区间，例如对 95\% 的覆盖概率而言就是
+\begin{equation}
+  \hat{\phi} \pm 1.96\sigma. \tag{CASI 11.26}
+\end{equation}
+而由于变换不变性，针对原始参数 $\theta$ 的百分位数区间也将精确正确。
+
+关于百分位数法，有几点评论颇为切题。
+\begin{itemize}
+  \item 该方法并不需要实际知道化为正态分布的变换 $\hat{\phi} = m(\hat{\theta})$，只需假定其存在。
+  \item 若存在化为式 (11.22) 形式的变换，则百分位数区间不仅准确，而且在 Fisher 意义下也是\emph{正确}的，即给出了逻辑上恰当的推断。\textsuperscript{†2}
+  \item 标准区间所依据的假定 (11.15)，即 $\hat{\theta} \dot{\sim} \mathcal{N}(\theta, \sigma^2)$，会随样本量 $n$ 增大而更加准确（通常 $\sigma$ 按 $1/\sqrt{n}$ 的速率减小），但在诸如正态相关系数这类情形下，收敛可能很慢。更宽泛的假定 (11.22)——即对\emph{某个}变换 $m(\cdot)$ 有 $m(\hat{\theta}) \dot{\sim} \mathcal{N}(m(\theta), \sigma^2)$——无论其是否精确成立，都会加快收敛。11.4 节将从渐近收敛速率的角度阐明这一点。
+  \item 一旦在恰当的尺度上使用，标准方法就表现良好，如图 11.2 所示。问题在于该方法并\emph{不}具有变换不变性，从而把寻找正确尺度的任务留给了统计学家。百分位数法可视为标准区间的变换不变版本，即一种以大规模计算取代数学巧思的“自动 Fisher”。
+  \item 该方法要求的自助重复次数\textsuperscript{†3}在 $B = 2000$ 的量级。
+  \item 百分位数法并非自助法置信区间的最终方案。下一节将讨论两种改进方法，即“BC”和“BCa”方法。表 11.1 比较了这些区间应用于学生成绩相关系数 $\hat{\theta} = 0.498$ 时的结果。
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{CASI 表 11.1}\quad 学生成绩相关系数（$\hat{\theta} = 0.498$，$n = 22$）的自助法置信限。参数精确限来自如图 11.1 所示的 Neyman 构造。BC 与 BCa 方法将在接下来两节讨论；BCa 所需的两个常数 $(z_0, a)$ 在参数情形下为 $(-0.055, 0.005)$，在非参数情形下为 $(0.000, 0.006)$。}
+  \begin{tabular}{lrrrr}
+    \toprule
+     & \multicolumn{2}{c}{参数} & \multicolumn{2}{c}{非参数} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+     & 0.025 & 0.975 & 0.025 & 0.975 \\
+    \midrule
+    1. 标准法     & 0.17 & 0.83 & 0.18 & 0.82 \\
+    2. 百分位数法 & 0.11 & 0.77 & 0.13 & 0.76 \\
+    3. BC         & 0.08 & 0.75 & 0.13 & 0.76 \\
+    4. BCa        & 0.08 & 0.75 & 0.12 & 0.76 \\
+    \midrule
+    \textbf{精确} & \textbf{0.09} & \textbf{0.75} & & \\
+    \bottomrule
+  \end{tabular}
+\end{table} % book: Table 11.1
+
+“计算密集型推断”这一称呼用在自助法置信区间上显得尤为贴切。Neyman 与 Fisher 的构造从少数理论上可处理的特殊情形，推广到几乎任何情形，只要统计学家拥有可重复的算法即可。自动化——即以适用面广泛的计算机算法取代数学公式——将是后续各章的一大主题。
+
+\compsub{CASI 11.3}{偏倚校正置信区间}
+
+百分位数法的理想形式 (11.23) 为 $\hat{\phi}^* \sim \mathcal{N}(\hat{\phi}, \sigma^2)$，这表示变换 $\hat{\phi} = m(\hat{\theta})$ 得到了一个方差恒定的无偏估计量。本节与下一节的改进方法考虑了存在偏倚及方差变化的可能。我们先从偏倚入手。
+
+如果像式 (11.22) 所假定的那样，对所有 $\phi = m(\theta)$ 均有 $\hat{\phi} \sim \mathcal{N}(\phi, \sigma^2)$，那么 $\hat{\phi}^* \sim \mathcal{N}(\hat{\phi}, \sigma^2)$，于是
+\begin{equation}
+  \mathrm{Pr}_*\left\{\hat{\phi}^* \le \hat{\phi}\right\} = 0.50 \tag{CASI 11.27}
+\end{equation}
+（其中 $\mathrm{Pr}_*$ 表示自助概率）；此时由 $m(\cdot)$ 的单调性可得
+\begin{equation}
+  \mathrm{Pr}_*\left\{\hat{\theta}^* \le \hat{\theta}\right\} = 0.50. \tag{CASI 11.28}
+\end{equation}
+也就是说，$\hat{\theta}^*$ 对于 $\hat{\theta}$ 是\term{中位数无偏}{median unbiased}的\footnote{与通常的均值无偏性定义不同，中位数无偏性的优点在于具有变换不变性。}，同理 $\hat{\theta}$ 对于 $\theta$ 亦然。
+
+我们可以检验这一性质。对于参数密度族 $f_\theta(\hat{\theta})$，式 (11.28) 意味着
+\begin{equation}
+  \int_{-\infty}^{\hat{\theta}} f_{\hat{\theta}}\left(\hat{\theta}^*\right)\,d\hat{\theta}^* = 0.50. \tag{CASI 11.29}
+\end{equation}
+对于正态相关系数密度 CASI 式 (3.11)（$n = 22$），数值积分给出
+\begin{equation}
+  \int_{-1}^{0.498} f_{0.498}\left(\hat{\theta}^*\right)\,d\hat{\theta}^* = 0.478, \tag{CASI 11.30}
+\end{equation}
+这一数值离 0.50 不远，但已足以对恰当推断产生轻微影响。它提示 $\hat{\theta}^*$ 相对于 $\hat{\theta}$ 存在\emph{向上}偏倚——正因如此，\emph{少于}一半的自助概率落在 $\hat{\theta}$ 以下——并由此推知 $\hat{\theta}$ 在估计 $\theta$ 时也向上有偏。相应地，置信区间应当略微向下调整。\term{偏倚校正百分位数法}{bias-corrected percentile method}（简称 BC）正是基于数据实现这类调整的算法。
+
+模拟得到 $B$ 次参数或非参数自助重复值 $\hat{\theta}^{*1}, \hat{\theta}^{*2}, \ldots, \hat{\theta}^{*B}$ 后，记 $p_0$ 为重复值小于 $\hat{\theta}$ 的比例，
+\begin{equation}
+  p_0 = \#\left\{\hat{\theta}^{*b} \le \hat{\theta}\right\}\Big/B \tag{CASI 11.31}
+\end{equation}
+（即式 (11.29) 的估计值），并定义\term{偏倚校正值}{bias-correction value}
+\begin{equation}
+  z_0 = \Phi^{-1}(p_0), \tag{CASI 11.32}
+\end{equation}
+其中 $\Phi^{-1}$ 是标准正态累积分布函数的反函数。水平 $\alpha$ 的 BC 置信区间端点定义为
+\begin{equation}
+  \hat{\theta}_{\mathrm{BC}}[\alpha] = \hat{G}^{-1}\left[\Phi\left(2z_0 + z^{(\alpha)}\right)\right], \tag{CASI 11.33}
+\end{equation}
+其中 $\hat{G}$ 为自助累积分布函数 (11.16)，$z^{(\alpha)} = \Phi^{-1}(\alpha)$ 见式 (11.25)。
+
+若 $p_0 = 0.50$（即中位数无偏情形），则 $z_0 = 0$，于是
+\begin{equation}
+  \hat{\theta}_{\mathrm{BC}}[\alpha] = \hat{G}^{-1}\left[\Phi\left(z^{(\alpha)}\right)\right] = \hat{G}^{-1}(\alpha) = \hat{\theta}_{\%\mathrm{ile}}[\alpha], \tag{CASI 11.34}
+\end{equation}
+即百分位数置信限 (11.18)。否则就会施加偏倚校正。在正态相关系数的例子中取 $p_0 = 0.478$（无限次参数自助重复所对应的取值），得到偏倚校正值 $-0.055$。注意，表 11.1 中的 BC 置信限相比参数百分位数置信限确实向下平移了。在该例中，非参数自助法给出的 $p_0$ 约为 0.50，因此其 BC 置信限几乎与百分位数置信限一致。
+
+BC 定义 (11.33) 的背后是一个更一般的变换论证。假设存在单调变换 $\phi = m(\theta)$ 与 $\hat{\phi} = m(\hat{\theta})$，使得对任意 $\theta$ 均有
+\begin{equation}
+  \hat{\phi} \sim \mathcal{N}(\phi - z_0\sigma, \sigma^2), \tag{CASI 11.35}
+\end{equation}
+其中 $z_0$ 与 $\sigma$ 为固定常数。此时 BC 端点不仅准确（即具有所声称的覆盖概率），而且在 Fisher 意义下也是“显然正确”的。证明与讨论见章末注记\textsuperscript{†4}。
+
+与前文一样，统计学家不必知道导出 $\hat{\phi} \sim \mathcal{N}(\phi - z_0\sigma, \sigma^2)$ 的变换 $m(\cdot)$，只需知道它存在即可。这一目标比式 (11.22) 的 $\hat{\phi} \sim \mathcal{N}(\phi, \sigma^2)$ 更为宽泛，因此无论这类变换是否真正存在，BC 方法都比百分位数法更有依据。它也没有额外的计算负担：无论是参数还是非参数自助重复值 $\{\hat{\theta}^{*b},\, b = 1, 2, \ldots, B\}$，都能直接给出 $\hat{G}$（式 (11.16)）和 $z_0$（式 (11.31)--(11.32)），进而由式 (11.33) 得到 $\hat{\theta}_{\mathrm{BC}}[\alpha]$。
+
+\compsub{CASI 11.4}{二阶精度}
+
+标准置信区间的覆盖误差通常随样本量 $n$ 以 $O(1/\sqrt{n})$ 的阶数衰减：对独立同分布样本 $\boldsymbol{x} = (x_1, x_2, \ldots, x_n)$ 计算出 $\hat{\theta}_{\mathrm{stan}}[\alpha] = \hat{\theta} + z^{(\alpha)}\hat{\sigma}$ 后，实际覆盖概率预期为
+\begin{equation}
+  \mathrm{Pr}_\theta\left\{\theta \le \hat{\theta}_{\mathrm{stan}}[\alpha]\right\} \doteq \alpha + c_1/\sqrt{n}, \tag{CASI 11.36}
+\end{equation}
+其中 $c_1$ 取决于具体问题；式 (11.36) 定义了“一阶精度”。这意味着收敛到名义覆盖水平 $\alpha$ 的速度可能极其缓慢：要将误差减半，样本量必须增至 $4n$。
+
+一种\term{二阶精确}{second-order accurate}的方法（记为 $\hat{\theta}_{\mathrm{2nd}}[\alpha]$）的误差仅为 $O(1/n)$ 阶，
+\begin{equation}
+  \mathrm{Pr}_\theta\left\{\theta \le \hat{\theta}_{\mathrm{2nd}}[\alpha]\right\} \doteq \alpha + c_2/n. \tag{CASI 11.37}
+\end{equation}
+这一改进并不只停留在理论上。在表 11.1 这类实际问题中，二阶精确方法——下文定义的 BCa 便是其中之一——即便在小样本下，也往往能提供几乎达到声称水平的覆盖概率。
+
+百分位数法与 BC 方法都不是二阶精确的（尽管如表 11.1 所示，它们往往比标准区间更准确）。$\hat{\theta}_{\mathrm{BC}}[\alpha]$ 的困难在于理想形式 (11.35)，即 $\hat{\phi} \sim \mathcal{N}(\phi - z_0\sigma, \sigma^2)$，它假定 $\hat{\phi} = m(\hat{\theta})$ 具有\emph{恒定}的标准误 $\sigma$。为此，我们改为假设存在比式 (11.35) 限制更弱的单调变换 $\phi = m(\theta)$ 与 $\hat{\phi} = m(\hat{\theta})$：
+\begin{equation}
+  \hat{\phi} \sim \mathcal{N}(\phi - z_0\sigma_\phi, \sigma_\phi^2), \qquad \sigma_\phi = 1 + a\phi. \tag{CASI 11.38}
+\end{equation}
+这里的“加速”\textsuperscript{†5} $a$ 是一个小常数，用来刻画 $\hat{\phi}$ 的标准差如何随 $\phi$ 变化。若 $a = 0$，则回到式 (11.35)\footnote{译注：原书作 (11.34)。$a = 0$ 时 $\sigma_\phi \equiv 1$，式 (11.38) 就是 $\sigma = 1$ 的式 (11.35)；式 (11.34) 是 $z_0 = 0$ 时 BC 退化为百分位数法的那一式。}的情形\footnote{这里假定式 (11.38) 右侧有 $\sigma_0 = 1$，这总可以通过进一步将 $\phi$ 变换为 $\phi/\sigma$ 来实现。}；否则就需要对 BC 公式 (11.33) 作修正。
+
+\term{BCa 方法}{BCa method}（意为“偏倚校正与加速”，bias-corrected and accelerated）将其水平 $\alpha$ 的置信限取为
+\begin{equation}
+  \hat{\theta}_{\mathrm{BCa}}[\alpha] = \hat{G}^{-1}\left[\Phi\left(z_0 + \frac{z_0 + z^{(\alpha)}}{1 - a(z_0 + z^{(\alpha)})}\right)\right]. \tag{CASI 11.39}
+\end{equation}
+更精细的变换论证表明，只要存在单调变换 $\phi = m(\theta)$ 以及常数 $z_0$ 和 $a$ 满足式 (11.38)，BCa 置信限就既具有所声称的覆盖概率，又在 Fisher 意义下是正确的。
+
+BCa 对标准区间 (11.1) 作了三项校正：针对 $\hat{\theta}$ 非正态性的校正（利用自助百分位数而不仅仅依赖自助法标准误）；针对偏倚的校正（通过偏倚校正值 $z_0$）；以及针对非恒定标准误的校正（通过 $a$）。注意，若 $a = 0$，BCa 公式 (11.39) 退化为 BC 公式 (11.33)；若 $z_0 = 0$，BC 退化为百分位数法 (11.18)；而若自助法直方图 $\hat{G}$ 服从正态分布，式 (11.18) 又退化为标准区间 (11.1)。这三项分别针对非正态性、偏倚与加速的校正在实践中都可能产生实质影响，并且对实现二阶精度缺一不可。学界投入了大量理论研究，以在相当一般的假定下验证 BCa 区间的二阶精度。\footnote{统计学的数学分支同样受到电子计算的影响，它需要为自助法这类通用计算机算法建立理论性质。渐近分析的发展尤为迅猛，二阶精度的证明便是一个漂亮的成功案例。}
+
+提高精度的优势并不限于大样本。表 11.2 回到我们最初的例子：从 Poisson 模型 $\hat{\theta} \sim \mathrm{Poi}(\theta)$ 观测到 $\hat{\theta} = 10$。按照 Neyman 构造，0.95 精确置信限在高于和低于两个方向上都给出 0.025 的尾部面积（如图 11.1 所示），而 BCa 置信限几乎与之吻合。相比之下，标准置信限在左端过于保守，在右端则反保守。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{CASI 表 11.2}\quad 观测到 $\hat{\theta} = 10$ 时，Poisson 参数 $\theta$ 的名义 95\% 中心置信区间；高于和低于 $\hat{\theta} = 10$ 的实际尾部面积定义同图 11.1（在 10 处拆分概率原子）。例如，标准下限 3.80 实际上将 0.004 的概率置于 10 以上，而非名义值 0.025。偏倚校正值 $z_0$（式 (11.32)）与加速 $a$（式 (11.38)）均等于 0.050。}
+  \begin{tabular}{lrrrr}
+    \toprule
+    & \multicolumn{2}{c}{名义置信限} & \multicolumn{2}{c}{尾部面积} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    & 0.025 & 0.975 & 高于 & 低于 \\
+    \midrule
+    1.\ 标准法 & 3.80 & 16.20 & 0.004 & 0.055 \\
+    2.\ 百分位数法 & 4.18 & 16.73 & 0.007 & 0.042 \\
+    3.\ BC & 4.41 & 17.10 & 0.010 & 0.036 \\
+    4.\ BCa & 5.02 & 17.96 & 0.023 & 0.023 \\
+    \midrule
+    \textbf{精确} & \textbf{5.08} & \textbf{17.82} & \textbf{0.025} & \textbf{0.025} \\
+    \bottomrule
+  \end{tabular}
+\end{table} % book: Table 11.2
+
+在绝大多数过于复杂、无法作精确分析的情形中，自助法置信限依然能够提供更优的推断。表 11.3\footnote{译注：表中参数法 BC 一行印作 $(0.523, 0.828)$，与非参数法 BCa 一行完全相同。参数法 $z_0 = -0.029 < 0$，按式 (11.33)，BC 的两个端点都应低于百分位数法的 $(0.542, 0.815)$；按书中设定复现（$B = 20000$）约为 $(0.532, 0.806)$，见本章末复现框。疑为排版时抄错了行。另外，原书此句作“图 10.2--10.6”，特征值比只出现在图 10.2 与图 10.6。}考察了这样一个例子，它对应于 CASI 图 10.2 与图 10.6 所展示的特征值比问题。在这个例子中，非正态性校正和偏倚校正把自助法区间向左拉伸，但加速效应又将其向右拉回，部分抵消了相对于标准区间的净变化。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{CASI 表 11.3}\quad CASI 图 10.2 和图 10.6 中参数与非参数特征值比例子的 95\% 名义置信区间。}
+  \begin{tabular}{lrrrr}
+    \toprule
+    & \multicolumn{2}{c}{参数法} & \multicolumn{2}{c}{非参数法} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    & 0.025 & 0.975 & 0.025 & 0.975 \\
+    \midrule
+    1.\ 标准法 & 0.556 & 0.829 & 0.545 & 0.840 \\
+    2.\ 百分位数法 & 0.542 & 0.815 & 0.517 & 0.818 \\
+    3.\ BC & 0.523 & 0.828 & 0.507 & 0.813 \\
+    4.\ BCa & 0.555 & 0.820 & 0.523 & 0.828 \\
+    \midrule
+    & \multicolumn{2}{c}{$(z_0 = -0.029,\; a = 0.058)$} & \multicolumn{2}{c}{$(z_0 = -0.049,\; a = 0.051)$} \\
+    \bottomrule
+  \end{tabular}
+\end{table} % book: Table 11.3
+
+百分位数法和 BC 方法是完全自动化的，只要有足够多次自助重复即可直接应用。BCa 则不然：它的一个缺点是加速 $a$ 并非自助法分布的函数，必须单独计算。在许多情形下，这一计算并不复杂：
+\begin{itemize}
+  \item 对于 Poisson 等单参数指数族，$a$ 等于 $z_0$。
+  \item 在单样本非参数问题中，$a$ 可由刀切法重抽样 $\hat{\theta}_{(i)}$（CASI 式 (10.5)）估计\footnote{译注：原书式 (11.40) 的分子印作 $(\hat{\theta}_{(i)} - \hat{\theta}_{(\cdot)})^3$，分母印作 $\hat{\theta}_i$，这里按 Efron 与 Tibshirani（1993）式 (14.15) 改正。符号会改变结论：对表 11.3 的特征值比，按改正后的式子算得 $\hat{a} = 0.051$，与表中一致；按原书所印得 $-0.051$，BCa 区间变成 $(0.470, 0.801)$，向左移而不是向右移（见本章末复现框）。}：
+  \begin{equation}
+    \hat{a} = \frac{1}{6} \frac{\sum_{i=1}^n \left(\hat{\theta}_{(\cdot)} - \hat{\theta}_{(i)}\right)^3}{\left[\sum_{i=1}^n \left(\hat{\theta}_{(\cdot)} - \hat{\theta}_{(i)}\right)^2\right]^{1.5}}. \tag{CASI 11.40}
+  \end{equation}
+  \item \term{abc 方法}{abc method}可计算多参数指数族（CASI 式 (5.54)）中的 $a$，基于重抽样的 \texttt{R} 算法 \texttt{accel} 也能做到这一点。
+\end{itemize}
+
+构建置信区间要求自助重复次数 $B$ 达到 2000 的量级，而不是计算标准误所需的 200 次或更少；对标准区间所作的校正比标准误更精细，因此需要更高的精度。
+
+关于多余参数，还有一点需要提醒：当参数向量 $\mu$ 为高维时，偏倚很容易失控。假设我们观测到
+\begin{equation}
+  x_i \stackrel{\mathrm{ind}}{\sim} \mathcal{N}(\mu_i, 1) \qquad \text{对 } i = 1, 2, \ldots, n, \tag{CASI 11.41}
+\end{equation}
+并希望为 $\theta = \sum_1^n \mu_i^2$ 构造置信区间。只要 $n$ 稍大，MLE $\hat{\theta} = \sum_1^n x_i^2$ 就会严重向上有偏。具体而言，若 $n = 10$ 且 $\hat{\theta} = 20$，可算得\textsuperscript{†6}
+\begin{equation}
+  z_0 = \Phi^{-1}(0.156) = -1.01. \tag{CASI 11.42}
+\end{equation}
+这导致\footnote{对 $\hat{\theta}_{\mathrm{BCa}}[0.025]$ 亦然；在此模型中 $a$ 为零。}式 (11.33) 中的 $\hat{\theta}_{\mathrm{BC}}[0.025]$ 等于一个小得离谱的自助百分位数，
+\begin{equation}
+  \hat{G}^{-1}(0.000034), \tag{CASI 11.43}
+\end{equation}
+这正是警示不要使用 BC 或 BCa 区间的信号——它们在 $|z_0|$ 和 $|a|$ 较小（例如 $\le 0.2$）时最为可靠。
+
+更普遍的警示是，在高维情形下不要盲目信赖极大似然估计值。即便不打算将其用于 BC 或 BCa 区间，计算 $z_0$ 也是明智的预防措施，以便在出现危险偏倚时发出警报。
+
+在经典应用中，除 Poisson 等少数特别简单的情形外，置信区间大多基于标准方法 (11.1)（其中 $\widehat{\mathrm{se}}$ 用 delta 法估计）。二阶精确区间完完全全是计算机时代的产物，其算法与推断理论都以高速电子计算为前提。
+
+\compsub{CASI 11.5}{自助法 $t$ 区间}
+
+精确置信区间的最初突破始于 1908 年的 Student $t$ 分布。假设我们从两个可能不同的正态分布独立观测到数据 $\boldsymbol{x} = (x_1, x_2, \ldots, x_{n_x})$ 和 $\boldsymbol{y} = (y_1, y_2, \ldots, y_{n_y})$，
+\begin{equation}
+  x_i \stackrel{\mathrm{iid}}{\sim} \mathcal{N}(\mu_x, \sigma^2) \quad \text{且} \quad y_i \stackrel{\mathrm{iid}}{\sim} \mathcal{N}(\mu_y, \sigma^2), \tag{CASI 11.44}
+\end{equation}
+并希望为
+\begin{equation}
+  \theta = \mu_y - \mu_x \tag{CASI 11.45}
+\end{equation}
+构造 0.95 中心置信区间。最直接的估计值是
+\begin{equation}
+  \hat{\theta} = \bar{y} - \bar{x}, \tag{CASI 11.46}
+\end{equation}
+但它的分布依赖于多余参数 $\sigma^2$。
+
+Student 的神来之笔在于，基于\term{枢轴量}{pivotal quantity}
+\begin{equation}
+  t = \frac{\hat{\theta} - \theta}{\widehat{\mathrm{se}}} \tag{CASI 11.47}
+\end{equation}
+对 $\theta$ 进行推断，其中 $\widehat{\mathrm{se}}^2$ 是 $\hat{\theta}$ 的方差 $(1/n_x + 1/n_y)\sigma^2$ 的无偏估计\footnote{译注：原书作“$\sigma^2$ 的无偏估计”。式 (11.48) 右边的分式（合并方差）才是 $\sigma^2$ 的无偏估计。}，
+\begin{equation}
+  \widehat{\mathrm{se}}^2 = \left(\frac{1}{n_x} + \frac{1}{n_y}\right)\frac{\sum_1^{n_x} (x_i - \bar{x})^2 + \sum_1^{n_y} (y_i - \bar{y})^2}{n_x + n_y - 2}; \tag{CASI 11.48}
+\end{equation}
+于是无论 $\mu_x$、$\mu_y$ 与 $\sigma^2$ 取何值\footnote{译注：原书作“若 $\mu_x = \mu_y$，则无论 $\sigma^2$ 取何值”。式 (11.47) 的分子已减去 $\theta = \mu_y - \mu_x$，所以对任何 $\mu_x$、$\mu_y$ 都服从 $t$ 分布；$\mu_x = \mu_y$ 这个条件是检验统计量 $\hat{\theta}/\widehat{\mathrm{se}}$ 才需要的。}，$t$ 都服从自由度为 $\mathrm{df} = n_x + n_y - 2$ 的“Student $t$ 分布”。
+
+记 $t_{\mathrm{df}}^{(\alpha)}$ 为 $t_{\mathrm{df}}$ 分布的第 $100\alpha$ 百分位数，即得水平 $\alpha$ 的 Student $t$ 置信区间上限
+\begin{equation}
+  \hat{\theta}_t[\alpha] = \hat{\theta} - \widehat{\mathrm{se}} \cdot t_{\mathrm{df}}^{(1-\alpha)}. \tag{CASI 11.49}
+\end{equation}
+将其应用于 CASI 图 1.4 中 \texttt{AML} 与 \texttt{ALL} 得分之差，算出 $\theta = E\{\texttt{AML}\} - E\{\texttt{ALL}\}$ 的 0.95 中心 Student $t$ 区间为
+\begin{equation}
+  \left(\hat{\theta}_t[0.025], \hat{\theta}_t[0.975]\right) = (0.062, 0.314). \tag{CASI 11.50}
+\end{equation}
+这里 $n_x = 47$，$n_y = 25$，$\mathrm{df} = 70$。
+
+Student 的理论依赖于式 (11.44) 的正态性假定。\term{自助法 $t$}{bootstrap-$t$}方法的思路是接受（或假装）式 (11.47) 中的 $t$ 为枢轴量，但通过自助重抽样来估计它的分布。从 $\boldsymbol{x}$ 和 $\boldsymbol{y}$ 中分别抽取非参数自助样本，
+\begin{equation}
+  \boldsymbol{x}^* = (x_1^*, x_2^*, \ldots, x_{n_x}^*) \quad \text{与} \quad \boldsymbol{y}^* = (y_1^*, y_2^*, \ldots, y_{n_y}^*), \tag{CASI 11.51}
+\end{equation}
+由此按式 (11.46) 和式 (11.48) 算出 $\hat{\theta}^*$ 和 $\widehat{\mathrm{se}}^*$，得到
+\begin{equation}
+  t^* = \frac{\hat{\theta}^* - \hat{\theta}}{\widehat{\mathrm{se}}^*}, \tag{CASI 11.52}
+\end{equation}
+此处由 $\hat{\theta}$ 扮演 $\theta$ 的角色，这在自助世界中理所当然。自助重复值 $\{t^{*b},\, b = 1, 2, \ldots, B\}$ 给出百分位数估计 $t^{*(\alpha)}$ 及相应的置信限
+\begin{equation}
+  \hat{\theta}_t^*[\alpha] = \hat{\theta} - \widehat{\mathrm{se}} \cdot t^{*(1-\alpha)}. \tag{CASI 11.53}
+\end{equation}
+
+在 \texttt{AML}--\texttt{ALL} 的例子中，$t^*$ 分布与 $t_{70}$ 分布仅有细微差别；由此得到的 0.95 区间为 $(0.072, 0.323)$，几乎与式 (11.50) 相同，这为原先的正态性假定增添了可信度。
+
+回到表 11.1 的学生成绩相关系数例子，我们仍可在名义上将 $t = (\hat{\theta} - \theta)/\widehat{\mathrm{se}}$ 视作枢轴量来应用自助法 $t$ 方法，只不过此时 $\theta$ 为真实相关系数，$\hat{\theta}$ 为样本相关系数，而 $\widehat{\mathrm{se}}$ 取近似标准误 $(1 - \hat{\theta}^2)/\sqrt{19}$。图 11.5 展示了 $B = 2000$ 次非参数自助重复 $t^* = (\hat{\theta}^* - \hat{\theta})/\widehat{\mathrm{se}}^*$ 的直方图。由此得到自助百分位数
+\begin{equation}
+  \left(t^{*(0.025)}, t^{*(0.975)}\right) = (-1.64, 2.59) \tag{CASI 11.54}
+\end{equation}
+（可与标准 $t_{21}$ 分布的 $(-2.08, 2.08)$ 相对照），以及由式 (11.53) 算出的 0.95 区间 $(0.051, 0.781)$；与表 11.1 右半栏的其他结果相比，该区间显得有些格格不入。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi11-5.pdf}   % book: Figure 11.5
+  \caption*{\textbf{CASI 图 11.5}\quad 学生成绩相关系数的 $B = 2000$ 次非参数自助法 $t$ 统计量重复；小三角形标出 0.025 和 0.975 百分位点。直方图明显右偏；实线为自由度为 21 的 Student $t$ 密度曲线。}
+\end{figure}
+
+自助法 $t$ 区间\emph{不}具有变换不变性。这意味着它表现好坏取决于所应用的尺度。如果在 Fisher 尺度 (11.11) 上实施，它与相关系数的精确区间吻合得很好。实践中的一个困难在于需要 $\widehat{\mathrm{se}}$ 的公式。
+
+尽管如此，估计所提枢轴量真实分布的思路非常契合现代统计精神。20 世纪初，计算原始 Student $t$ 分布的百分位数曾是一项耗时数年的工程。如今，我们可以为每一项新应用都算出一份专属的“\emph{$t$ 表}”。明智地运用这笔计算财富，同时不失推断根基，正是 21 世纪统计学家的核心任务与目标。
+
+\begin{rcheck}[复现：表 11.1--11.3 与式 (11.40)]
+代码见 \texttt{code/C07\_boot.py}，输出 \texttt{code/C07\_boot.out}。自助法区间的端点随随机种子在第三位小数上有出入，下面“种子波动”指 20 组种子的均值 $\pm$ 标准差。
+\begin{itemize}[leftmargin=1.5em]
+  \item 表 11.3（特征值比）非参数列，$B = 2000$：$z_0 = -0.048$、$a = 0.051$（原书 $-0.049$、0.051）；标准 $(0.546, 0.839)$，百分位数 $(0.513, 0.814)$，BC $(0.507, 0.808)$，BCa $(0.528, 0.820)$，与原书相差都在 0.008 以内（BCa 上限的种子波动为 $0.822 \pm 0.004$，原书 0.828）。参数列，$B = 20000$：$z_0$ 约 $-0.04$（5 组种子在 $-0.032$ 到 $-0.060$ 之间，原书 $-0.029$）；标准 $(0.557, 0.828)$，百分位数 $(0.541, 0.811)$，BC $(0.532, 0.806)$，BCa（取原书的 $a = 0.058$）$(0.550, 0.816)$。BC 一行与原书不符，见 11.4 节的译注。
+  \item 表 11.1（学生成绩中力学与向量两科的相关系数，$\hat{\theta} = 0.498$）参数列：参数自助法 $B \to \infty$ 的极限就是 $\rho = 0.498$、$n = 22$ 时样本相关系数的精确分布，用 CASI 式 (3.11) 的密度直接积分，得 $p_0 = 0.478$、$z_0 = -0.056$（原书 0.478、$-0.055$）；标准 $(0.166, 0.830)$，百分位数 $(0.109, 0.765)$，BC $(0.083, 0.754)$，BCa $(0.088, 0.756)$；原书为 $(0.17, 0.83)$、$(0.11, 0.77)$、$(0.08, 0.75)$、$(0.08, 0.75)$，只有 BCa 下限差 0.008，在原书 $B = 2000$ 的蒙特卡罗误差之内。Neyman 构造的精确区间 $(0.093, 0.751)$ 与图 11.1 及式 (11.5) 相同；Fisher $z$ 变换的近似区间 $\tanh(\hat{\phi} \pm 1.96/\sqrt{19})$ 为 $(0.096, 0.760)$。
+  \item 表 11.1 非参数列：标准 $(0.18, 0.82)$ 与原书一致；百分位数 $(0.12, 0.76)$，原书该行印作 $(0.13, 0.76)$，但图 11.3 处的正文写下限为 0.118，四舍五入是 0.12，与复现一致。$z_0 = -0.034$（原书 0.000），式 (11.40) 给出 $a = 0.026$（原书 0.006，用经验影响函数算得 0.015），所以 BC $(0.10, 0.75)$、BCa $(0.13, 0.76)$ 与原书的 $(0.13, 0.76)$、$(0.12, 0.76)$ 略有出入；没查到原书的 $a$ 是怎样算的。
+  \item 自助法 $t$（图 11.5）：$t^*$ 的 2.5\% 与 97.5\% 分位数的种子波动为 $-1.66 \pm 0.04$、$2.67 \pm 0.10$（原书 $-1.64$、2.59）；区间下限 $0.037 \pm 0.017$（0.007--0.073）、上限 $0.784 \pm 0.007$，原书 $(0.051, 0.781)$ 在波动范围内。下限对种子很敏感，因为它取决于 $t^*$ 分布的右尾。
+  \item 表 11.2（Poisson，$\hat{\theta} = 10$）：$z_0 = a = 0.051$（原书 0.050；Poisson 分布偏态系数的六分之一为 0.053，说明“$a = z_0$”只是近似）。原书没说怎样把离散的 Poisson 分布连续化；这里在整数点把概率原子对半分、其间线性插值，得标准 $(3.80, 16.20)$、百分位数 $(4.18, 16.75)$、BC $(4.42, 17.11)$，与原书一致，BCa 为 $(4.92, 17.98)$，原书 $(5.02, 17.96)$。改用 $\Gamma$ 函数连续化时 BCa 为 $(5.04, 17.96)$，但百分位数变成 $(4.33, 16.63)$，与原书不符。
+  \item 式 (11.40) 的符号：按改正后的 $\sum(\hat{\theta}_{(\cdot)} - \hat{\theta}_{(i)})^3$，特征值比 $a = 0.051$、相关系数 $a = 0.026$；按原书所印的 $\sum(\hat{\theta}_{(i)} - \hat{\theta}_{(\cdot)})^3$，两者都变号。
+\end{itemize}
+\end{rcheck}
+
+\begin{supfig}{各种自助法区间的实际漏覆盖率：偏态数据的均值与相关系数}
+\supgraphic[0.98]{C07-coverage.pdf}
+代码见 \texttt{code/C07\_sim.py} 与 \texttt{code/supfig\_C07.py}。(a)(b) 每个 $n$ 模拟 3000 组样本，(c) 模拟 2000 组，每组样本取 $B = 1000$。两侧分开统计：真值在上限之上，或在下限之下；名义 95\% 中心区间每侧应各为 2.5\%。“标准”指 $\hat{\theta} \pm 1.96\,\widehat{\mathrm{se}}_{\mathrm{boot}}$，“$t$ 区间”是普通的 Student $t$ 区间；BCa 的 $a$ 由改正后的式 (11.40) 算。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a)(b) 对数正态总体（$\sigma = 1$，右偏）的均值。漏覆盖几乎都在一侧：整个区间落在真值下方。$n = 10$ 时这一侧的漏覆盖率：标准 20.8\%，百分位数 19.5\%，BC 18.5\%，BCa 16.5\%，自助法 $t$ 9.6\%；$n = 160$ 时依次为 7.4\%、6.4\%、5.7\%、4.7\%、4.1\%。BCa 是二阶精确的，但“二阶”说的是 $n \to \infty$ 时误差下降的速度；对强偏态的数据，$n$ 不到几十时它仍明显不够。均值有现成的标准误公式 $s/\sqrt{n}$，自助法 $t$（11.5 节）在这里最好。
+  \item (c) 二元正态、$\rho = 0.5$、$n = 22$ 的相关系数，与表 11.1 的设定相同。两侧漏覆盖率之和（条形右边的数字）：标准 9.7\%，百分位数 8.6\%，BC 7.3\%，BCa 7.8\%，自助法 $t$ 4.6\%，Fisher $z$ 变换 5.8\%。这里的自助法都是非参数的，$n = 22$ 时它们都比名义的 5\% 漏得多；标准区间还偏向一侧（6.8\% 对 2.9\%）。自助法 $t$ 用了正态理论的标准误 $(1 - \hat{\theta}^2)/\sqrt{n - 3}$（与 11.5 节相同），它和 Fisher $z$ 区间都借用了二元正态的信息。
+\end{itemize}
+\end{supfig}
+
+\compsub{CASI 11.7}{注记与细节（选译）}
+
+Fisher 的\term{信任推断}{fiducial inference}理论（1930）早于 Neyman 的方法（于 1937 年形式化）；后者旨在将区间估计建立在坚实的概率基础之上，以区别于信任主义的玄妙之处。由此诞生了一套关于精确且最优区间的优雅理论，以棱角分明的频率学派语言表述。熟悉该理论的读者知道，如图 11.1 所示的 Neyman 构造——这是物理学文献中颇受青睐的称法——需要对密度族 $f_\theta(\hat{\theta})$ 施加若干条件才能给出最优区间，其中一个充分条件是单调似然比。
+
+自助法置信区间（Efron，1979，1987）既不精确也不最优，而是力求兼顾广泛的适用性与近乎精确的准确度。BCa 区间的二阶精度由 Hall（1988）确立。BCa 鲜明地是计算机时代的产物，每次使用通常需要 $B = 2000$ 次或更多次自助重复。捷径方法也是有的。“abc 方法”（DiCiccio 与 Efron，1992）只需 1\% 的计算量，但代价是要求 $\theta = t(\mu)$ 具有光滑性，且针对具体情形编写指数族设定的代码时自动化程度较低。换言之，它没那么方便。
+
+\textbf{†1}［原书第 183 页］\emph{Neyman 构造}。对任意给定的 $\theta$ 值，记 $(\theta^{(0.025)}, \theta^{(0.975)})$ 为密度 $f_\theta(\hat{\theta})$ 的中心 95\% 区间，满足
+\begin{equation}
+  \int_{-\infty}^{\theta^{(0.025)}} f_\theta\left(\hat{\theta}\right)\,d\hat{\theta} = 0.025 \quad \text{且} \quad \int_{-\infty}^{\theta^{(0.975)}} f_\theta\left(\hat{\theta}\right)\,d\hat{\theta} = 0.975; \tag{CASI 11.73}
+\end{equation}
+并设 $I_\theta(\hat{\theta})$ 为 $\hat{\theta} \in (\theta^{(0.025)}, \theta^{(0.975)})$ 的指示函数，
+\begin{equation}
+  I_\theta\left(\hat{\theta}\right) = \begin{cases} 1 & \text{若 } \theta^{(0.025)} < \hat{\theta} < \theta^{(0.975)} \\ 0 & \text{否则}. \end{cases} \tag{CASI 11.74}
+\end{equation}
+按定义，$I_\theta(\hat{\theta})$ 服从两点概率分布，
+\begin{equation}
+  I_\theta\left(\hat{\theta}\right) = \begin{cases} 1 & \text{概率为 } 0.95 \\ 0 & \text{概率为 } 0.05. \end{cases} \tag{CASI 11.75}
+\end{equation}
+这使得 $I_\theta(\hat{\theta})$ 成为一个枢轴统计量，即其分布不依赖于 $\theta$。
+
+Neyman 构造将对应于观测值 $\hat{\theta}$ 的置信区间 $\mathcal{C}(\hat{\theta})$ 取为
+\begin{equation}
+  \mathcal{C}\left(\hat{\theta}\right) = \left\{\theta : I_\theta\left(\hat{\theta}\right) = 1\right\}. \tag{CASI 11.76}
+\end{equation}
+于是，对真实参数 $\theta$ 的任意取值，$\mathcal{C}(\hat{\theta})$ 都具有所期望的覆盖性质
+\begin{equation}
+  \Pr_\theta\left\{\theta \in \mathcal{C}\left(\hat{\theta}\right)\right\} = \Pr_\theta\left\{I_\theta\left(\hat{\theta}\right) = 1\right\} = 0.95. \tag{CASI 11.77}
+\end{equation}
+（对于正态理论下的相关系数密度 $f_\theta(\hat{\theta})$，$\theta^{(0.025)}$ 与 $\theta^{(0.975)}$ 均为 $\theta$ 的递增函数。\footnote{译注：原书此处记作 $\hat{\theta}(.025)$、$\hat{\theta}(.975)$，与式 (11.73) 的记号不一致，这里统一。}这使得我们先前的构造 (11.6) 与式 (11.76) 一致。）只要能对 $\theta$ 的每一个取值在样本空间中定义出具有所需目标概率含量的接受域，这一构造就具有相当的普遍性。在多参数族中，这可能颇具挑战。
+
+\textbf{†2}［原书第 189 页］\emph{Fisher 意义下的正确性}。Fisher 在反驳 Neyman 范式时指出，置信区间可能准确却不正确：假设观测到 $x_i \stackrel{\mathrm{iid}}{\sim} \mathcal{N}(\theta, 1)$（$i = 1, 2, \ldots, 20$），仅基于前 10 个观测构造的 0.95 标准区间会提供精确的 0.95 覆盖概率，但对 $\theta$ 的推断却明显不正确。若能将情形化归为式 (11.22) 的形式，则百分位数法区间在正确性上满足 Fisher 的“归纳推断逻辑”，如 CASI 式 (4.31) 所示。
+
+\textbf{†3}［原书第 189 页］\emph{自助重复次数}。构造置信区间为何需要 $B = 2000$ 量级的自助重复次数，可从偏倚校正值 $z_0$（式 (11.32)）的估计中看出。算得 $z_0 = \Phi^{-1}(p_0)$ 的 delta 法标准误为
+\begin{equation}
+  \frac{1}{\varphi(z_0)} \left[\frac{p_0(1 - p_0)}{B}\right]^{1/2}, \tag{CASI 11.78}
+\end{equation}
+其中 $\varphi(z)$ 为标准正态密度。当 $p_0 \doteq 0.5$ 且 $z_0 \doteq 0$ 时，该值约为 $1.25/B^{1/2}$，在 $B = 2000$ 时等于 0.028；这一误差用于 BC 公式 (11.33) 或 BCa 公式 (11.39) 时并不算小。
+
+\textbf{†4}［原书第 191 页］\emph{BCa 的准确性与正确性}。BCa 置信限 $\hat{\theta}_{\mathrm{BCa}}[\alpha]$（式 (11.39)）具有变换不变性。定义
+\begin{equation}
+  z[\alpha] = z_0 + \frac{z_0 + z^{(\alpha)}}{1 - a(z_0 + z^{(\alpha)})}, \tag{CASI 11.79}
+\end{equation}
+从而 $\hat{\theta}_{\mathrm{BCa}}[\alpha] = \hat{G}^{-1}\{\Phi[z[\alpha]]\}$。对单调递增变换 $\phi = m(\theta)$、$\hat{\phi} = m(\hat{\theta})$ 及 $\hat{\phi}^* = m(r)$，\footnote{译注：$r$ 沿用 11.1 节的哑元记号，指自助重复值 $\hat{\theta}^*$。}由于自助百分位数满足 $\hat{\phi}^{*(\alpha)} = m(\hat{\theta}^{*(\alpha)})$，$\hat{\phi}^*$ 的自助累积分布函数 $\hat{H}$ 满足 $\hat{H}^{-1}(\alpha) = m[\hat{G}^{-1}(\alpha)]$。因此
+\begin{equation}
+  \hat{\phi}_{\mathrm{BCa}}[\alpha] = \hat{H}^{-1}\{\Phi(z[\alpha])\} = m\left(\hat{G}^{-1}\{\Phi(z[\alpha])\}\right) = m\left(\hat{\theta}_{\mathrm{BCa}}[\alpha]\right), \tag{CASI 11.80}
+\end{equation}
+这就验证了变换不变性。（注意到 $z_0 = \Phi^{-1}[\hat{G}(\hat{\theta})]$ 等于 $\Phi^{-1}[\hat{H}(\hat{\phi})]$，同样具有变换不变性；如前所述，$a$ 亦然。）
+
+精确置信区间具有变换不变性，这大大增强了它们在推断上的吸引力。对近似区间而言，变换不变性意味着只要能在任意一个尺度上证明其表现良好，它在所有尺度上就都同样良好。变换到 $\phi$ 尺度上的模型 (11.38) 可改写为
+\begin{equation}
+  \left\{1 + a\hat{\phi}\right\} = \{1 + a\phi\}\{1 + a(Z - z_0)\}, \tag{CASI 11.81}
+\end{equation}
+其中 $Z$ 是标准正态随机变量，$Z \sim \mathcal{N}(0, 1)$。
+
+两边取对数，得
+\begin{equation}
+  \hat{\gamma} = \gamma + U, \tag{CASI 11.82}
+\end{equation}
+其中 $\hat{\gamma} = \log\{1 + a\hat{\phi}\}$、$\gamma = \log\{1 + a\phi\}$，而 $U$ 为随机变量 $\log\{1 + a(Z - z_0)\}$；式 (11.82) 代表了最简单的一类平移模型，未知的 $\gamma$ 值将 $U$ 的分布作刚性平移。于是，针对 $\gamma$ 最直接的置信限为
+\begin{equation}
+  \hat{\gamma}[\alpha] = \hat{\gamma} - U^{(1-\alpha)}, \tag{CASI 11.83}
+\end{equation}
+其中 $U^{(1-\alpha)}$ 为 $U$ 的第 $100(1-\alpha)$ 百分位数；该置信限既准确，按照 Fisher 的（诚然较为模糊的）归纳推断逻辑也是“正确”的。逆转变换 $\theta \to \phi \to \gamma$ 以还原 $\hat{\theta}_{\mathrm{BCa}}[\alpha]$（式 (11.39)）是一道代数练习，见 Efron（1987）的第 3 节。令 $a = 0$ 即可表明 $\hat{\theta}_{\mathrm{BC}}[\alpha]$（式 (11.33)）的准确性与正确性。
+
+\textbf{†5}［原书第 192 页］\emph{加速 $a$}。这一 $a$ 在式 (11.38) 中表现为 $d\sigma_\phi/d\phi$，即 $\hat{\phi}$ 的标准差随其期望变化的速率。在单参数指数族中，它恰好等于 $d\sigma_\theta/d\theta$ 的三分之一；也就是说，化为正态的变换 $\phi = m(\theta)$ 也会降低标准差的不稳定性，但不会降至零。
+
+得分函数 $\dot{l}_x(\theta)$ 的方差决定了 MLE $\hat{\theta}$ 的标准差（CASI 式 (4.17)--(4.18)）。在单参数指数族中，$a$ 等于 $\dot{l}_x(\theta)$ 的\emph{偏态系数}的六分之一。估计式 (11.40) 也体现了这一联系。在多元指数族（CASI 式 (5.50)）中，偏态系数必须沿“最不利”方向计算，CASI 第 13 章将对此作进一步讨论。R 算法 \texttt{accel}（见本书网站）利用 $B$ 次参数自助重复 $(\hat{\beta}^{*b}, \hat{\theta}^{*b})$ 来估计 $a$。百分位数区间和 BC 区间仅需重复值 $\hat{\theta}^{*b}$，而 BCa 还需要了解底层的指数族。参见 Efron（1987）的第 4、6、7 节。
+
+\textbf{†6}［原书第 195 页］\emph{式 (11.42)}。模型 (11.41) 使 $\hat{\theta} = \sum x_i^2$ 成为一个\term{非中心卡方}{noncentral chi-square}变量，其非中心参数为 $\theta = \sum \mu_i^2$，自由度为 $n$，记作 $\hat{\theta} \sim \chi_{\theta,n}^2$。当 $\hat{\theta} = 20$ 且 $n = 10$ 时，参数自助法分布为 $r \sim \chi_{20,10}^2$。数值计算给出 $\Pr\{\chi_{20,10}^2 \le 20\} = 0.156$，从而得到式 (11.42)。
+
+Efron（1985）研究了模型 (11.41) 中参数 $\theta = t(\boldsymbol{\mu})$ 的置信区间，在这类问题中可以算出三阶精确的置信区间。此类问题的加速 $a$ 等于零，因而 BC 区间就是二阶精确的。实践中，BC 区间通常表现良好；若无法获得加速 $a$，它也是合理的选择。

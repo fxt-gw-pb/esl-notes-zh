@@ -1,0 +1,173 @@
+\subsubsection{SVM 分类器的路径算法\hardmark}
+
+SVM 分类器的正则化参数是代价参数 $C$，或是式 (12.25) 中它的倒数 $\lambda$。常见做法是将 $C$ 设得较大，这往往会导致分类器有一定程度的过拟合。
+
+图 12.6 展示了在不同径向核参数 $\gamma$ 下，混合数据上的测试误差随 $C$ 的变化。当 $\gamma = 5$（窄而尖的核）时，需要最强的正则化（较小的 $C$）。当 $\gamma = 1$（图 12.3 所用取值）时，则需要居中的 $C$ 值。显然，在这类情形下，我们需要确定一个合适的 $C$ 值，或许可以通过交叉验证。这里我们介绍一种路径算法（沿用 3.8 节的思路），用以高效拟合随 $C$ 变化所得的整个 SVM 模型序列。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-6.pdf}   % book: Figure 12.6
+  \caption{混合数据上径向核 SVM 分类器的测试误差随代价参数 $C$ 变化的曲线。每幅子图顶部标出了径向核的尺度参数 $\gamma$：$K_\gamma(x, y) = \exp(-\gamma \|x - y\|^2)$。$C$ 的最优取值很大程度上取决于核的尺度。水平虚线表示贝叶斯错误率。}
+\end{figure}
+
+\begin{supfig}{$C$ 与 $\gamma$ 要一起选}
+\supgraphic[0.98]{S16-cgamma.pdf}
+代码见 \texttt{code/supfig\_S16.py}（\texttt{cgamma}，约 5 分钟）。数据是图 12.6 用的混合数据（200 个训练点，坐标未标准化）。ESL 网站给出了生成这批数据的真概率和密度，所以“测试误差”可以精确算出：在 6831 个格点上，按密度加权真概率给出的误判概率。贝叶斯错误率为 0.210。网格取 $\log_{10} C$ 从 $-2$ 到 4、$\log_{10}\gamma$ 从 $-2$ 到 1.5，共 725 个点，每点都拟合径向核 SVM（R 的 \texttt{e1071} 与 Python 的 \texttt{scikit-learn} 底层都是 LIBSVM）。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 图 12.6 的四条曲线大致是这张图上的四条横线。误差低的区域（白线内，测试误差 $\le 0.23$，占网格的 12\%）是一条斜的谷：$\gamma = 5.6$ 时最好的 $C$ 是 0.18，$\gamma = 1$ 时是 1.8，$\gamma = 0.1$ 时要到 560，大致是 $\gamma$ 缩小 10 倍，$C$ 就要增大约 100 倍。核越宽，函数越平滑，要用更小的惩罚（更大的 $C$）才弯得过来。所以只调一个、另一个用软件默认值，很可能停在谷外。整张网格上最低的测试误差是 0.217（$\gamma = 0.75$，$C = 1.8$）。
+  \item (b) 三处的边界。“刚好”（$\gamma = 1$，$C = 1$）贴着贝叶斯边界，测试误差 0.218。“太灵活”（$\gamma = 10$，$C = 1000$）围着单个训练点画小圈，测试误差 0.341。“太僵硬”（$\gamma = 0.01$，$C = 0.1$）几乎是直线，200 个点全是支持点，测试误差 0.316。
+  \item (c) $\gamma = 1$ 这一行上，三种量随 $C$ 的变化。支持点比例（12.2.2 节说它是留一交叉验证误差的上界）从 1.00 降到 0.40，始终远高于测试误差（0.218--0.307），用来选 $C$ 没有帮助，与原书的说法一致。10 折交叉验证（重复 3 次取平均）的曲线形状与真测试误差相近，但整体低了约 0.05。这不是方法的问题：这 200 个训练点比总体“容易”，贝叶斯规则在它们上面只错 15\%，而按这 200 个点处的真概率平均应错 20\%（总体的贝叶斯错误率是 21\%），而交叉验证只能用这 200 个点来估计误差。在整张网格上用交叉验证选点，选中的是 $\gamma = 5.6$、$C = 0.56$（在谷里，交叉验证误差 0.157），真测试误差 0.235，比最低的 0.217 高一点。$N = 200$ 时，错误率本身的抽样标准误约 0.03，选参数时不必追求网格上的最低点。
+\end{itemize}
+\end{supfig}
+
+使用式 (12.25) 的“损失+惩罚”形式并结合图 12.4 会很方便。由此可得给定 $\lambda$ 值时 $\beta$ 的解：
+\begin{equation}
+  \beta_\lambda = \frac{1}{\lambda} \sum_{i=1}^{N} \alpha_i y_i x_i. \tag{12.33}
+\end{equation}
+这里的 $\alpha_i$ 仍是 Lagrange 乘子，但此时它们全部位于 $[0, 1]$ 中。
+
+图 12.7 说明了这一设定。可以证明，KKT 最优性条件蕴含带标签的点 $(x_i, y_i)$ 落入三个互不相同的组别：
+\begin{itemize}
+  \item 正确分类且位于各自间隔之外的观测。它们满足 $y_i f(x_i) > 1$，Lagrange 乘子 $\alpha_i = 0$。例如橙色点 8、9 和 11，以及蓝色点 1 和 4。
+  \item 恰好位于各自间隔上的观测，满足 $y_i f(x_i) = 1$，Lagrange 乘子 $\alpha_i \in [0, 1]$。例如橙色点 7，以及蓝色点 2 和 6。
+  \item 位于各自间隔之内的观测，满足 $y_i f(x_i) < 1$，且 $\alpha_i = 1$。例如蓝色点 3 和 5，以及橙色点 10 和 12。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-7.pdf}   % book: Figure 12.7
+  \caption{用简单例子说明 SVM 路径算法。左图：该图展示了模型在 $\lambda = 1/2$ 处的状态。“$+1$”点为橙色，“$-1$”点为蓝色。软间隔的宽度为 $2/\|\beta\| = 2 \times 0.587$。两个蓝色点 $\{3, 5\}$ 被误分类，而两个橙色点 $\{10, 12\}$ 虽分类正确，却位于其间隔 $f(x) = +1$ 的错误一侧；这些点均满足 $y_i f(x_i) < 1$。三个方形点 $\{2, 6, 7\}$ 恰好落在各自的间隔上。右图：该图展示了分段线性剖面 $\alpha_i(\lambda)$。位于 $\lambda = 1/2$ 处的水平虚线标示出左图模型对应的各 $\alpha_i$ 的状态。}
+\end{figure}
+
+路径算法的思想如下。初始时 $\lambda$ 很大，间隔 $1/\|\beta_\lambda\|$ 很宽，所有点都位于各自间隔之内，且均有 $\alpha_i = 1$。随着 $\lambda$ 减小，$1/\|\beta_\lambda\|$ 减小，间隔变窄。部分点会从各自间隔内移至间隔外，其 $\alpha_i$ 也随之从 $1$ 变为 $0$。由 $\alpha_i(\lambda)$ 的连续性，这些点在这一过渡期间会在间隔上\emph{停留}。由式 (12.33) 可见，$\alpha_i = 1$ 的点对 $\beta(\lambda)$ 作出固定贡献，而 $\alpha_i = 0$ 的点没有贡献。因此，随着 $\lambda$ 减小，发生变化的仅仅是位于间隔上的那（少数）几个点的 $\alpha_i \in [0, 1]$。由于这些点均满足 $y_i f(x_i) = 1$，这就构成了一小组线性方程，决定了 $\alpha_i(\lambda)$ 以及随之而变的 $\beta_\lambda$ 在这些过渡过程中的变化方式。由此得到每个 $\alpha_i(\lambda)$ 的分段线性路径。路径的折点出现在点跨过间隔之时。图 12.7（右图）展示了左图这一小例子的 $\alpha_i(\lambda)$ 剖面。
+
+尽管我们是针对线性 SVM 介绍这一方法的，但完全相同的思想同样适用于非线性模型，只需将式 (12.33) 替换为
+\begin{equation}
+  f_\lambda(x) = \frac{1}{\lambda} \sum_{i=1}^{N} \alpha_i y_i K(x, x_i). \tag{12.34}
+\end{equation}
+细节可见 Hastie 等（2004）。CRAN 上提供了 R 包 \texttt{svmpath} 用于拟合这些模型。
+
+\subsubsection{用于回归的支持向量机}
+
+本节中，我们说明如何将 SVM 改造用于定量响应的回归问题，使其继承 SVM 分类器的若干性质。我们首先讨论线性回归模型
+\begin{equation}
+  f(x) = x^T \beta + \beta_0, \tag{12.35}
+\end{equation}
+然后再处理非线性推广。为估计 $\beta$，我们考虑最小化
+\begin{equation}
+  H(\beta, \beta_0) = \sum_{i=1}^{N} V(y_i - f(x_i)) + \frac{\lambda}{2} \|\beta\|^2, \tag{12.36}
+\end{equation}
+其中
+\begin{equation}
+  V_\epsilon(r) = \begin{cases}
+    0 & \text{若 } |r| < \epsilon, \\
+    |r| - \epsilon, & \text{否则.}
+  \end{cases} \tag{12.37}
+\end{equation}
+
+这是一种“$\epsilon$ 不敏感”误差度量，忽略大小不足 $\epsilon$ 的误差（图 12.8 左图）。它与支持向量分类设定之间存在粗略类比：在分类设定中，位于决策边界正确一侧且远离边界的点在优化中被忽略。在回归中，这些“低误差”点就是残差较小的点。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-8.pdf}   % book: Figure 12.8
+  \caption{左图展示了支持向量回归机所用的 $\epsilon$ 不敏感误差函数。右图展示了 Huber 稳健回归所用的误差函数（蓝色曲线）。超过 $|c|$ 之后，该函数由二次变为线性。}
+\end{figure}
+
+将其与统计学中稳健回归所用的误差度量作对照颇有意思。最流行的一种由 Huber（1964）提出，形式为
+\begin{equation}
+  V_H(r) = \begin{cases}
+    r^2 / 2 & \text{若 } |r| \le c, \\
+    c|r| - c^2 / 2, & |r| > c,
+  \end{cases} \tag{12.38}
+\end{equation}
+如图 12.8 右图所示。对绝对残差大于预设常数 $c$ 的观测，该函数将其贡献由二次降为线性，从而使拟合对离群值不那么敏感。支持向量误差度量 (12.37) 同样具有线性尾部（在 $\epsilon$ 之外），但除此之外，它还拉平了小残差观测的贡献。
+
+若 $\hat{\beta}, \hat{\beta}_0$ 是 $H$ 的极小值点，可以证明解函数具有如下形式：
+\begin{align}
+  \hat{\beta} &= \sum_{i=1}^{N} (\hat{\alpha}_i^* - \hat{\alpha}_i) x_i, \tag{12.39} \\
+  \hat{f}(x) &= \sum_{i=1}^{N} (\hat{\alpha}_i^* - \hat{\alpha}_i) \langle x, x_i \rangle + \hat{\beta}_0, \tag{12.40}
+\end{align}
+其中 $\hat{\alpha}_i, \hat{\alpha}_i^*$ 为正，且求解二次规划问题
+\[
+  \min_{\alpha_i, \alpha_i^*} \epsilon \sum_{i=1}^{N} (\alpha_i^* + \alpha_i) - \sum_{i=1}^{N} y_i (\alpha_i^* - \alpha_i) + \frac{1}{2} \sum_{i, i'=1}^{N} (\alpha_i^* - \alpha_i)(\alpha_{i'}^* - \alpha_{i'}) \langle x_i, x_{i'} \rangle
+\]
+满足约束条件
+\begin{gather}
+  0 \le \alpha_i,\; \alpha_i^* \le 1/\lambda, \notag \\
+  \sum_{i=1}^{N} (\alpha_i^* - \alpha_i) = 0, \tag{12.41} \\
+  \alpha_i \alpha_i^* = 0. \notag
+\end{gather}
+由于这些约束的性质，通常只有一部分解值 $(\hat{\alpha}_i^* - \hat{\alpha}_i)$ 非零，与之对应的数据值称为支持向量。与分类设定一样，该解仅通过内积 $\langle x_i, x_{i'} \rangle$ 依赖于输入值。因此，我们可以通过定义适当的内积（例如式 (12.22) 中定义的其中之一）将这些方法推广到更丰富的空间。
+
+注意到，准则 (12.36) 带有参数 $\epsilon$ 与 $\lambda$，它们似乎起着不同的作用。$\epsilon$ 是损失函数 $V_\epsilon$ 的参数，正如 $c$ 是 $V_H$ 的参数一样。注意到 $V_\epsilon$ 与 $V_H$ 都依赖于 $y$ 的尺度，从而依赖于 $r$ 的尺度。如果我们对响应变量作缩放（从而改用 $V_H(r/\sigma)$ 与 $V_\epsilon(r/\sigma)$），那么可以考虑为 $c$ 和 $\epsilon$ 采用预设值（在 Gaussian 分布下，取 $c = 1.345$ 可达到 95\% 的效率）。而 $\lambda$ 则是更传统的正则化参数，例如可以通过交叉验证来估计。
+
+\subsubsection{回归与核}
+
+如 12.3.3 节所讨论的，这种核性质并非支持向量机所独有。假设我们考虑用一组基函数 $\{h_m(x)\}, m = 1, 2, \ldots, M$ 来逼近回归函数：
+\begin{equation}
+  f(x) = \sum_{m=1}^{M} \beta_m h_m(x) + \beta_0. \tag{12.42}
+\end{equation}
+为估计 $\beta$ 与 $\beta_0$，我们最小化
+\begin{equation}
+  H(\beta, \beta_0) = \sum_{i=1}^{N} V(y_i - f(x_i)) + \frac{\lambda}{2} \sum \beta_m^2 \tag{12.43}
+\end{equation}
+其中 $V(r)$ 是某种一般的误差度量。对任意选取的 $V(r)$，解 $\hat{f}(x) = \sum \hat{\beta}_m h_m(x) + \hat{\beta}_0$ 均具有如下形式：
+\begin{equation}
+  \hat{f}(x) = \sum_{i=1}^{N} \hat{a}_i K(x, x_i) \tag{12.44}
+\end{equation}
+其中 $K(x, y) = \sum_{m=1}^{M} h_m(x) h_m(y)$。注意到，这与第 5 章和第 6 章中讨论的径向基函数展开以及正则化估计具有相同的形式。
+
+为具体起见，我们来推导 $V(r) = r^2$ 的情形。设 $\mathbf{H}$ 为 $N \times M$ 基矩阵，其第 $im$ 个元素为 $h_m(x_i)$，并假定 $M > N$ 且很大。为简便起见，我们假定 $\beta_0 = 0$，或将常数项吸收进 $h$ 中；另一种处理见习题 12.3。
+
+我们通过最小化惩罚最小二乘准则来估计 $\beta$：
+\begin{equation}
+  H(\beta) = (\mathbf{y} - \mathbf{H}\beta)^T (\mathbf{y} - \mathbf{H}\beta) + \lambda \|\beta\|^2. \tag{12.45}
+\end{equation}
+其解为
+\begin{equation}
+  \hat{\mathbf{y}} = \mathbf{H}\hat{\beta} \tag{12.46}
+\end{equation}
+其中 $\hat{\beta}$ 由下式确定：
+\begin{equation}
+  -\mathbf{H}^T (\mathbf{y} - \mathbf{H}\hat{\beta}) + \lambda \hat{\beta} = 0. \tag{12.47}
+\end{equation}
+由此看来，我们似乎需要计算变换后空间中的 $M \times M$ 内积矩阵。然而，我们可以左乘 $\mathbf{H}$ 得到
+\begin{equation}
+  \mathbf{H}\hat{\beta} = (\mathbf{H}\mathbf{H}^T + \lambda \mathbf{I})^{-1} \mathbf{H}\mathbf{H}^T \mathbf{y}. \tag{12.48}
+\end{equation}
+$N \times N$ 矩阵 $\mathbf{H}\mathbf{H}^T$ 由成对观测 $i, i'$ 之间的内积组成，也就是内积核的取值 $\{\mathbf{H}\mathbf{H}^T\}_{i, i'} = K(x_i, x_{i'})$。在这一情形下容易直接证明式 (12.44)，即任意 $x$ 处的预测值满足
+\begin{align}
+  \hat{f}(x) &= h(x)^T \hat{\beta} \notag \\
+  &= \sum_{i=1}^{N} \hat{\alpha}_i K(x, x_i), \tag{12.49}
+\end{align}
+其中 $\hat{\alpha} = (\mathbf{H}\mathbf{H}^T + \lambda \mathbf{I})^{-1} \mathbf{y}$。与支持向量机一样，我们不必指定或计算庞大的函数集 $h_1(x), h_2(x), \ldots, h_M(x)$。只需在 $N$ 个训练点上对各 $i, i'$ 计算内积核 $K(x_i, x_{i'})$，并在待预测点 $x$ 处求值即可。例如，审慎选取 $h_m$（如特定易于计算的核 $K$ 的特征函数），可使计算 $\mathbf{H}\mathbf{H}^T$ 的代价仅为对 $K$ 求值 $N^2/2$ 次，而非直接计算的代价 $N^2 M$。
+
+\begin{supderiv}[补充推导：式 (12.47) 怎样只用 $N \times N$ 的核矩阵]
+把式 (12.47) 改写成 $\hat\beta = \mathbf{H}^T \hat\alpha$，其中 $\hat\alpha = (\mathbf{y} - \mathbf{H}\hat\beta)/\lambda$ 是 $N$ 维向量。于是
+\begin{align*}
+  \lambda\hat\alpha &= \mathbf{y} - \mathbf{H}\mathbf{H}^T\hat\alpha \tag*{\small （把 $\hat\beta = \mathbf{H}^T\hat\alpha$ 代回 $\hat\alpha$ 的定义）}\\
+  \hat\alpha &= (\mathbf{H}\mathbf{H}^T + \lambda\mathbf{I})^{-1}\mathbf{y}, \\
+  \mathbf{H}\hat\beta &= \mathbf{H}\mathbf{H}^T\hat\alpha = \mathbf{H}\mathbf{H}^T(\mathbf{H}\mathbf{H}^T + \lambda\mathbf{I})^{-1}\mathbf{y}, \tag*{\small （与式 (12.48) 相同：两个矩阵可交换）}\\
+  \hat f(x) &= h(x)^T\mathbf{H}^T\hat\alpha = \textstyle\sum_i \hat\alpha_i\, h(x)^T h(x_i) = \sum_i \hat\alpha_i K(x, x_i). \tag*{\small （即式 (12.49)）}
+\end{align*}
+等价地，$(\mathbf{H}^T\mathbf{H} + \lambda\mathbf{I}_M)^{-1}\mathbf{H}^T = \mathbf{H}^T(\mathbf{H}\mathbf{H}^T + \lambda\mathbf{I}_N)^{-1}$：左边解 $M \times M$ 的方程组，右边解 $N \times N$ 的。$M$ 很大甚至无穷时用右边，这就是核方法的全部计算技巧。这一步要用到 $\lambda\hat\beta = \mathbf{H}^T(\cdots)$，即解落在 $\mathbf{H}$ 的行空间里；换成 $L_1$ 惩罚，最优性条件里出现的是次梯度 $\mathrm{sign}(\hat\beta)$，$\hat\beta$ 不再能写成 $\mathbf{H}^T\hat\alpha$，这就是下一段说的性质不成立。
+\end{supderiv}
+
+不过注意到，这一性质依赖于惩罚项中平方范数 $\|\beta\|^2$ 的选择。例如，对 $L_1$ 范数 $|\beta|$ 该性质便不成立，而后者可能会导出更优的模型。
+
+\subsubsection{讨论}
+
+支持向量机可以推广到多类问题，本质上是通过求解多个两类问题来实现的。为每一对类别构造一个分类器，最终判别由占优最多者决定（Kressel，1999；Friedman，1996；Hastie 与 Tibshirani，1998）。或者，也可以像 12.3.3 节那样，将多项损失函数与合适的核结合使用。SVM 在许多其他监督学习与无监督学习问题中也有应用。在撰写本书之际，经验证据表明它在许多实际学习问题上表现良好。
+
+最后，我们提及支持向量机与结构风险最小化（7.9 节）之间的联系。假设训练点（或其基展开）包含在半径为 $R$ 的球体内，并如式 (12.2) 那样设 $G(x) = \mathrm{sign}[f(x)] = \mathrm{sign}[\beta^T x + \beta_0]$。那么可以证明，函数类 $\{G(x), \|\beta\| \le A\}$ 的 VC 维 $h$ 满足
+\begin{equation}
+  h \le R^2 A^2. \tag{12.50}
+\end{equation}
+若 $f(x)$ 在 $\|\beta\| \le A$ 的约束下最优地分离了训练数据，则就训练集而言，至少以 $1 - \eta$ 的概率有（Vapnik，1996，第 139 页）：
+\begin{equation}
+  \mathrm{Error}_{\mathrm{Test}} \le 4 \frac{h[\log(2N/h) + 1] - \log(\eta/4)}{N}. \tag{12.51}
+\end{equation}
+
+支持向量分类器是最早能够导出有用的 VC 维上界、从而得以实施 SRM 方案的实用学习方法之一。然而在推导过程中，需要用球体包住数据点——这一过程依赖于特征的观测值。因此严格来说，该函数类的 VC 复杂度并非在看到特征之前就已先验固定。
+
+正则化参数 $C$ 控制着分类器 VC 维的一个上界。遵循 SRM 范式，我们可以通过最小化式 (12.51) 给出的测试误差上界来选择 $C$。然而，尚不清楚这种做法相比用交叉验证选择 $C$ 是否具有任何优势。

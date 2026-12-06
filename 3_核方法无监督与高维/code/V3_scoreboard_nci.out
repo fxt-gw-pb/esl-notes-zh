@@ -1,0 +1,51 @@
+
+nci 用时 0.1 分钟
+nci：64 株 × 6830 个基因；主要类别 8 类共 57 株；K = 8；子抽样 100 次；零数据 20 份（稳定性用前 5 份、每份 20 次子抽样）
+   method   ari  stab   sil stab_null sil_null sil_null_max k562_same mcf7_same
+       km 0.466 0.779 0.120     0.540   0.0589       0.0731      TRUE      TRUE
+  km_pc10 0.332 0.569 0.115     0.535   0.0551       0.0738      TRUE      TRUE
+     ward 0.474 0.767 0.109     0.457   0.0449       0.0557      TRUE      TRUE
+ complete 0.330 0.730 0.104     0.384   0.0342       0.0489      TRUE      TRUE
+  avg_cor 0.374 0.808 0.188     0.571   0.0883       0.1195      TRUE      TRUE
+              sizes
+  15/14/9/8/6/5/4/3
+ 14/13/11/9/6/4/4/3
+  16/13/9/7/7/5/4/3
+ 21/11/10/9/6/3/2/2
+  23/12/9/8/4/3/3/2
+前 2 / 10 个主成分解释的方差：23.2% / 51.9%
+km 各类分布：
+             
+lab           1 2 3 4 5 6 7 8
+  BREAST      0 0 0 2 2 2 1 0
+  CNS         0 0 0 0 0 5 0 0
+  COLON       1 6 0 0 0 0 0 0
+  K562A-repro 0 0 1 0 0 0 0 0
+  K562B-repro 0 0 1 0 0 0 0 0
+  LEUKEMIA    0 0 1 0 0 0 0 5
+  MCF7A-repro 0 0 0 0 1 0 0 0
+  MCF7D-repro 0 0 0 0 1 0 0 0
+  MELANOMA    0 0 0 7 0 0 1 0
+  NSCLC       6 0 0 0 0 0 3 0
+  OVARIAN     5 0 0 0 0 0 1 0
+  PROSTATE    2 0 0 0 0 0 0 0
+  RENAL       0 0 0 0 0 1 8 0
+  UNKNOWN     0 0 0 0 0 0 1 0
+avg_cor 各类分布：
+             
+lab           1 2 3 4 5 6 7 8
+  BREAST      3 0 0 0 0 2 0 2
+  CNS         5 0 0 0 0 0 0 0
+  COLON       0 0 0 0 0 7 0 0
+  K562A-repro 0 0 0 0 1 0 0 0
+  K562B-repro 0 0 0 0 1 0 0 0
+  LEUKEMIA    0 0 0 0 6 0 0 0
+  MCF7A-repro 0 0 0 0 0 1 0 0
+  MCF7D-repro 0 0 0 0 0 1 0 0
+  MELANOMA    1 0 0 0 0 0 0 7
+  NSCLC       3 0 0 3 0 1 2 0
+  OVARIAN     1 1 4 0 0 0 0 0
+  PROSTATE    0 2 0 0 0 0 0 0
+  RENAL       9 0 0 0 0 0 0 0
+  UNKNOWN     1 0 0 0 0 0 0 0
+EXIT 0

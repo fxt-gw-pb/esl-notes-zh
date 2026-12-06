@@ -1,0 +1,49 @@
+\subsection{计算方面的考虑}
+
+核回归、局部回归与密度估计都是基于记忆的方法：模型就是整个训练数据集，拟合是在求值或预测时完成的。在许多实时应用中，这可能使这类方法不可行。
+
+在单个观测 $x_0$ 处拟合的计算代价为 $O(N)$ 次浮点运算（flops），过于简单的情形（如矩形核）除外。相比之下，含 $M$ 个基函数的展开式单次求值的代价为 $O(M)$，且通常有 $M \sim O(\log N)$。基函数方法的初始代价至少为 $O(NM^2 + M^3)$。
+
+核方法的平滑参数 $\lambda$ 通常离线确定，例如采用交叉验证，代价为 $O(N^2)$ 次浮点运算。
+
+局部回归的常用实现——例如 S-PLUS 和 R 中的 \texttt{loess} 函数以及 \texttt{locfit} 过程（Loader，1999）——采用三角剖分方案来减少计算量。它们在 $M$ 个精心选取的位置上精确计算拟合值（$O(NM)$），再利用融合技术插值得到其余位置的拟合值（每次求值 $O(M)$）。
+
+\subsection{文献注记}
+
+关于核方法的文献十分庞大，我们在此不打算加以总结。相反，我们列出几份优秀的参考资料，它们本身就附有详尽的参考文献目录。Loader（1999）对局部回归与局部似然作了极佳的阐述，同时还介绍了用于拟合这些模型的最先进软件。Fan 与 Gijbels（1996）则从更偏理论的视角阐述了这些模型。Hastie 与 Tibshirani（1990）在加性建模的背景下讨论了局部回归。Silverman（1986）对密度估计作了很好的概述，Scott（1992）也是如此。
+
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{6.\arabic*}, leftmargin=*]
+  \item 证明：采用固定度量带宽 $\lambda$ 与 Gaussian 核的 Nadaraya--Watson 核平滑是可微的。对于 Epanechnikov 核可以得出什么结论？对于采用自适应最近邻带宽 $\lambda(x_0)$ 的 Epanechnikov 核又可以得出什么结论？
+
+  \item \recmark{} 证明：对于局部线性回归，有 $\sum_{i=1}^{N} (x_i - x_0) l_i(x_0) = 0$。定义 $b_j(x_0) = \sum_{i=1}^{N} (x_i - x_0)^j l_i(x_0)$。证明对任意次数的局部多项式回归（包括局部常数回归），均有 $b_0(x_0) = 1$。证明：对于 $k$ 次局部多项式回归，所有 $j \in \{1, 2, \ldots, k\}$ 均满足 $b_j(x_0) = 0$。这对偏倚意味着什么？
+
+  \item 证明 $\|l(x)\|$（6.1.2 节）随局部多项式次数的增加而增大。
+
+  \item 假设 $p$ 个预测变量 $X$ 由相对光滑的模拟曲线在 $p$ 个等距横坐标值处采样得到。记预测变量的条件协方差矩阵为 $\mathrm{Cov}(X \mid Y) = \symbf{\Sigma}$，并假定它随 $Y$ 变化不大。讨论对式 (6.14) 中的度量采用 \emph{Mahalanobis} 选择 $\mathbf{A} = \symbf{\Sigma}^{-1}$ 的性质。这与 $\mathbf{A} = \mathbf{I}$ 相比如何？你将如何构造一个核 $\mathbf{A}$，使其在距离度量中 (a) 降低高频成分的权重；(b) 完全忽略它们？
+
+  \item \recmark{} 证明：拟合形如式 (6.19) 的局部常数多项 logit 模型，等价于使用核权重为 $K_\lambda(x_0, x_i)$ 的 Nadaraya--Watson 核平滑器分别平滑每个类别的二分类响应指示变量。
+
+  \item 假设你手头只有用于拟合局部回归的软件，但可以精确指定拟合中包含哪些单项式。你将如何利用该软件拟合关于部分变量的变系数模型？
+
+  \item \recmark{} 推导局部多项式回归的留一交叉验证残差平方和表达式。
+
+  \item 假设对于连续响应变量 $Y$ 与预测变量 $X$，我们用多元 Gaussian 核估计量对 $X, Y$ 的联合密度建模。注意到此时的核为乘积核 $\phi_\lambda(X)\phi_\lambda(Y)$。证明：由这一估计导出的条件均值 $\mathrm{E}(Y \mid X)$ 是 Nadaraya--Watson 估计量。给出一个合适的核以估计连续变量 $X$ 与离散变量 $Y$ 的联合分布，从而将这一结果推广至分类问题。
+
+  \item \recmark{} 从 (a) 模型假定和 (b) 估计两个方面，探讨朴素贝叶斯模型 (6.27) 与广义加性 logistic 回归模型之间的差异。若所有变量 $X_k$ 都是离散的，关于相应的 GAM 你能得出什么结论？
+
+  \item \recmark{} 假设我们有 $N$ 个由模型 $y_i = f(x_i) + \varepsilon_i$ 生成的样本，其中 $\varepsilon_i$ 独立同分布，均值为零、方差为 $\sigma^2$，且假定 $x_i$ 为固定（非随机）的。我们用平滑参数为 $\lambda$ 的线性平滑器（局部回归、平滑样条等）估计 $f$。因此，拟合值向量为 $\hat{\mathbf{f}} = \mathbf{S}_\lambda \mathbf{y}$。考虑在这 $N$ 个输入值处预测新响应的\emph{样本内}预测误差
+  \begin{equation}
+    \mathrm{PE}(\lambda) = \mathrm{E}\,\frac{1}{N}\sum_{i=1}^{N} (y_i^* - \hat{f}_\lambda(x_i))^2. \tag{6.34}
+  \end{equation}
+  证明：训练数据上的平均残差平方 $\mathrm{ASR}(\lambda)$ 是 $\mathrm{PE}(\lambda)$ 的有偏估计（偏乐观），而
+  \begin{equation}
+    C_\lambda = \mathrm{ASR}(\lambda) + \frac{2\sigma^2}{N}\,\mathrm{trace}(\mathbf{S}_\lambda) \tag{6.35}
+  \end{equation}
+  是无偏的。
+
+  \item 证明：对于 Gaussian 混合模型 (6.32)，其似然函数的极大值为 $+\infty$，并说明如何达到这一极大值。
+
+  \item 编写一个计算机程序，执行局部线性判别分析。在每个查询点 $x_0$ 处，训练数据由加权核赋予权重 $K_\lambda(x_0, x_i)$，线性决策边界（见 4.3 节）所需的各项要素均通过加权平均计算。在 \texttt{zipcode} 数据上试用你的程序，给出一组预先选定的五个 $\lambda$ 取值对应的训练误差与测试误差。\texttt{zipcode} 数据可从本书网站 \url{www-stat.stanford.edu/ElemStatLearn} 获取。
+\end{enumerate}

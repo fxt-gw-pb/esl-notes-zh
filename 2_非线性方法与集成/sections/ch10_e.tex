@@ -1,0 +1,70 @@
+\subsection{Boosting 树}
+
+回归树与分类树已在 9.2 节中详细讨论。它们将全部预测变量联合取值的空间划分为若干不相交的区域 $R_j$（$j = 1, 2, \ldots, J$），由树的终端结点表示。每个这样的区域都赋予一个常数 $\gamma_j$，预测规则为
+\[
+  x \in R_j \Rightarrow f(x) = \gamma_j.
+\]
+因此，一棵树可以形式化地表示为
+\begin{equation}
+  T(x; \Theta) = \sum_{j=1}^{J} \gamma_j I(x \in R_j), \tag{10.25}
+\end{equation}
+其中参数为 $\Theta = \{R_j, \gamma_j\}_1^J$。$J$ 通常视为元参数。参数通过最小化经验风险求得：
+\begin{equation}
+  \hat{\Theta} = \arg\min_{\Theta} \sum_{j=1}^{J} \sum_{x_i \in R_j} L(y_i, \gamma_j). \tag{10.26}
+\end{equation}
+这是一个极为棘手的组合优化问题，我们通常只能接受近似次优解。将这一优化问题拆分为两部分会很有用：
+\begin{description}
+  \item[给定 $R_j$ 求 $\gamma_j$：] 给定 $R_j$ 时，估计 $\gamma_j$ 通常非常简单，常常就是 $\hat{\gamma}_j = \bar{y}_j$，即落入区域 $R_j$ 内各 $y_i$ 的均值。对于误分类损失，$\hat{\gamma}_j$ 为落入区域 $R_j$ 内观测的众数类别。
+  \item[求 $R_j$：] 这是困难的部分，我们对此寻找近似解。还要注意到，寻找 $R_j$ 同时也需要估计 $\gamma_j$。典型的策略是采用贪心的自顶向下递归划分算法来寻找 $R_j$。此外，为了优化 $R_j$，有时还需要用更光滑、更方便的准则来近似式 (10.26)：
+  \begin{equation}
+    \tilde{\Theta} = \arg\min_{\Theta} \sum_{i=1}^{N} \tilde{L}(y_i, T(x_i; \Theta)). \tag{10.27}
+  \end{equation}
+  随后，给定 $\hat{R}_j = \tilde{R}_j$，即可使用原始准则更精确地估计 $\gamma_j$。
+\end{description}
+我们在 9.2 节中对分类树描述过此类策略。在生长树（确定 $R_j$）时，以 Gini 指数取代误分类损失。
+
+boosting 树模型是这类树之和，
+\begin{equation}
+  f_M(x) = \sum_{m=1}^{M} T(x; \Theta_m), \tag{10.28}
+\end{equation}
+通过向前分步方式归纳得到（算法 10.2）。在向前分步过程的每一步，给定当前模型 $f_{m-1}(x)$，需要求解
+\begin{equation}
+  \hat{\Theta}_m = \arg\min_{\Theta_m} \sum_{i=1}^{N} L\bigl(y_i, f_{m-1}(x_i) + T(x_i; \Theta_m)\bigr) \tag{10.29}
+\end{equation}
+以确定下一棵树的区域集合与常数 $\Theta_m = \{R_{jm}, \gamma_{jm}\}_1^{J_m}$。
+
+给定区域 $R_{jm}$ 后，求各区域中的最优常数 $\gamma_{jm}$ 通常很直接：
+\begin{equation}
+  \hat{\gamma}_{jm} = \arg\min_{\gamma_{jm}} \sum_{x_i \in R_{jm}} L\bigl(y_i, f_{m-1}(x_i) + \gamma_{jm}\bigr). \tag{10.30}
+\end{equation}
+寻找区域则很困难，甚至比单棵树的情形还要困难。在少数特殊情形下，问题会得以简化。
+
+对于平方误差损失，式 (10.29) 的求解并不比单棵树更难。其解恰好是最优预测当前残差 $y_i - f_{m-1}(x_i)$ 的回归树，且 $\hat{\gamma}_{jm}$ 为各相应区域中这些残差的均值。
+
+对于两类分类与指数损失，这种分步方法会导出对分类树做 boosting 的 AdaBoost 方法（算法 10.1）。特别地，若将树 $T(x; \Theta_m)$ 限制为缩放分类树，则我们在 10.4 节中已经证明，式 (10.29) 的解就是使加权错误率 $\sum_{i=1}^{N} w_i^{(m)} I(y_i \neq T(x_i; \Theta_m))$ 最小化的树，其中权重为 $w_i^{(m)} = e^{-y_i f_{m-1}(x_i)}$。所谓缩放分类树，是指 $\beta_m T(x; \Theta_m)$，且限定 $\gamma_{jm} \in \{-1, 1\}$。
+
+不加这一限制时，式 (10.29) 在指数损失下仍可化简为针对新树的加权指数准则：
+\begin{equation}
+  \hat{\Theta}_m = \arg\min_{\Theta_m} \sum_{i=1}^{N} w_i^{(m)} \exp[-y_i T(x_i; \Theta_m)]. \tag{10.31}
+\end{equation}
+以这一加权指数损失作为切分准则，很容易实现一种贪心递归划分算法。给定 $R_{jm}$ 时，可以证明（习题 10.7），式 (10.30) 的解为各相应区域中的加权对数比值\footnote{译注：式 (10.32) 前有系数 $1/2$，严格说是加权对数比值的一半，与 10.5 节式 (10.16) 一致。}
+\begin{equation}
+  \hat{\gamma}_{jm} = \frac{1}{2} \log \frac{\sum_{x_i \in R_{jm}} w_i^{(m)} I(y_i = 1)}{\sum_{x_i \in R_{jm}} w_i^{(m)} I(y_i = -1)}. \tag{10.32}
+\end{equation}
+\begin{supderiv}[补充推导：式 (10.31)、(10.32) 与切分准则 $2\sqrt{W_j^{+}W_j^{-}}$]
+指数损失可以拆成乘积：$L(y_i, f_{m-1}(x_i) + T(x_i; \Theta_m)) = e^{-y_i f_{m-1}(x_i)} e^{-y_i T(x_i; \Theta_m)} = w_i^{(m)} e^{-y_i T(x_i; \Theta_m)}$，所以式 (10.29) 就是式 (10.31)。给定区域后，记 $R_{jm}$ 中 $y = 1$ 与 $y = -1$ 的观测权重之和为 $W_j^{+}$、$W_j^{-}$，区域内的损失为 $W_j^{+} e^{-\gamma} + W_j^{-} e^{\gamma}$，对 $\gamma$ 求极小得式 (10.32)，$\hat{\gamma}_{jm} = \frac{1}{2}\log(W_j^{+}/W_j^{-})$（习题 10.7）。代回去，区域内的极小损失为
+\begin{align*}
+  W_j^{+}\sqrt{W_j^{-}/W_j^{+}} + W_j^{-}\sqrt{W_j^{+}/W_j^{-}} = 2\sqrt{W_j^{+}W_j^{-}},
+\end{align*}
+所以按式 (10.31) 长树，就是每次选使 $\sum_j 2\sqrt{W_j^{+}W_j^{-}}$ 最小的切分。它与 9.2.3 节按 Gini 指数切分时的准则（结点 Gini 指数 $2p(1 - p)$ 乘结点权重，即 $2W_j^{+}W_j^{-}/(W_j^{+} + W_j^{-})$）一样，在区域只含一类时取最小值 0，只是形状不同。
+\begin{itemize}[leftmargin=1.5em]
+  \item 区域只含一类时（例如 $W_j^{-} = 0$），$\hat{\gamma}_{jm} = +\infty$。实际计算时给 $W_j^{\pm}$ 各加一个很小的正数（Friedman 等，2000）；这与 logistic 回归在完全分离时系数趋于无穷是同一回事。
+  \item 若限定 $\gamma_{jm} \in \{-\beta, \beta\}$（缩放分类树），就回到 10.4 节：先选加权误分类率最小的树，再按式 (10.12) 定 $\beta$。
+  \item 10.4 节复现框里与原书图 10.2 吻合的，正是这种实值树桩。
+\end{itemize}
+\end{supderiv}
+这需要专门的树生长算法；在实践中，我们更偏好下文介绍的近似方法，它使用加权最小二乘回归树。
+
+在回归中以绝对误差或 Huber 损失 (10.23) 这类损失准则替代平方误差损失，在分类中以偏差 (10.22) 替代指数损失，有助于提高 boosting 树的稳健性。遗憾的是，与相应的非稳健准则不同，这些稳健准则并不会导出简单而快速的 boosting 算法。
+
+对于更一般的损失准则，给定 $R_{jm}$ 后，求解式 (10.30) 通常也很直接，因为它只是一个简单的“位置”估计。对于绝对损失，它恰好是各相应区域中残差的中位数。对于其他准则，求解式 (10.30) 存在快速的迭代算法，且通常其更快的“单步”近似便已足够。问题在于树归纳。对于这些更一般的损失准则，不存在求解式 (10.29) 的简单快速算法，因此类似式 (10.27) 的近似便必不可少。

@@ -1,0 +1,120 @@
+\subsection{线性判别分析}
+
+分类的决策理论（2.4 节）告诉我们，为实现最优分类，需要知道类别后验概率 $\Pr(G \mid X)$。设 $f_k(x)$ 为类别 $G = k$ 中 $X$ 的类别条件密度，$\pi_k$ 为类别 $k$ 的先验概率，满足 $\sum_{k=1}^{K} \pi_k = 1$。简单应用贝叶斯定理可得
+\begin{equation}
+  \Pr(G = k \mid X = x) = \frac{f_k(x)\pi_k}{\sum_{\ell=1}^{K} f_\ell(x)\pi_\ell}. \tag{4.7}
+\end{equation}
+我们看到，就分类能力而言，知道 $f_k(x)$ 几乎等价于知道 $\Pr(G = k \mid X = x)$。
+
+许多技术基于类别密度的模型：
+\begin{itemize}
+  \item 线性判别分析与二次判别分析采用 Gaussian 密度；
+  \item 更灵活的 Gaussian 混合允许非线性决策边界（6.8 节）；
+  \item 对每个类别密度作一般的非参数密度估计具有最大的灵活性（6.6.2 节）；
+  \item \term{朴素贝叶斯}{Naive Bayes}模型是前一种情形的变体，假定每个类别密度均为边际密度的乘积，即假定在每个类别内部各输入条件独立（6.6.3 节）。
+\end{itemize}
+假设我们将每个类别密度建模为多元 Gaussian 分布
+\begin{equation}
+  f_k(x) = \frac{1}{(2\pi)^{p/2}|\symbf{\Sigma}_k|^{1/2}} e^{-\frac{1}{2}(x - \mu_k)^T \symbf{\Sigma}_k^{-1} (x - \mu_k)}. \tag{4.8}
+\end{equation}
+
+当我们假定各类别具有共同的协方差矩阵 $\symbf{\Sigma}_k = \symbf{\Sigma}\ \forall k$ 时，便得到了线性判别分析（LDA）这一特例。比较两个类别 $k$ 与 $\ell$ 时，只需考察对数比，我们看到
+\begin{align}
+  \log \frac{\Pr(G = k \mid X = x)}{\Pr(G = \ell \mid X = x)}
+  &= \log \frac{f_k(x)}{f_\ell(x)} + \log \frac{\pi_k}{\pi_\ell} \notag \\
+  &= \log \frac{\pi_k}{\pi_\ell} - \frac{1}{2}(\mu_k + \mu_\ell)^T \symbf{\Sigma}^{-1} (\mu_k - \mu_\ell) \tag{4.9} \\
+  &\quad + x^T \symbf{\Sigma}^{-1} (\mu_k - \mu_\ell), \notag
+\end{align}
+这是一个关于 $x$ 的线性方程。协方差矩阵相等使归一化因子以及指数中的二次部分相互抵消。这一线性对数比值函数表明，类别 $k$ 与 $\ell$ 之间的决策边界——即满足 $\Pr(G = k \mid X = x) = \Pr(G = \ell \mid X = x)$ 的点集——关于 $x$ 是线性的，在 $p$ 维空间中是一个超平面。这对任意一对类别自然都成立，因此所有决策边界都是线性的。如果我们将 $\mathbb{R}^p$ 划分为归入类别 1、类别 2 等的区域，这些区域将由超平面分隔。图 4.5（左图）展示了一个包含三个类别且 $p = 2$ 的理想化例子。这里数据确实来自三个具有共同协方差矩阵的 Gaussian 分布。我们在图中绘出了对应于 95\% 最高概率密度的等高线，以及各类别的质心。注意，决策边界并非连接各质心线段的垂直平分线。如果协方差 $\symbf{\Sigma}$ 是球形的 $\sigma^2 \mathbf{I}$，且各类别先验概率相等，决策边界就会是这些垂直平分线。由式 (4.9) 我们看到，\term{线性判别函数}{linear discriminant functions}
+\begin{equation}
+  \delta_k(x) = x^T \symbf{\Sigma}^{-1} \mu_k - \frac{1}{2} \mu_k^T \symbf{\Sigma}^{-1} \mu_k + \log \pi_k \tag{4.10}
+\end{equation}
+是对该决策规则的等价描述，其中 $G(x) = \operatorname{argmax}_k \delta_k(x)$。
+
+\begin{supderiv}[补充推导：由式 (4.8) 推出式 (4.9) 与线性判别函数 (4.10)]
+假定各类先验 $\pi_k > 0$，且具有共同的正定协方差矩阵 $\symbf{\Sigma}_k = \symbf{\Sigma}$（$\forall k$），故 $\symbf{\Sigma}^{-1}$ 亦对称：$(\symbf{\Sigma}^{-1})^T = \symbf{\Sigma}^{-1}$。
+
+第一步，由式 (4.7) 与式 (4.8) 推导两类对数后验比 (4.9)。取任意两类 $k$ 与 $\ell$，先按贝叶斯定理 (4.7) 消去共同分母 $\sum_{m=1}^{K} f_m(x)\pi_m$，再代入 $\symbf{\Sigma}_k = \symbf{\Sigma}_\ell = \symbf{\Sigma}$ 的多元 Gaussian 密度 (4.8)：
+\begin{align*}
+\log \frac{\Pr(G = k \mid X = x)}{\Pr(G = \ell \mid X = x)}
+&= \log \frac{f_k(x)\pi_k}{f_\ell(x)\pi_\ell} \tag*{\small （式 (4.7) 相除，分母消去）} \\
+&= \log \frac{\pi_k}{\pi_\ell} + \log \frac{f_k(x)}{f_\ell(x)} \tag*{\small （拆分乘积的对数）} \\
+&= \log \frac{\pi_k}{\pi_\ell} - \frac{1}{2}(x - \mu_k)^T \symbf{\Sigma}^{-1}(x - \mu_k) \\
+&\quad + \frac{1}{2}(x - \mu_\ell)^T \symbf{\Sigma}^{-1}(x - \mu_\ell). \tag*{\small （共同归一化常数 $(2\pi)^{-p/2}|\symbf{\Sigma}|^{-1/2}$ 抵消）}
+\end{align*}
+对二次型展开时，因为 $\mu_k^T \symbf{\Sigma}^{-1} x$ 是标量，取转置值不变，又由 $(\symbf{\Sigma}^{-1})^T = \symbf{\Sigma}^{-1}$ 得 $\mu_k^T \symbf{\Sigma}^{-1} x = (\mu_k^T \symbf{\Sigma}^{-1} x)^T = x^T \symbf{\Sigma}^{-1} \mu_k$，所以
+\[
+(x - \mu_k)^T \symbf{\Sigma}^{-1}(x - \mu_k)
+= x^T \symbf{\Sigma}^{-1} x - 2x^T \symbf{\Sigma}^{-1} \mu_k + \mu_k^T \symbf{\Sigma}^{-1} \mu_k,
+\]
+对类别 $\ell$ 同理。将两者代回上式：
+\begin{align*}
+\log \frac{\Pr(G = k \mid X = x)}{\Pr(G = \ell \mid X = x)}
+&= \log \frac{\pi_k}{\pi_\ell} - \frac{1}{2}\big(x^T \symbf{\Sigma}^{-1} x - 2x^T \symbf{\Sigma}^{-1} \mu_k + \mu_k^T \symbf{\Sigma}^{-1} \mu_k\big) \\
+&\quad + \frac{1}{2}\big(x^T \symbf{\Sigma}^{-1} x - 2x^T \symbf{\Sigma}^{-1} \mu_\ell + \mu_\ell^T \symbf{\Sigma}^{-1} \mu_\ell\big) \tag*{\small （代入二次型展开）} \\
+&= \log \frac{\pi_k}{\pi_\ell} - \frac{1}{2}\big(\mu_k^T \symbf{\Sigma}^{-1} \mu_k - \mu_\ell^T \symbf{\Sigma}^{-1} \mu_\ell\big) \\
+&\quad + x^T \symbf{\Sigma}^{-1}(\mu_k - \mu_\ell) \tag*{\small （$-\frac{1}{2}x^T \symbf{\Sigma}^{-1} x$ 与 $+\frac{1}{2}x^T \symbf{\Sigma}^{-1} x$ 抵消）} \\
+&= \log \frac{\pi_k}{\pi_\ell} - \frac{1}{2}(\mu_k + \mu_\ell)^T \symbf{\Sigma}^{-1}(\mu_k - \mu_\ell) \\
+&\quad + x^T \symbf{\Sigma}^{-1}(\mu_k - \mu_\ell). \tag*{\small （因 $\mu_\ell^T \symbf{\Sigma}^{-1} \mu_k = \mu_k^T \symbf{\Sigma}^{-1} \mu_\ell$，交叉项相消，即式 (4.9)）}
+\end{align*}
+由于关于 $x$ 的二次项在共同协方差假定下完全抵消，式 (4.9) 仅在末项中一次出现 $x$，因而是 $x$ 的线性函数。
+
+第二步，由上式读出线性判别函数 (4.10)。将倒数第二步按类别下标 $k$ 与 $\ell$ 分组整理：
+\begin{align*}
+\log \frac{\Pr(G = k \mid X = x)}{\Pr(G = \ell \mid X = x)}
+&= \left(x^T \symbf{\Sigma}^{-1} \mu_k - \frac{1}{2}\mu_k^T \symbf{\Sigma}^{-1} \mu_k + \log \pi_k\right) \\
+&\quad - \left(x^T \symbf{\Sigma}^{-1} \mu_\ell - \frac{1}{2}\mu_\ell^T \symbf{\Sigma}^{-1} \mu_\ell + \log \pi_\ell\right) \tag*{\small （拆分 $\log(\pi_k/\pi_\ell)$ 并按 $k, \ell$ 归类）} \\
+&= \delta_k(x) - \delta_\ell(x), \tag*{\small （记括号内为式 (4.10) 的 $\delta_k(x)$）}
+\end{align*}
+其中 $\delta_k(x) = x^T \symbf{\Sigma}^{-1} \mu_k - \frac{1}{2}\mu_k^T \symbf{\Sigma}^{-1} \mu_k + \log \pi_k$。于是对任意两类 $k, \ell$，
+\[
+\Pr(G = k \mid X = x) > \Pr(G = \ell \mid X = x)
+\iff \log \frac{\Pr(G = k \mid X = x)}{\Pr(G = \ell \mid X = x)} > 0
+\iff \delta_k(x) > \delta_\ell(x),
+\]
+从而最大化后验概率的贝叶斯规则等价于 $G(x) = \operatorname{argmax}_k \delta_k(x)$。
+\end{supderiv}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-5.pdf}   % book: Figure 4.5
+  \caption{左图展示了三个具有相同协方差、不同均值的 Gaussian 分布。图中绘出了每种情形下包含 95\% 概率的常密度等高线。每对类别之间的贝叶斯决策边界以虚直线标出，分隔全部三个类别的贝叶斯决策边界则以较粗的实线标出（为前者的子集）。右图展示了从每个 Gaussian 分布中各抽取 30 个观测得到的数据，以及拟合的 LDA 决策边界。}
+\end{figure}
+
+在实践中，我们并不知道这些 Gaussian 分布的参数，需要用训练数据加以估计：
+\begin{itemize}
+  \item $\hat{\pi}_k = N_k / N$，其中 $N_k$ 是第 $k$ 类观测的个数；
+  \item $\hat{\mu}_k = \sum_{g_i = k} x_i / N_k$；
+  \item $\hat{\symbf{\Sigma}} = \sum_{k=1}^{K} \sum_{g_i = k} (x_i - \hat{\mu}_k)(x_i - \hat{\mu}_k)^T / (N - K)$。
+\end{itemize}
+图 4.5（右图）展示了基于从三个 Gaussian 分布中各抽取 30 个观测所估计的决策边界。图 4.1（原书第 103 页）是另一个例子，但其中的类别并非 Gaussian 分布。
+
+在两类情形下，线性判别分析与式 (4.5) 中通过线性回归进行分类之间存在简单的对应关系。如果满足
+\begin{equation}
+  x^T \hat{\symbf{\Sigma}}^{-1} (\hat{\mu}_2 - \hat{\mu}_1) > \frac{1}{2}(\hat{\mu}_2 + \hat{\mu}_1)^T \hat{\symbf{\Sigma}}^{-1} (\hat{\mu}_2 - \hat{\mu}_1) - \log(N_2 / N_1), \tag{4.11}
+\end{equation}
+则 LDA 规则将观测归入类别 2，否则归入类别 1。假设我们将两个类别的目标分别编码为 $+1$ 和 $-1$。容易证明，最小二乘给出的系数向量与式 (4.11) 给出的 LDA 方向成比例（习题 4.2）。（事实上，对目标采用任意互异的编码，这一对应关系都成立；见习题 4.2。）然而，除非 $N_1 = N_2$，否则截距不同，从而所得的决策规则也不同。
+
+由于通过最小二乘推导 LDA 方向并未对特征作 Gaussian 假定，其适用范围超出了 Gaussian 数据的范畴。然而，式 (4.11) 中特定截距或切点的推导\emph{确实}需要 Gaussian 数据。因此，针对给定数据集，改为按经验选取使训练误差最小的切点是合理的。我们发现这种做法在实践中效果很好，但尚未见文献提及。
+
+当类别多于两个时，LDA 与对类别指示矩阵作线性回归并不相同，并且它避免了后一种方法所伴随的掩盖问题（Hastie 等，1994）。回归与 LDA 之间的对应关系可以通过\term{最优评分}{optimal scoring}的概念建立，这将在 12.5 节中讨论。
+
+回到一般的判别问题 (4.8)，如果不假定各 $\symbf{\Sigma}_k$ 相等，则式 (4.9) 中方便的抵消不再发生；特别地，关于 $x$ 的二次项会保留下来。于是我们得到\term{二次判别函数}{quadratic discriminant functions}（QDA）：
+\begin{equation}
+  \delta_k(x) = -\frac{1}{2}\log |\symbf{\Sigma}_k| - \frac{1}{2}(x - \mu_k)^T \symbf{\Sigma}_k^{-1} (x - \mu_k) + \log \pi_k. \tag{4.12}
+\end{equation}
+每对类别 $k$ 与 $\ell$ 之间的决策边界由二次方程 $\{x : \delta_k(x) = \delta_\ell(x)\}$ 描述。
+
+图 4.6 展示了一个例子（来自原书第 103 页图 4.1），其中三个类别均为 Gaussian 混合（6.8 节），决策边界由关于 $x$ 的二次方程近似。这里我们说明两种常用的二次边界拟合方式。右图采用本节所述的 QDA，左图则在扩充后的五维二次多项式空间中使用 LDA。二者的差异通常很小；QDA 是首选方法，而 LDA 方法则是一个方便的替代方案。\footnote{对于这张图以及本书中的许多类似图形，我们都采用穷举等高线法来计算决策边界。我们先在精细的点网格上计算决策规则，再利用等高线算法求得边界。}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-6.pdf}   % book: Figure 4.6
+  \caption{拟合二次边界的两种方法。左图展示了图 4.1 中数据的二次决策边界（在五维空间 $X_1, X_2, X_1 X_2, X_1^2, X_2^2$ 中使用 LDA 得到）。右图展示了由 QDA 求得的二次决策边界。二者的差异很小，通常情形下也是如此。}
+\end{figure}
+
+QDA 的估计与 LDA 类似，只是必须为每个类别分别估计协方差矩阵。当 $p$ 很大时，这可能意味着参数数量急剧增加。由于决策边界是各密度参数的函数，计算参数个数时必须谨慎。对于 LDA，似乎有 $(K - 1) \times (p + 1)$ 个参数，因为我们只需要判别函数之间的差值 $\delta_k(x) - \delta_K(x)$，其中 $K$ 是某个预先选定的类别（这里我们选了最后一个类别），每个差值需要 $p + 1$ 个参数。\footnote{尽管我们为了计算 LDA 判别函数而拟合了协方差矩阵 $\hat{\symbf{\Sigma}}$，但实际上只需要它的一个大幅缩减的函数，即可估计计算决策边界所需的 $O(p)$ 个参数。}类似地，对于 QDA 将有 $(K - 1) \times \{p(p + 3)/2 + 1\}$ 个参数。LDA 与 QDA 在数量惊人且类型多样的分类任务上都表现良好。例如，在 STATLOG 项目（Michie 等，1994）中，22 个数据集里有 7 个的分类器前三名包含 LDA，有 4 个的前三名包含 QDA，有 10 个的前三名包含二者之一。这两种方法均应用广泛，甚至有整本专著专门讨论 LDA。看来无论当下风靡何种新奇复杂的工具，我们都应当常备这两种简单的工具。由此产生一个问题：为何 LDA 与 QDA 有如此出色的表现记录？原因不太可能是数据近似服从 Gaussian 分布，也不太可能是（对 LDA 而言）各类协方差近似相等。更可能的原因是，数据只能支撑线性或二次这类简单的决策边界，而通过 Gaussian 模型给出的估计较为稳定。这是一种偏倚--方差权衡——我们可以容忍线性决策边界的偏倚，因为与更新奇复杂的替代方法相比，它能以低得多的方差加以估计。对于 QDA，这一论点的说服力较弱，因为它本身也可能包含大量参数，尽管或许少于非参数替代方法。
+
+\begin{supnote}[补充理解：QDA 参数个数 $(K - 1) \times \{p(p + 3)/2 + 1\}$ 的来源]
+分类只取决于以第 $K$ 类为参照的 $K - 1$ 个判别函数之差 $\delta_k(x) - \delta_K(x)$（$k = 1, \dots, K - 1$）。展开式 (4.12) 可见，每个差值都是 $x \in \mathbb{R}^p$ 的一般二次函数 $x^T \mathbf{A}_k x + b_k^T x + d_k$，其中 $\mathbf{A}_k = -\frac{1}{2}(\symbf{\Sigma}_k^{-1} - \symbf{\Sigma}_K^{-1})$ 为 $p \times p$ 对称矩阵。对称矩阵含 $p(p + 1)/2$ 个独立元素（$p$ 个平方项与 $\binom{p}{2}$ 个交叉项），加上线性项 $b_k$ 的 $p$ 个参数和常数项 $d_k$ 的 $1$ 个参数，每个差值有 $p(p + 1)/2 + p + 1 = p(p + 3)/2 + 1$ 个参数，乘以 $K - 1$ 即得原书公式。注意这是决策边界的有效参数个数；按密度计数则需拟合 $K$ 组均值与协方差及 $K - 1$ 个先验，共多出 $p(p + 3)/2$ 个参数。
+\end{supnote}

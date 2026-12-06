@@ -1,0 +1,70 @@
+\subsection{非线性降维与局部多维缩放}
+
+近年来提出了若干非线性降维方法，在思想上与主曲面类似。其思路是，数据靠近嵌入在高维空间中的内在低维非线性流形。这些方法可以看作将流形“展平”，从而把数据缩减为一组低维坐标，以表示各点在流形中的相对位置。它们适用于信噪比很高的问题（例如物理系统），而对信噪比较低的观察性数据可能不那么有用。
+
+图 14.44 左图说明了基本目标。数据位于一条曲率较大的抛物线附近。经典 MDS 未能保持各点沿曲线的顺序，因为它将曲线两端的点判定为彼此接近。右图展示了\term{局部多维缩放}{local multidimensional scaling}的结果，它是我们下文将讨论的三种非线性多维缩放方法之一。这些方法仅使用各点在 $p$ 维空间中的坐标，没有关于流形的其他信息。局部 MDS 很好地保持了各点沿曲线的顺序。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-44.pdf}   % book: Figure 14.44
+  \caption{橙色点展示了位于抛物线上的数据，而蓝色点展示了一维多维缩放表示。经典多维缩放（左图）未能保持各点沿曲线的顺序，因为它将曲线两端的点判定为彼此接近。相比之下，局部多维缩放（右图）很好地保持了各点沿曲线的顺序。}
+\end{figure}
+
+下面我们简要介绍三种非线性降维与流形映射的新方法。
+
+\term{等距特征映射}{isometric feature mapping}（ISOMAP；Tenenbaum 等，2000）构造一个图来近似沿流形各点之间的测地距离。具体而言，对每个数据点，我们找出它的近邻——位于该点某一较小欧氏距离内的点。我们构造一个图，在任意两个邻近点之间连一条边。于是，任意两点之间的测地距离用图上两点间的最短路径来近似。最后，对图距离应用经典缩放，得到低维映射。
+
+\term{局部线性嵌入}{local linear embedding}（Roweis 与 Saul，2000）采取了截然不同的思路，试图保持高维数据的局部仿射结构。每个数据点用邻近点的线性组合来近似。随后构造一个低维表示，以最好地保持这些局部近似。具体细节颇具趣味，因此我们在此给出。
+
+\begin{enumerate}
+  \item 对 $p$ 维空间中的每个数据点 $x_i$，按欧氏距离找到其 $K$ 近邻 $\mathcal{N}(i)$。
+  \item 用邻域内各点的仿射混合来近似每个点：
+  \begin{equation}
+    \min_{W_{ik}} \|x_i - \sum_{k \in \mathcal{N}(i)} w_{ik} x_k\|^2 \tag{14.102}
+  \end{equation}
+  其中权重 $w_{ik}$ 满足 $w_{ik} = 0$（$k \notin \mathcal{N}(i)$），$\sum_{k=1}^{N} w_{ik} = 1$。$w_{ik}$ 是点 $k$ 对点 $i$ 重构的贡献。注意到，为了有望得到唯一解，必须满足 $K < p$。\footnote{译注：严格地说，只要这 $K$ 个近邻仿射无关，权重就唯一，在 $p$ 维空间中这要求 $K \le p + 1$。$K > p$ 时，常用闭式解里的 $K \times K$ 局部 Gram 矩阵不可逆，Roweis 与 Saul（2000）为此给它加一个小的正则项。}
+  \item 最后，在 $d < p$ 维空间中寻找点 $y_i$，以最小化
+  \begin{equation}
+    \sum_{i=1}^{N} \|y_i - \sum_{k=1}^{N} w_{ik} y_k\|^2 \tag{14.103}
+  \end{equation}
+  其中 $w_{ik}$ 固定。
+\end{enumerate}
+
+在第 3 步中，我们最小化
+\begin{equation}
+  \mathrm{tr}[(\mathbf{Y} - \mathbf{W}\mathbf{Y})^T (\mathbf{Y} - \mathbf{W}\mathbf{Y})] = \mathrm{tr}[\mathbf{Y}^T (\mathbf{I} - \mathbf{W})^T (\mathbf{I} - \mathbf{W}) \mathbf{Y}] \tag{14.104}
+\end{equation}
+其中 $\mathbf{W}$ 为 $N \times N$ 矩阵；$\mathbf{Y}$ 为 $N \times d$ 矩阵，取某个较小的 $d < p$。解 $\hat{\mathbf{Y}}$ 是 $\mathbf{M} = (\mathbf{I} - \mathbf{W})^T (\mathbf{I} - \mathbf{W})$ 的尾特征向量。由于 $\mathbf{1}$ 是特征值为 0 的平凡特征向量，我们将其舍弃，保留接下来的 $d$ 个特征向量。这带来一个附带效果，即 $\mathbf{1}^T \mathbf{Y} = 0$，因此嵌入坐标是均值中心化的。
+
+\emph{局部 MDS}（Chen 与 Buja，2008）采取了最简单、也可以说是最直接的方法。我们定义 $\mathcal{N}$ 为邻近点对构成的对称集合；具体来说，若点 $i$ 位于点 $i'$ 的 $K$ 近邻之中，或反之，则点对 $(i, i')$ 属于 $\mathcal{N}$。随后我们构造应力函数
+\begin{align}
+  S_L(z_1, z_2, \ldots, z_N) &= \sum_{(i,i') \in \mathcal{N}} (d_{ii'} - \|z_i - z_{i'}\|)^2 \notag \\
+                             &\quad + \sum_{(i,i') \notin \mathcal{N}} w \cdot (D - \|z_i - z_{i'}\|)^2. \tag{14.105}
+\end{align}
+这里 $D$ 是某个较大的常数，$w$ 是权重。其思路是将非近邻的点视为相距非常远；对这类点对赋予较小的权重 $w$，以免它们主导整个应力函数。为简化表达式，我们取 $w \sim 1/D$，并令 $D \to \infty$。展开式 (14.105)，得到
+\begin{equation}
+  S_L(z_1, z_2, \ldots, z_N) = \sum_{(i,i') \in \mathcal{N}} (d_{ii'} - \|z_i - z_{i'}\|)^2 - \tau \sum_{(i,i') \notin \mathcal{N}} \|z_i - z_{i'}\|, \tag{14.106}
+\end{equation}
+其中 $\tau = 2wD$。式 (14.106) 的第一项试图保持数据的局部结构，而第二项则促使非近邻点对 $(i, i')$ 的表示 $z_i, z_{i'}$ 相距更远。对于固定的近邻个数 $K$ 与调节参数 $\tau$，局部 MDS 关于 $z_i$ 最小化应力函数 (14.106)。
+
+图 14.44 右图展示了局部 MDS 的结果，其中使用 $k = 2$ 个近邻和 $\tau = 0.01$。我们使用多个初始值运行坐标下降，以寻找（非凸）应力函数 (14.106) 的一个较好的极小值。各点沿曲线的顺序在很大程度上得到了保持。
+
+图 14.45 展示了其中一种方法（LLE）的一项更有趣的应用。\footnote{Sam Roweis 与 Lawrence Saul 慷慨提供了本图。}该数据包含 1965 张照片，数字化为 $20 \times 28$ 的灰度图像。图中展示了 LLE 前两个坐标的结果，揭示了姿态与表情上的一些变异。局部 MDS 也得到了类似的图。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-45.pdf}   % book: Figure 14.45
+  \caption{人脸图像映射到由 LLE 前两个坐标刻画的嵌入空间中。在空间的不同区域，带圆圈的点旁展示了代表性人脸。图底部的图像对应于右上路径（以实线相连）上的点，展示了姿态与表情的一种特定变异模式。}
+\end{figure}
+
+在 Chen 与 Buja（2008）报告的实验中，相比 ISOMAP 和 LLE，局部 MDS 表现出更优的性能。他们还展示了局部 MDS 在图布局中的实用性。这里讨论的方法、谱聚类（14.5.3 节）与核主成分（14.5.4 节）之间也存在密切联系。
+
+\begin{supfig}{瑞士卷：近邻数和噪声决定流形方法的成败}
+\supgraphic[0.98]{S19-manifold.pdf}
+代码见 \texttt{code/supfig\_S19.py}（\texttt{manifold}，约 1 分钟；sklearn 的 \texttt{Isomap}、\texttt{LocallyLinearEmbedding}）。瑞士卷是 ISOMAP 原文（Tenenbaum 等，2000）用过的例子：1000 个点落在一张卷起来的长方形上，颜色是点在卷上的位置 $t$。好坏用嵌入坐标与 $t$ 的 Spearman 相关衡量（两个坐标中取绝对值大的）。
+\begin{itemize}[leftmargin=1.5em]
+  \item (b) 主成分（与对欧氏距离做经典缩放等价）只能把卷压扁，不同层的点叠在一起（$|$相关$|$ 0.20）。
+  \item (c) ISOMAP 取 $k = 10$：测地距离沿着卷面走，卷被展开成长方形（1.00）。(e) LLE 也按 $t$ 排开了（1.00），但长方形被挤成扇形：LLE 只要求每个点能由近邻按同样的权重重建，不保持整体的距离。这里 $K = 12 > p = 3$，sklearn 总是给局部 Gram 矩阵的对角线加一个小的正则项（默认为迹的 0.001 倍），即 14.9 节 $K < p$ 处译注说的做法。
+  \item (d)(f) $k = 30$ 时，有的近邻跨到了相邻的一层（$k$ 近邻图的 16848 条边里有 248 条这样的边，$k = 10$ 时为 0），测地距离被这些捷径“短路”，嵌入失败。噪声越大，能用的 $k$ 越小：每个坐标加标准差 0.5 的噪声时，$k \ge 15$ 就失败；标准差为 1 时，所有 $k$ 都失败（相邻两层相距约 $2\pi \approx 6.3$）。这正是 14.9 节说的：这些方法适合信噪比高的数据。
+\end{itemize}
+\end{supfig}

@@ -1,0 +1,7 @@
+% S09 的自测提示（每题几句思路，见 STYLE.md 第 6 节末）
+\subsection*{第 5 章（5.6--5.8 节）}
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item 惩罚对数似然的 Newton 一步给出 $\mathbf{f}^{\mathrm{new}} = (\mathbf{W} + \lambda\mathbf{K})^{-1}\mathbf{W}\mathbf{z}$，这正是以 $w_i$ 为权重、对 $z_i$ 的加权平滑样条（对照式 (5.17) 取 $\mathbf{W} = \mathbf{I}$ 的情形）。$p_i$ 接近 0 或 1 时 $w_i$ 很小，这些点的 $z_i$ 可能很极端，但几乎不影响拟合；风险很低或很高的区域主要靠附近的数据和光滑性“借力”，见 5.6 节的补充图。
+  \item \texttt{summary()} 的 \texttt{edf} 列就是各项的有效自由度。edf 接近 1 的项相当于线性项，REML 认为数据不支持更多弯曲；固定 df = 4 的做法则不管数据如何都给每项 4 个自由度。两种结果的形状大体一致时，说明结论对平滑程度不敏感。
+  \item 加性模型假设没有交互，每个变量的作用与另一个变量取值无关。张量积 \texttt{te()} 对两个方向各用一个平滑参数，不受单位影响；薄板样条对各方向一视同仁地惩罚（各向同性），两个变量单位不同时要先标准化，否则结果随单位改变。检验交互可以拟合 \texttt{s(age) + s(bmi) + ti(age, bmi)}，看 \texttt{ti} 项；呈现时画等高线图，或画几个 BMI 取值下收缩压随年龄变化的曲线。
+\end{enumerate}

@@ -1,0 +1,160 @@
+\subsubsection{Lasso}
+
+lasso 与岭回归一样是一种收缩方法，但存在细微而重要的差别。lasso 估计定义为
+\begin{align}
+  \hat{\beta}^{\mathrm{lasso}} ={} & \operatorname*{argmin}_{\beta} \sum_{i=1}^{N} \left( y_i - \beta_0 - \sum_{j=1}^{p} x_{ij} \beta_j \right)^2 \notag \\
+  & \text{满足 }\, \sum_{j=1}^{p} |\beta_j| \le t. \tag{3.51}
+\end{align}
+与岭回归一样，我们可以通过标准化预测变量来对常数 $\beta_0$ 重新参数化；$\hat{\beta}_0$ 的解为 $\bar{y}$，此后我们拟合无截距模型（习题 3.5）。在信号处理文献中，lasso 也称为\term{基追踪}{basis pursuit}（Chen 等，1998）。
+
+我们也可以将 lasso 问题写成等价的\term{Lagrange 形式}{Lagrangian form}
+\begin{equation}
+  \hat{\beta}^{\mathrm{lasso}} = \operatorname*{argmin}_{\beta} \left\{ \frac{1}{2} \sum_{i=1}^{N} \left( y_i - \beta_0 - \sum_{j=1}^{p} x_{ij} \beta_j \right)^2 + \lambda \sum_{j=1}^{p} |\beta_j| \right\}. \tag{3.52}
+\end{equation}
+注意它与岭回归问题 (3.42) 或 (3.41) 的相似之处：$L_2$ 岭惩罚 $\sum_{1}^{p} \beta_j^2$ 替换为 $L_1$ lasso 惩罚 $\sum_{1}^{p} |\beta_j|$。后一种约束使解关于 $y_i$ 非线性，且不像岭回归那样具有闭式表达式。求解 lasso 是一个二次规划问题，不过我们在 3.4.4 节将看到，已有高效算法可以计算 $\lambda$ 变化时的整条解路径，且计算代价与岭回归相同。由于这一约束的性质，将 $t$ 取足够小会使部分系数严格为零。因此，lasso 实现了一种连续的子集选择。若所选的 $t$ 大于 $t_0 = \sum_{1}^{p} |\hat{\beta}_j|$（其中 $\hat{\beta}_j = \hat{\beta}_j^{\mathrm{ls}}$ 为最小二乘估计值），则 lasso 估计值就是各 $\hat{\beta}_j$。另一方面，比如取 $t = t_0/2$ 时，最小二乘系数平均收缩约 50\%。然而，这种收缩的性质并不明显，我们将在下文 3.4.4 节进一步探讨。与变量子集选择中的子集大小或岭回归中的惩罚参数一样，$t$ 应自适应地选取，以最小化期望预测误差的估计值。
+
+在图 3.7 中，为便于解释，我们将 lasso 预测误差估计值对标准化参数 $s = t / \sum_{1}^{p} |\hat{\beta}_j|$ 作图。10 折交叉验证选出了 $\hat{s} \approx 0.36$，这使得四个系数置为零（表 3.3 第 5 列）。所得模型具有次低的测试误差，略低于全最小二乘模型，但测试误差估计值的标准误（表 3.3 最后一行）相当大。
+
+图 3.10 展示了标准化调节参数 $s = t / \sum_{1}^{p} |\hat{\beta}_j|$ 变化时的 lasso 系数。在 $s = 1.0$ 处，这些系数即为最小二乘估计值；当 $s \to 0$ 时，它们减小至 0。这种减小并不总是严格单调的，尽管在本例中确实如此。在 $s = 0.36$ 处画有一条垂线，该值由交叉验证选出。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-10.pdf}   % book: Figure 3.10
+  \caption{随调节参数 $t$ 变化的 lasso 系数剖面。系数对 $s = t / \sum_{1}^{p} |\hat{\beta}_j|$ 作图。在 $s = 0.36$ 处画有一条垂线，该值由交叉验证选出。对比图 3.8：lasso 剖面会触及零，而岭回归的剖面不会。这些剖面是分段线性的，因此仅在图示各点处计算；详见 3.4.4 节。}
+\end{figure}
+
+\begin{rcheck}[R 复现：表 3.3 的前四列]
+数据和标准化同 3.2.1 节的“R 复现”框，代码见 \texttt{code/S03\_prostate.R}（lasso 用 \texttt{lars} 包）。测试误差在 30 例测试集上计算，括号内是标准误。
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+方法 & 原书测试误差 & 复现\\
+\midrule
+最小二乘 & 0.521（0.179） & 0.521（0.179）\\
+最优子集（lcavol、lweight） & 0.492（0.143） & 0.492（0.143）\\
+岭回归（$\mathrm{df}(\lambda)=5$） & 0.492（0.165） & 0.490（0.162）\\
+lasso（$s=0.36$） & 0.479（0.164） & 0.490（0.169）\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item 最小二乘、最优子集两列的系数逐个一致。图 3.5 中各大小的最优子集依次是：lcavol；加 lweight；加 svi；加 lbph；加 pgg45；加 lcp；加 age；全部 8 个，
+        残差平方和从 96.28（只有截距）降到 44.53、37.09、34.91、32.81、32.07、30.54、29.44、29.43。最优子集是一层套一层的，所以这里向前逐步与最优子集选出的模型相同。
+  \item 岭回归：中心化训练集的 8 个奇异值为 15.37、10.86、8.46、6.45、5.82、5.14、4.32、3.45，按式 (3.50) 解 $\mathrm{df}(\lambda)=5$ 得 $\lambda=24.0$。
+        系数为 0.421、0.239、$-0.048$、0.162、0.227、0.000、0.041、0.132，与原书相差不超过 0.002；原书只给出 $\mathrm{df}=5.0$，$\lambda$ 稍有不同即可解释这一差别。
+        原书岭回归列的截距 2.452 恰为训练集 lpsa 的均值，即输入按训练集中心化后的 $\hat\beta_0=\bar y$；最小二乘、最优子集两列的截距是对按全部 97 例标准化的输入而言的，写法不同，不影响预测。
+  \item 3.4.1 节说图 3.7 中岭回归的“最小值出现在 $\mathrm{df}(\lambda)=5.0$”。按图 3.7 的图注，紫色竖线标的是一倍标准误规则选出的模型，表 3.3 用的也是它，不一定是交叉验证曲线的最低点。
+  \item lasso：$s=0.36$ 时 lars 给出 lcavol 0.533、lweight 0.176、svi 0.074，其余为 0。lcavol 与原书一致，但原书的 lweight 0.169、lbph 0.002、svi 0.094 对不上同一个 $s$：
+        lbph 要到 $s\approx0.385$ 才进入模型，而那时 lcavol 已是 0.540。原书这一列可能用了别的软件或更细的 $s$ 网格。$s$ 在 0.34–0.42 之间变化时，测试误差在 0.46–0.51 之间，
+        “lasso 只保留 3–4 个变量，测试误差与最优子集、岭回归相当”这一结论不变。
+\end{itemize}
+\end{rcheck}
+
+\subsubsection{讨论：子集选择、岭回归与 lasso}
+
+本节我们讨论并比较迄今为止介绍过的三种约束线性回归模型的方法：子集选择、岭回归与 lasso。
+
+当输入矩阵 $\mathbf{X}$ 标准正交时，这三种方法均有显式解。每种方法都是对最小二乘估计值 $\hat{\beta}_j$ 作一次简单变换，详见表 3.4。
+
+\begin{table}[htbp]
+  \centering
+  \caption{当 $\mathbf{X}$ 各列标准正交时 $\beta_j$ 的估计量。$M$ 与 $\lambda$ 为对应方法所选常数；$\mathrm{sign}$ 表示自变量的符号（$\pm 1$），$x_+$ 表示 $x$ 的“正部”。表格下方以红色虚线绘出了各估计量，灰色 $45^\circ$ 直线表示无约束估计值以供参照。} % book: Table 3.4
+  \begin{tabular}{ll}
+    \toprule
+    估计量 & 公式 \\
+    \midrule
+    最优子集（大小 $M$） & $\hat{\beta}_j \cdot I(|\hat{\beta}_j| \ge |\hat{\beta}_{(M)}|)$ \\
+    岭回归 & $\hat{\beta}_j / (1 + \lambda)$ \\
+    Lasso & $\mathrm{sign}(\hat{\beta}_j)(|\hat{\beta}_j| - \lambda)_+$ \\
+    \bottomrule
+  \end{tabular}
+  \par\medskip
+  \origfig[0.85]{tab3-4-panels.pdf}   % book: Table 3.4 下方的三幅子图（已裁）
+\end{table}
+
+岭回归作按比例收缩。lasso 将每个系数平移一个常数 $\lambda$，并在零处截断。这称为“软阈值”，也用于 5.9 节基于小波的平滑中。最优子集选择舍弃所有系数小于第 $M$ 大者的变量，这是一种“硬阈值”。
+
+回到非正交情形，几幅图示有助于理解它们之间的关系。图 3.11 描绘了只有两个参数时的 lasso（左）与岭回归（右）。残差平方和的等高线呈椭圆形，中心位于全最小二乘估计值处。岭回归的约束区域为圆盘 $\beta_1^2 + \beta_2^2 \le t$，而 lasso 的约束区域为菱形 $|\beta_1| + |\beta_2| \le t$。两种方法都寻找椭圆等高线最先触及约束区域的点。与圆盘不同，菱形有角；若解落在角上，就会有一个参数 $\beta_j$ 等于零。当 $p > 2$ 时，菱形变为菱面体，具有许多角、平直的棱和面；估计参数为零的机会随之多得多。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-11.pdf}   % book: Figure 3.11
+  \caption{lasso（左）与岭回归（右）的估计示意图。图中绘出了误差函数与约束函数的等高线。实心蓝色区域分别为约束区域 $|\beta_1| + |\beta_2| \le t$ 与 $\beta_1^2 + \beta_2^2 \le t^2$，红色椭圆则为最小二乘误差函数的等高线。}
+\end{figure}
+
+我们可以推广岭回归与 lasso，并将它们视为贝叶斯估计。考虑如下准则
+\begin{equation}
+  \tilde{\beta} = \operatorname*{argmin}_{\beta} \left\{ \sum_{i=1}^{N} \left( y_i - \beta_0 - \sum_{j=1}^{p} x_{ij} \beta_j \right)^2 + \lambda \sum_{j=1}^{p} |\beta_j|^q \right\} \tag{3.53}
+\end{equation}
+其中 $q \ge 0$。图 3.12 展示了两个输入情形下 $\sum_{j} |\beta_j|^q$ 的常值等高线。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-12.pdf}   % book: Figure 3.12
+  \caption{给定 $q$ 值下 $\sum_{j} |\beta_j|^q$ 的常值等高线。}
+\end{figure}
+
+若将 $|\beta_j|^q$ 看作 $\beta_j$ 的对数先验密度，这些曲线也就是参数先验分布的等高线。$q = 0$ 对应变量子集选择，因为惩罚项只是计算非零参数的个数；$q = 1$ 对应 lasso，$q = 2$ 对应岭回归。注意，当 $q \le 1$ 时，先验在各方向上并不均匀，而是将更多质量集中在坐标方向上。$q = 1$ 对应的先验是每个输入各自独立的双指数（或 Laplace）分布，其密度为 $(1/2\tau)\exp(-|\beta|/\tau)$，且 $\tau = 1/\lambda$。$q = 1$（lasso）是使约束区域为凸的最小 $q$ 值；非凸约束区域会使优化问题更加困难。
+
+从这一视角看，lasso、岭回归与最优子集选择是采用不同先验的贝叶斯估计。但要注意，它们是作为后验众数导出的，即后验分布的最大化点。更常见的做法是用后验均值作为贝叶斯估计。岭回归同时也是后验均值，但 lasso 与最优子集选择不是。
+
+再来看准则 (3.53)，除 0、1 或 2 之外，我们也可以尝试其他 $q$ 值。尽管可以考虑从数据中估计 $q$，但据我们的经验，考虑到由此带来的额外方差，这样做得不偿失。取 $q \in (1, 2)$ 意味着在 lasso 与岭回归之间作折中。虽是如此，但当 $q > 1$ 时，$|\beta_j|^q$ 在 0 处可微，因此不具备 lasso（$q = 1$）将系数严格置为零的能力。部分出于这一原因，同时也为了计算上易于处理，Zou 与 Hastie（2005）引入了\term{弹性网}{elastic-net}惩罚
+\begin{equation}
+  \lambda \sum_{j=1}^{p} \left( \alpha \beta_j^2 + (1 - \alpha)|\beta_j| \right), \tag{3.54}
+\end{equation}
+这是岭回归与 lasso 之间的另一种折中。图 3.13 比较了 $q = 1.2$ 的 $L_q$ 惩罚与 $\alpha = 0.2$ 的弹性网惩罚；肉眼很难察觉二者的差别。弹性网像 lasso 一样选择变量，并像岭回归一样将相关预测变量的系数共同收缩。相比 $L_q$ 惩罚，它还具有相当大的计算优势。我们将在 18.4 节进一步讨论弹性网。
+
+\begin{supderiv}[补充推导（选读）：最小二乘椭圆等高线、$L_q$ 约束域的凸性与弹性网在零点的不可微性]
+假定 $\mathbf{X} \in \mathbb{R}^{N \times p}$ 与 $\mathbf{y}$ 已中心化（截距已分离），$\mathbf{X}$ 列满秩，且无约束最小二乘解 $\hat{\beta} = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y}$ 满足正规方程 $\mathbf{X}^T(\mathbf{y} - \mathbf{X}\hat{\beta}) = 0$。
+
+第一步，证明最小二乘等高线是以 $\hat{\beta}$ 为中心的椭球（图 3.11）。对任意 $\beta \in \mathbb{R}^p$，在 $\mathbf{y} - \mathbf{X}\beta$ 中加减 $\mathbf{X}\hat{\beta}$ 并展开：
+\begin{align*}
+\mathrm{RSS}(\beta)
+&= \|\mathbf{y} - \mathbf{X}\beta\|^2 \tag*{\small （中心化后的残差平方和）} \\
+&= \big[(\mathbf{y} - \mathbf{X}\hat{\beta}) - \mathbf{X}(\beta - \hat{\beta})\big]^T\big[(\mathbf{y} - \mathbf{X}\hat{\beta}) - \mathbf{X}(\beta - \hat{\beta})\big] \tag*{\small （加减 $\mathbf{X}\hat{\beta}$）} \\
+&= \|\mathbf{y} - \mathbf{X}\hat{\beta}\|^2 - 2(\beta - \hat{\beta})^T\mathbf{X}^T(\mathbf{y} - \mathbf{X}\hat{\beta}) + (\beta - \hat{\beta})^T\mathbf{X}^T\mathbf{X}(\beta - \hat{\beta}) \tag*{\small （二次展开）} \\
+&= \mathrm{RSS}(\hat{\beta}) + (\beta - \hat{\beta})^T\mathbf{X}^T\mathbf{X}(\beta - \hat{\beta}). \tag*{\small （正规方程 $\mathbf{X}^T(\mathbf{y} - \mathbf{X}\hat{\beta}) = 0$ 消去交叉项）}
+\end{align*}
+由式 (3.48) 及 $\mathbf{X}$ 列满秩知 $\mathbf{X}^T\mathbf{X} = \mathbf{V}\mathbf{D}^2\mathbf{V}^T$ 正定（全部 $d_j > 0$）。记旋转坐标 $w = \mathbf{V}^T(\beta - \hat{\beta}) = (w_1, \dots, w_p)^T$，对任意常数 $c > \mathrm{RSS}(\hat{\beta})$，等高面 $\mathrm{RSS}(\beta) = c$ 化为
+\[
+(\beta - \hat{\beta})^T\mathbf{X}^T\mathbf{X}(\beta - \hat{\beta}) = \sum_{j=1}^{p} d_j^2 w_j^2 = c - \mathrm{RSS}(\hat{\beta}),
+\]
+它是以 $\hat{\beta}$ 为中心、主轴沿 $v_j$、半轴长为 $\sqrt{c - \mathrm{RSS}(\hat{\beta})}/d_j$ 的椭球（$p = 2$ 时即椭圆）。
+
+第二步，证明 $L_q$ 约束域（式 (3.53)，图 3.12）为凸集当且仅当 $q \ge 1$。设 $p \ge 2$、$t > 0$，记 $P_q(\beta) = \sum_{j=1}^{p} |\beta_j|^q$ 与约束域 $C_q(t) = \{\beta \in \mathbb{R}^p : P_q(\beta) \le t\}$。
+\begin{itemize}
+  \item 当 $q \ge 1$ 时，一元函数 $g(u) = |u|^q$ 在 $\mathbb{R}$ 上为凸函数（$q = 1$ 时由三角不等式直接成立；$q > 1$ 时一阶导数 $g'(u) = q\,\mathrm{sign}(u)|u|^{q-1}$ 在 $\mathbb{R}$ 上连续且在 $u \neq 0$ 处 $g''(u) = q(q - 1)|u|^{q-2} > 0$，故 $g'$ 严格递增）。对任意 $\beta^{(1)}, \beta^{(2)} \in C_q(t)$ 与 $\theta \in [0, 1]$：
+  \begin{align*}
+  P_q\big(\theta\beta^{(1)} + (1 - \theta)\beta^{(2)}\big)
+  &= \sum_{j=1}^{p} \big|\theta\beta_j^{(1)} + (1 - \theta)\beta_j^{(2)}\big|^q \tag*{\small （$P_q$ 的定义）} \\
+  &\le \sum_{j=1}^{p} \Big(\theta|\beta_j^{(1)}|^q + (1 - \theta)|\beta_j^{(2)}|^q\Big) \tag*{\small （$|u|^q$ 在 $q \ge 1$ 时的凸性）} \\
+  &= \theta P_q(\beta^{(1)}) + (1 - \theta)P_q(\beta^{(2)}) \le t, \tag*{\small （$\beta^{(1)}, \beta^{(2)} \in C_q(t)$）}
+  \end{align*}
+  故 $C_q(t)$ 为凸集。
+  \item 当 $0 < q < 1$ 时，取坐标轴上的两个边界点 $\beta^{(1)} = (t^{1/q}, 0, \dots, 0)^T$ 与 $\beta^{(2)} = (0, t^{1/q}, 0, \dots, 0)^T$，直接验证知 $P_q(\beta^{(1)}) = P_q(\beta^{(2)}) = t$，均属于 $C_q(t)$。但二者的中点 $\bar{\beta} = \frac{1}{2}(\beta^{(1)} + \beta^{(2)})$ 满足
+  \begin{align*}
+  P_q(\bar{\beta})
+  &= \left(\frac{1}{2}t^{1/q}\right)^q + \left(\frac{1}{2}t^{1/q}\right)^q \tag*{\small （代入中点坐标）} \\
+  &= 2\cdot 2^{-q}t = 2^{1-q}t > t, \tag*{\small （$0 < q < 1$ 使 $2^{1-q} > 1$）}
+  \end{align*}
+  故 $\bar{\beta} \notin C_q(t)$，$C_q(t)$ 非凸。（$q = 0$ 时惩罚计非零系数个数，如 $t = 1$ 时两个单位坐标向量的中点含 $2$ 个非零分量，同样非凸。）
+\end{itemize}
+
+第三步，比较 $L_q$（$q > 1$）与弹性网 (3.54) 在 $\beta_j = 0$ 处的单侧导数（图 3.13）。对 $g(\beta_j) = |\beta_j|^q$（$q > 1$）：
+\begin{align*}
+g'_+(0) &= \lim_{h \to 0^+} \frac{|h|^q - 0}{h} = \lim_{h \to 0^+} h^{q-1} = 0, \tag*{\small （$q - 1 > 0$）} \\
+g'_-(0) &= \lim_{h \to 0^-} \frac{|h|^q - 0}{h} = \lim_{h \to 0^-} \big(-|h|^{q-1}\big) = 0. \tag*{\small （$h < 0$ 时 $h = -|h|$，$q - 1 > 0$）}
+\end{align*}
+左右导数相等，故 $q > 1$ 时惩罚项在零点可微，约束边界光滑无尖角。对弹性网单坐标惩罚 $g_{\mathrm{en}}(\beta_j) = \alpha\beta_j^2 + (1 - \alpha)|\beta_j|$（$0 \le \alpha < 1$，其中 $\alpha = 0$ 即 lasso）：
+\begin{align*}
+g'_{\mathrm{en},+}(0) &= \lim_{h \to 0^+} \frac{\alpha h^2 + (1 - \alpha)h}{h} = \lim_{h \to 0^+} \big(\alpha h + 1 - \alpha\big) = 1 - \alpha, \tag*{\small （$h > 0$ 时 $|h| = h$）} \\
+g'_{\mathrm{en},-}(0) &= \lim_{h \to 0^-} \frac{\alpha h^2 - (1 - \alpha)h}{h} = \lim_{h \to 0^-} \big(\alpha h - (1 - \alpha)\big) = -(1 - \alpha). \tag*{\small （$h < 0$ 时 $|h| = -h$）}
+\end{align*}
+因 $\alpha < 1$，有 $g'_{\mathrm{en},+}(0) = 1 - \alpha > 0 > -(1 - \alpha) = g'_{\mathrm{en},-}(0)$，故弹性网（与 lasso 一样）在坐标轴 $\beta_j = 0$ 处不可微，约束边界保留尖角。（正交输入下表 3.4 各估计量的显式推导见习题 3.16；弹性网转化为增广 lasso 问题见习题 3.30。）
+\end{supderiv}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-13.pdf}   % book: Figure 3.13
+  \caption{$q = 1.2$ 时 $\sum_{j} |\beta_j|^q$ 的常值等高线（左图），以及 $\alpha = 0.2$ 时弹性网惩罚 $\sum_{j} (\alpha\beta_j^2 + (1 - \alpha)|\beta_j|)$ 的常值等高线（右图）。尽管视觉上非常相似，弹性网具有尖锐（不可微）的角，而 $q = 1.2$ 的惩罚则没有。}
+\end{figure}

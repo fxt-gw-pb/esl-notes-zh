@@ -1,0 +1,337 @@
+% 卷二末专题（C10）第三部分：Molnar 8.5 节 Shapley 值、8.6 节 SHAP（精译改写；Gemini 初稿，Claude 核对改定）
+\compstart{Molnar 8.5、8.6 节}{Shapley 值与 SHAP}{Shapley Values; SHAP (SHapley Additive exPlanations)}
+\begin{supnote}[导读]
+8.5 节讲 Shapley 值的思想、定义和蒙特卡罗估计，8.6 节讲 SHAP 的两种估计算法（KernelSHAP、TreeSHAP）和建立在 Shapley 值上的几种全局图。8.5.3 节是全专题的数学核心；8.6.2、8.6.3 节的算法细节可以略读，先看 8.6.4--8.6.7 节的图怎么读。图 8.17--8.19、8.21--8.23、8.25、8.28、8.29 用文字说明。
+要分清三种“缺席特征”的处理（价值函数）：从边际分布抽样（8.5 节、KernelSHAP、原书 8.6.4 节的例子，也叫介入式），按条件分布（条件期望），以及 TreeSHAP 默认的“沿树的路径加权”。原书对后两者的描述有不准确处，8.6.3 节加了译注，本部分末的复现框和补充图 (b) 用代码核对了。
+\end{supnote}
+
+\compsub{Molnar 8.5}{Shapley 值}
+
+可将单个观测的每个特征取值视作一场博弈中的“玩家”，将模型的预测视作总“收益”，借此解释单次预测。源自\term{合作博弈论}{coalitional game theory}的 \term{Shapley 值}{Shapley value}，给出了如何在各特征之间公平分配这一“收益”的方法。
+
+\paragraph{8.5.1 基本思想}
+
+设想如下情景：已训练好一个预测公寓价格的机器学习模型，对某处面积 $50\,\mathrm{m}^2$、位于 2 楼、邻近公园且禁止养猫的公寓给出了 300,000 欧元的预测（原书图 8.17）。若全部公寓的平均预测价格为 310,000 欧元，问题在于：与平均预测值相比，每个特征取值各自贡献了多少？
+
+
+对于线性回归模型，答案很直接：每个特征的效应即其权重与特征取值的乘积。但这依赖于模型的线性结构；面对更复杂的模型，需要其他途径。例如 LIME 通过局部模型估计效应，而合作博弈论提供了另一种思路：Shapley（1953）提出的 Shapley 值根据各玩家对总收益的贡献来分配收益，玩家在\term{联盟}{coalition}中合作并共同获得利润。
+
+这一框架与机器学习预测的对应关系如下：“博弈”指对数据集中单个观测的预测任务；“增益”指该观测的实际预测值减去全部观测的平均预测值；“玩家”指该观测的各个特征取值，它们协同产生上述增益（即得出该预测值）。在公寓例子中，特征取值 \texttt{park-nearby}、\texttt{cat-banned}、\texttt{area-50} 与 \texttt{floor-2nd} 共同得出 300,000 欧元的预测，需解释它与平均预测值 310,000 欧元之间的差额 $-10{,}000$ 欧元。所得解释可能为：\texttt{park-nearby} 贡献 30,000 欧元，\texttt{area-50} 贡献 10,000 欧元，\texttt{floor-2nd} 贡献 0 欧元，\texttt{cat-banned} 贡献 $-50{,}000$ 欧元；四项贡献之和恰为 $-10{,}000$ 欧元，即最终预测值与平均预测房价之差。
+
+如何计算单个特征取值的 Shapley 值？定义上，它是该特征取值在所有可能联盟上的平均\term{边际贡献}{marginal contribution}。以 \texttt{cat-banned} 加入联盟 $\{$\texttt{park-nearby}, \texttt{area-50}$\}$ 为例：联盟外的楼层用数据中随机抽到的另一套公寓的取值代替（如 \texttt{floor-1st}），模型预测 310,000 欧元；再把 \texttt{cat-banned} 也换成这套公寓的取值（如 \texttt{cat-allowed}，也可能再次抽到 \texttt{cat-banned}），预测 320,000 欧元，这一次的边际贡献就是 $-10{,}000$ 欧元（原书图 8.18）。结果依赖于抽到的“供体”公寓，所以要重复抽样取平均。精确计算还要对其余 3 个特征取值组成的全部 8 个联盟（从空联盟到三者全在，原书图 8.19）各算一次边际贡献，再加权平均；对每个特征取值都这样做，“实际预测减平均预测”就完整地分给了各特征取值。特征一多，联盟数按指数增长，只能抽样少数联盟。
+
+\paragraph{8.5.2 示例与解释}
+
+第 $j$ 个特征取值的 Shapley 值 $\phi_j$ 的含义是：与数据集的平均预测值相比，该特征的当前取值对这一特定观测的预测贡献了 $\phi_j$。Shapley 值同时适用于回归问题和（输出概率的）分类问题。
+
+在宫颈癌危险因素数据上，用 Shapley 值解释随机森林模型的预测（Molnar 图 8.20）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.6]{molnar8-20.pdf} % book: Figure 8.20
+  \caption*{\textbf{Molnar 图 8.20}\quad 宫颈癌危险因素数据中某位女性的 Shapley 值。其预测患癌概率为 0.57，高于平均预测值 0.03 达 0.54。确诊性传播疾病（STD）的次数对概率的提升最大。（译注：图中贡献最大的其实是 \texttt{STDs=1}，即是否患过 STD，其次是患过的 STD 种数 \texttt{STDs..number.}，确诊次数排第四；几项与 STD 有关的特征合起来贡献最大。）各项贡献之和等于实际预测值与平均预测值之差（0.54）。}
+\end{figure}
+
+共享单车例子（原书图 8.21）：第 285 天的预测为 2409 辆，比平均预测 4518 辆低 2108 辆，天气状况与湿度的负贡献最大，当日气温为正贡献。
+
+解读 Shapley 值时需格外留意：Shapley 值是某特征取值在不同联盟中对预测的平均贡献，\emph{并非}将该特征从模型中移除后预测值的变化量。
+
+\paragraph{8.5.3 Shapley 值详解}
+
+本节深入介绍 Shapley 值的定义与计算；若不关心技术细节，可直接跳至 8.5.4--8.5.5 节（优缺点）。
+
+我们关心每个特征如何影响单个数据点的预测。在线性模型中，单个观测 $x$ 的预测形式为
+\[
+  \hat{f}(x) = \beta_0 + \beta_1 x_1 + \dots + \beta_p x_p,
+\]
+其中 $x$ 为待解释的观测，$x_j$（$j = 1, \dots, p$）为各特征取值，$\beta_j$ 为特征 $j$ 对应的权重。第 $j$ 个特征对预测 $\hat{f}(x)$ 的贡献 $\phi_j$ 为
+\[
+  \phi_j(\hat{f}) = \beta_j x_j - \mathrm{E}(\beta_j X_j) = \beta_j x_j - \beta_j \mathrm{E}(X_j),
+\]
+其中 $\mathrm{E}(\beta_j X_j)$ 是特征 $j$ 的平均效应估计，贡献即该特征的效应减去平均效应。将该观测所有特征的贡献相加，得
+\begin{align*}
+  \sum_{j=1}^{p} \phi_j(\hat{f}) &= \sum_{j=1}^{p}\bigl(\beta_j x_j - \mathrm{E}(\beta_j X_j)\bigr) \\
+  &= \Bigl(\beta_0 + \sum_{j=1}^{p} \beta_j x_j\Bigr) - \Bigl(\beta_0 + \sum_{j=1}^{p} \mathrm{E}(\beta_j X_j)\Bigr) \\
+  &= \hat{f}(x) - \mathrm{E}(\hat{f}(X)),
+\end{align*}
+即数据点 $x$ 的预测值减去平均预测值；特征贡献可以为负。
+
+其他类型的模型通常没有类似线性模型的权重，若希望拥有一种\term{模型无关}{model-agnostic}的工具来计算任意机器学习模型单次预测的特征贡献，就需要借助合作博弈论中的 Shapley 值。
+
+\paragraph{8.5.3.1 Shapley 值}
+
+Shapley 值通过联盟 $S$ 中玩家的\term{价值函数}{value function}$\mathit{val}$ 定义。某特征取值的 Shapley 值，是其对收益的贡献在所有可能特征取值组合上的加权和：\footnote{译注：原书这个式子的求和范围、下面对称性的条件、8.6.1 节一致性里的 $z'_{\setminus j}$ 和 8.6.8 节交互作用指数的求和范围，都漏印了集合差号“$\setminus$”；交互作用指数的求和范围还漏了全集 $\{1, \dots, M\}$。这里一律补上。}
+\[
+  \phi_j(\mathit{val}) = \sum_{S \subseteq \{1,\dots,p\} \setminus \{j\}} \frac{|S|!\,(p - |S| - 1)!}{p!}\,\bigl(\mathit{val}(S \cup \{j\}) - \mathit{val}(S)\bigr),
+\]
+其中 $S$ 是模型所用特征的子集，$x$ 为待解释观测的特征取值向量，$p$ 为特征数。$\mathit{val}_x(S)$ 是集合 $S$ 内特征取值的预测对不在 $S$ 中的特征边际化后的结果：
+\[
+  \mathit{val}_x(S) = \int \hat{f}(x_1, \dots, x_p)\,d\mathbb{P}_{x \notin S} - \mathrm{E}_X(\hat{f}(X)).
+\]
+实际上要对不在 $S$ 中的每个特征作多重积分。举一个具体例子：若模型有 4 个特征 $x_1, x_2, x_3, x_4$，则由特征取值 $x_1$ 与 $x_3$ 组成的联盟 $S = \{1, 3\}$ 对应的价值函数为
+\[
+  \mathit{val}_x(S) = \mathit{val}_x(\{1, 3\}) = \int_{\mathbb{R}} \int_{\mathbb{R}} \hat{f}(x_1, X_2, x_3, X_4)\,d\mathbb{P}_{X_2 X_4} - \mathrm{E}_X(\hat{f}(X)),
+\]
+形式上与线性模型的特征贡献相似。
+
+英文里三个 value 要分清：特征取值（feature value）、Shapley 值、价值函数（value function）。
+
+Shapley 值是唯一同时满足效率性、对称性、哑元性与可加性四条性质的\term{归因方法}{attribution method}，这四条性质合起来可视为公平分配收益的定义：
+\begin{itemize}
+  \item \term{效率性}{Efficiency}：各特征贡献之和必须等于 $x$ 的预测值与平均预测值之差：
+  \[
+    \sum_{j=1}^{p} \phi_j = \hat{f}(x) - \mathrm{E}_X(\hat{f}(X)).
+  \]
+  \item \term{对称性}{Symmetry}：若两个特征取值 $j$ 与 $k$ 对所有可能联盟的贡献都相等，则二者的贡献应相同。即若对所有 $S \subseteq \{1, \dots, p\} \setminus \{j, k\}$ 均有
+  \[
+    \mathit{val}(S \cup \{j\}) = \mathit{val}(S \cup \{k\}),
+  \]
+  则 $\phi_j = \phi_k$。
+  \item \term{哑元性}{Dummy}：若特征 $j$ 无论加入哪个特征取值联盟都不改变预测值，则其 Shapley 值应为 0。即若对所有 $S \subseteq \{1, \dots, p\}$ 均有
+  \[
+    \mathit{val}(S \cup \{j\}) = \mathit{val}(S),
+  \]
+  则 $\phi_j = 0$。
+  \item \term{可加性}{Additivity}：对于合并收益为 $\mathit{val} + \mathit{val}^+$ 的博弈，相应的 Shapley 值为
+  \[
+    \phi_j + \phi_j^+.
+  \]
+  例如在随机森林中，模型预测是多棵决策树预测的平均；可加性保证可以先对每棵树分别计算某特征取值的 Shapley 值，再取平均，即得该特征取值在随机森林中的 Shapley 值。
+\end{itemize}
+
+\paragraph{8.5.3.2 直观理解}
+
+可以这样直观地理解 Shapley 值：各特征取值按随机顺序依次进入房间，房间内所有特征取值共同参与博弈（即共同贡献于预测）。某个特征取值的 Shapley 值，就是它进入房间加入已有联盟时，预测值变化的平均值。
+
+\paragraph{8.5.3.3 估计 Shapley 值}
+
+精确计算 Shapley 值必须在包含与不包含第 $j$ 个特征两种情形下对全部可能联盟求值。特征稍多时，可能联盟的数量随特征数呈指数增长，精确求解便不可行。Štrumbelj 与 Kononenko（2014）提出了基于\term{蒙特卡罗抽样}{Monte-Carlo sampling}的近似估计：
+\[
+  \hat{\phi}_j = \frac{1}{M} \sum_{m=1}^{M} \bigl(\hat{f}(x_{+j}^m) - \hat{f}(x_{-j}^m)\bigr),
+\]
+其中 $x_{+j}^m$ 是把 $x$ 中随机一部分特征取值换成随机数据点 $z$ 的取值、特征 $j$ 保留原值得到的观测，$x_{-j}^m$ 与它只差在特征 $j$ 也取 $z$ 的值。这样拼出来的观测好比“弗兰肯斯坦怪物”。下面算法里的随机排列只是拼装的技巧，特征传给模型时的位置不变。
+
+\textbf{算法}（单个特征取值的近似 Shapley 值）：输入迭代次数 $M$、观测 $x$、特征 $j$、数据矩阵 $X$、模型 $\hat f$。对 $m = 1, \dots, M$：
+\begin{enumerate}[label=(\alph*), nosep]
+  \item 从 $X$ 中随机抽一个观测 $z$，取特征的一个随机排列 $o$，按 $o$ 重排 $x$ 和 $z$；
+  \item 构造 $x_{+j} = (x_{(1)}, \dots, x_{(j-1)}, x_{(j)}, z_{(j+1)}, \dots, z_{(p)})$ 和 $x_{-j} = (x_{(1)}, \dots, x_{(j-1)}, z_{(j)}, z_{(j+1)}, \dots, z_{(p)})$，即排在 $j$ 前面的取自 $x$、后面的取自 $z$；
+  \item 边际贡献 $\phi_j^m = \hat f(x_{+j}) - \hat f(x_{-j})$。
+\end{enumerate}
+最后 $\hat\phi_j(x) = \frac1M \sum_{m=1}^M \phi_j^m$。取平均隐含地按 $X$ 的分布加权；对每个特征重复，即得全部 Shapley 值。
+
+\paragraph{8.5.4 优点}
+\begin{itemize}
+  \item \textbf{公平分配}：效率性保证“实际预测减平均预测”完整地分给各特征取值，LIME 等方法不保证。作者推测，在法律要求解释的场合（如欧盟的“解释权”），它可能是唯一合规的方法（作者声明自己不是律师）。
+  \item \textbf{对比解释}：可以与某个子集甚至单个数据点的预测比较，不限于全体的平均预测。
+  \item \textbf{理论基础}：四条性质给出了依据；LIME 假定模型局部线性，却没有理论说明为何成立。
+\end{itemize}
+
+\paragraph{8.5.5 缺点}
+
+\begin{itemize}
+  \item \textbf{计算量大}：99.9\% 的实际问题只能求近似。联盟有 $2^p$ 个\footnote{译注：原书写 $2^k$，按本节记号（$p$ 个特征）改为 $2^p$。}，用随机观测模拟“缺席”又增加估计的方差；$M$ 小则方差大，怎样选 $M$ 没有可靠的经验法则（理论上或可用 Chernoff 界，作者没见过实际应用）。
+  \item \textbf{容易误读}：$\phi_j$ \emph{不是}把该特征从模型训练中去掉后预测的变化，而是在当前这组特征取值下，该取值对“实际预测减平均预测”的贡献。
+  \item \textbf{解释不稀疏}：总是用到全部特征。面向非专业人士时，LIME 那种只给少数特征的解释可能更合适；SHAP（8.6 节）也能给出稀疏解释。
+  \item \textbf{不给出模型}：只给每个特征一个数，不能回答“年收入增加 300 欧元，信用评分会提高多少”这类问题。
+  \item \textbf{需要数据}：为新观测计算 Shapley 值，除了能调用模型，还要能从数据里抽观测来替换。
+  \item \textbf{特征相关时会纳入不现实的数据点}：与许多基于置换的解释方法类似，Shapley 值通过从边际分布抽样来模拟特征缺席、对其作边际化。特征独立时这没有问题，但特征相依时可能抽到对该观测而言不合常理的特征取值，并据之计算 Shapley 值。一种办法是将相关特征一同置换，为其计算共同的 Shapley 值；另一种改进是\term{条件抽样}{conditional sampling}，即以已在联盟中的特征为条件来抽取其余特征。然而条件抽样虽消除了不现实的数据点，却带来新问题：Sundararajan 与 Najmi（2019）发现、Janzing 等（2020）进一步讨论指出，这样得到的值违背对称性公理，不再是原博弈的 Shapley 值。\footnote{译注：Sundararajan 与 Najmi 文中举的反例（例 3.3）是\emph{哑元性}不成立：模型根本不用的特征在条件期望价值函数下得到非零值。8.6.2 节原书的说法也是这样。本部分末补充图 (b) 演示了这一点。}
+\end{itemize}
+
+\paragraph{8.5.6 软件与替代方法}
+
+R 包 \texttt{iml}、\texttt{fastshap}，Julia 的 \texttt{Shapley.jl}。另一种做法 breakDown（Staniak 与 Biecek，2018）从空联盟出发，每次加入贡献最大的特征取值：比 Shapley 值快，模型无交互作用时两者一致，但每个特征取值的贡献取决于加入的先后。
+
+\compsub{Molnar 8.6}{SHAP（Shapley 加性解释）}
+
+由 Lundberg 与 Lee（2017）提出的 \term{SHAP}{SHapley Additive exPlanations} 是一种用于解释单个预测的方法，其理论基础是博弈论中最优的 Shapley 值（Molnar 8.5 节）。单独成节有两个原因：作者提出了两种新的 Shapley 值估计方法，即受局部代理模型启发的 KernelSHAP 和用于树模型的 TreeSHAP；又以 Shapley 值为基础建立了一套全局解释方法。
+
+\paragraph{8.6.1 定义}
+
+SHAP 把观测 $x$ 的特征取值看成联盟中的玩家，用 Shapley 值把预测这份“收益”分给各特征。玩家也可以是一组特征取值，例如解释图像时把像素聚成\term{超像素}{superpixels}。SHAP 的创新是把 Shapley 值写成\term{加性特征归因方法}{additive feature attribution method}，即一个线性模型，由此把 LIME 和 Shapley 值联系起来：
+\[
+  g(z') = \phi_0 + \sum_{j=1}^M \phi_j z'_j,
+\]
+其中 $g$ 为\term{解释模型}{explanation model}，$z' \in \{0, 1\}^M$ 为\term{联盟向量}{coalition vector}，$M$ 为最大联盟大小，$\phi_j \in \mathbb{R}$ 为特征 $j$ 的\term{特征归因}{feature attribution}（即 Shapley 值）。原论文把联盟向量叫\term{简化特征}{simplified features}。$z'_j = 1$ 表示特征取值“在场”，0 表示“缺席”；把解释写成联盟的线性模型，是计算 $\phi_j$ 的一种技巧。对待解释的 $x$，$x'$ 全为 1，上式化为 $g(x') = \phi_0 + \sum_{j=1}^M \phi_j$，与 8.5 节的记号一致。
+
+SHAP 计算的是 Shapley 值，自然满足 8.5 节的四条性质；但 SHAP 论文换了一种说法，列出以下三条：
+
+\begin{enumerate}[label=\textbf{\arabic*)}, leftmargin=*]
+  \item \term{局部准确性}{Local accuracy}\par
+  \[
+    \hat{f}(x) = g(x') = \phi_0 + \sum_{j=1}^M \phi_j x'_j.
+  \]
+  若定义 $\phi_0 = \mathrm{E}_X(\hat{f}(X))$ 并令所有 $x'_j = 1$，这就是换了名称并以联盟向量写出的 Shapley 效率性：
+  \[
+    \hat{f}(x) = \phi_0 + \sum_{j=1}^M \phi_j x'_j = \mathrm{E}_X(\hat{f}(X)) + \sum_{j=1}^M \phi_j.
+  \]
+
+  \item \term{缺失性}{Missingness}\par
+  \[
+    x'_j = 0 \Rightarrow \phi_j = 0.
+  \]
+  缺失的特征取值（$x'_j = 0$）归因为 0。待解释观测的 $x'_j$ 都是 1，所以这条只对取值缺失的特征起作用；它不是 Shapley 值的公理，Lundberg 称之为“次要的记账性质”。缺失特征乘以 $x'_j = 0$，给它任何值都不破坏局部准确性，缺失性只是规定它取 0。实践中只涉及取常数的特征。
+
+  \item \term{一致性}{Consistency}\par
+  令 $\hat{f}_x(z') = \hat{f}(h_x(z'))$，并以 $z'_{\setminus j}$ 表示将 $z'_j$ 置为 0。对任意两个模型 $\hat{f}$ 与 $\hat{f}'$，若对所有输入 $z' \in \{0, 1\}^M$ 均满足
+  \[
+    \hat{f}'_x(z') - \hat{f}'_x(z'_{\setminus j}) \ge \hat{f}_x(z') - \hat{f}_x(z'_{\setminus j}),
+  \]
+  则有
+  \[
+    \phi_j(\hat{f}', x) \ge \phi_j(\hat{f}, x).
+  \]
+  一致性表明：若模型发生变化，使某特征取值的边际贡献增大或不变（不论其他特征如何），其 Shapley 值亦增大或不变。如 Lundberg 与 Lee（2017）附录所述，由一致性可推出 Shapley 值的线性性（Linearity）、哑元性与对称性。
+\end{enumerate}
+
+\paragraph{8.6.2 KernelSHAP}
+
+KernelSHAP 为观测 $x$ 估计各特征取值对预测的贡献，分为五个步骤：
+\begin{enumerate}
+  \item 抽样联盟 $z'_k \in \{0, 1\}^M$，$k \in \{1, \ldots, K\}$（1 表示特征在场，0 表示缺席）。
+  \item 先将每个 $z'_k$ 转换回原始特征空间，再输入模型 $\hat{f}$ 得到预测：$\hat{f}(h_x(z'_k))$。
+  \item 用 SHAP 核计算每个 $z'_k$ 的权重。
+  \item 拟合加权线性模型。
+  \item 返回线性模型的系数，即 Shapley 值 $\phi_j$。
+\end{enumerate}
+
+随机联盟可以反复抛硬币生成，例如 $(1, 0, 1, 0)$ 表示由第 1、3 个特征组成的联盟。$K$ 个联盟是回归的数据，对应的预测是回归的因变量。模型没有在 0/1 联盟上训练过，所以要用映射 $h_x(z') = z$（$h_x : \{0, 1\}^M \to \mathbb{R}^p$）把联盟变回观测：1 映为 $x$ 的取值，0 映为数据中随机抽到的另一观测的取值（原书图 8.22）。
+
+对表格数据，$h_x$ 把在场特征 $X_S$ 与缺席特征 $X_C$ 当作独立，在 $X_C$ 的边际分布上积分：
+\[
+  \hat{f}(h_x(z')) = \mathrm{E}_{X_C}[\hat{f}(x_S, X_C)].
+\]
+这忽略了在场与缺席特征之间的相关，与所有基于置换的方法一样，会给不现实的观测过高的权重。但作者认为必须这样做：改按条件分布抽样会改变价值函数，也就改变了博弈本身；例如模型根本不用的特征在条件抽样下可能得到非零值，而在边际博弈中它的值必为 0，否则违背哑元性。图像的 $h_x$ 把缺席的超像素涂灰或用周围像素的平均颜色代替（原书图 8.23）。
+
+KernelSHAP 与 LIME 的区别在回归的权重。LIME 按与原观测的接近程度加权，0 越多权重越小；SHAP 按联盟在 Shapley 值中的权重加权，很小的联盟（1 很少）和很大的联盟（1 很多）权重最大。直觉是：单个特征的联盟显示它的孤立主效应，只缺一个特征的联盟显示它的总效应（主效应加交互作用），而含一半特征的联盟组合太多，关于单个特征的信息很少。Lundberg 与 Lee（2017）提出 \term{SHAP 核}{SHAP kernel}：
+\[
+  \pi_x(z') = \frac{(M - 1)}{\binom{M}{|z'|}|z'|(M - |z'|)},
+\]
+其中 $M$ 为最大联盟大小，$|z'|$ 为 $z'$ 中在场特征的个数。Lundberg 与 Lee（2017）证明，以该核权重拟合线性回归即可得到 Shapley 值；若在联盟数据上将 SHAP 核用于 LIME，LIME 同样可估计出 Shapley 值。
+
+抽样也可以改进：先把预算 $K$ 的一部分用来穷举权重大的联盟，即全部含 1 个和 $M - 1$ 个特征的 $2M$ 个联盟，预算还有富余再穷举含 2 个和 $M - 2$ 个的，依此类推，其余规模的联盟按调整后的权重抽样。
+
+最后用这些数据和权重拟合加权线性回归 $g(z') = \phi_0 + \sum_{j=1}^M \phi_j z'_j$，损失为
+\[
+  L(\hat{f}, g, \pi_x) = \sum_{z' \in Z} [\hat{f}(h_x(z')) - g(z')]^2 \pi_x(z'),
+\]
+$Z$ 是抽到的联盟\footnote{译注：原书说 $Z$ 是“训练数据”，指的是这里回归用的联盟样本，不是模型的训练集。}，系数 $\phi_j$ 就是 Shapley 值。还可以加 $L_1$ 惩罚得到稀疏解释（作者说不确定这样得到的系数还是不是 Shapley 值）。
+
+\paragraph{8.6.3 TreeSHAP}
+
+Lundberg 等（2018）针对决策树、随机森林和梯度 boosting 树等基于树的模型提出了 TreeSHAP。
+TreeSHAP 最初是作为 KernelSHAP 的快速\term{模型专用}{model-specific}替代方法提出的，但后来发现它可能产生反直觉的特征归因。
+
+TreeSHAP 用条件期望 $\mathrm{E}_{X_C|X_S}(\hat{f}(x)|x_S)$ 而非边际期望定义价值函数。\footnote{译注：原书本节两处都印作 $\mathrm{E}_{X_S|X_C}$。给定在场特征 $x_S$、对其余特征 $X_C$ 求期望，下标应为 $X_C|X_S$。}
+正如 Sundararajan 与 Najmi（2019）以及 Janzing 等（2020）所示，条件期望的问题在于：对预测函数 $f$ 毫无影响的特征，若与另一个实际影响预测的特征相关，也可能获得非零的 TreeSHAP 估计值。\footnote{译注：这两篇文献讨论的是真正的条件期望价值函数。TreeSHAP 实际算的只是它的粗略近似（见下一段的译注）：一个特征只要没有被任何一棵树用来切分，它的 TreeSHAP 值恰为 0（本部分末复现框 B）。只有特征出现在切分里、对预测却不起作用时，TreeSHAP 才可能给它非零值。}
+
+与精确 KernelSHAP 相比，TreeSHAP 将计算复杂度从 $O(TL2^M)$ 降至 $O(TLD^2)$，其中 $T$ 为树的数量，$L$ 为任一棵树的最大叶结点数，$D$ 为任一棵树的最大深度。
+
+下面说明单棵树对观测 $x$ 与特征子集 $S$ 计算条件期望 $\mathrm{E}_{X_C|X_S}(\hat{f}(x)|x_S)$ 的直觉。若对所有特征取条件（$S$ 为全集），期望预测即 $x$ 落入结点的预测值；若不对任何特征取条件（$S$ 为空集），则取所有终端结点预测值的加权平均；若 $S$ 仅含部分特征，则忽略所有不可达结点（其决策路径与 $x_S$ 的取值矛盾），将其余终端结点的预测值按结点规模（该结点内的训练样本数）加权平均，即得给定 $S$ 时 $x$ 的期望预测。\footnote{译注：Lundberg 等（2018）的算法并不是在可到达的叶子之间按叶子样本量加权，而是在每个切分特征不属于 $S$ 的结点处，按该结点训练样本分到左右两边的比例分流（\texttt{xgboost} 用结点的 \texttt{cover}：平方损失时就是样本数，logistic 损失时是加权样本量 $\sum \hat p_i(1 - \hat p_i)$），叶子的权重是路径上这些比例的乘积。$S$ 中特征的切分位于其他切分之下时，两种算法结果不同。本部分末复现框 A 在 SAheart 上核对：\texttt{xgboost} 输出的 TreeSHAP 与后一种算法一致，按可到达叶子的 \texttt{cover} 加权最多差 0.32（logit 尺度）。}
+
+难点是要对每个子集 $S$ 算一遍。TreeSHAP 把所有子集同时沿树往下推，在每个结点记录子集的数量和总权重：例如首个切分用 $x_3$，含 $x_3$ 的子集都进入 $x$ 所在的子结点，不含 $x_3$ 的子集以降低的权重进入两个子结点。这样用多项式时间算完（细节见原论文）。由可加性，树集成的 Shapley 值就是各棵树 Shapley 值的（加权）平均。
+
+\paragraph{8.6.4 示例}
+
+在宫颈癌数据上训练 100 棵树的随机森林分类器，用 TreeSHAP 解释个体预测，但用的是边际分布而不是条件分布（软件包说明里有这种做法，原论文里没有）。这种版本比条件分布版慢，但随数据行数线性增长，仍比 KernelSHAP 快。
+
+因此解释的含义与 8.5 节相同。\texttt{shap} 包的\term{力图}{force plot}把每个特征取值的归因画成把预测往上推（正值）或往下拉（负值）的“力”，从基线（平均预测）出发，在实际预测处达到平衡（Molnar 图 8.24）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.8]{molnar8-24.pdf} % book: Figure 8.24
+  \caption*{\textbf{Molnar 图 8.24}\quad 用 SHAP 值解释两位个体的预测患癌概率。基线（平均预测概率）为 0.066。第一位女性预测风险较低，为 0.06，性传播疾病（STDs）等增险效应被年龄等降险效应抵消；第二位女性预测风险高达 0.71，51 岁的年龄与 34 年吸烟史推高了她的预测患癌风险。}
+\end{figure}
+
+Shapley 值还可组合形成全局解释：对每个观测运行 SHAP，即得每行对应一个观测、每列对应一个特征的 Shapley 值矩阵；分析该矩阵便可解释整个模型。
+
+\paragraph{8.6.5 SHAP 特征重要性}
+
+\term{SHAP 特征重要性}{SHAP feature importance}的思想简洁：绝对 Shapley 值大的特征更重要。为获得全局重要性，对每个特征在全部数据上求\textbf{绝对} Shapley 值的平均：
+\[
+  I_j = \frac{1}{n} \sum_{i=1}^n |\phi_j^{(i)}|,
+\]
+再按重要性降序排列作图。原书图 8.25 是前面那个随机森林的 SHAP 特征重要性：激素避孕药使用年限最重要，平均使预测的患癌概率改变 2.4 个百分点（横轴上的 0.024）。
+
+
+SHAP 特征重要性可替代置换特征重要性（Molnar 7.5 节），但二者存在本质区别：置换特征重要性基于模型性能的下降，而 SHAP 特征重要性基于特征归因的大小。特征重要性图虽然实用，但除重要性本身外不提供更多信息。
+
+\paragraph{8.6.6 SHAP 汇总图}
+
+\term{SHAP 汇总图}{SHAP summary plot}结合了特征重要性与特征效应（Molnar 图 8.26）。图中每个点代表某一特征与某一观测的 Shapley 值：纵轴位置由特征决定（按重要性排序），横轴位置由 Shapley 值决定，颜色由低到高表示特征取值的大小；重叠点沿纵轴方向抖动，以显示各特征 Shapley 值的分布。汇总图可初步展示特征取值与预测影响的关系，但要看清确切关系形态，仍需借助 SHAP 依赖图。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.6]{molnar8-26.pdf} % book: Figure 8.26
+  \caption*{\textbf{Molnar 图 8.26}\quad SHAP 汇总图。激素避孕药使用年限较短会降低预测患癌风险，使用年限较长则提高风险。常规提醒：所有效应仅描述模型行为，未必反映现实世界中的因果关系。}
+\end{figure}
+
+\paragraph{8.6.7 SHAP 依赖图}
+
+\term{SHAP 依赖图}{SHAP dependence plot}可能是最简单的全局解释图：（1）选定一个特征；（2）对每个数据观测，以特征取值为横轴、对应 Shapley 值为纵轴描点；（3）完成。数学上，该图包含点集 $\{(x_j^{(i)}, \phi_j^{(i)})\}_{i=1}^n$（Molnar 图 8.27 给出激素避孕药使用年限的 SHAP 依赖图）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.42]{molnar8-27.pdf} % book: Figure 8.27
+  \caption*{\textbf{Molnar 图 8.27}\quad 激素避孕药使用年限的 SHAP 依赖图。与 0 年相比，使用数年会降低预测概率，而使用多年会提高预测患癌概率。}
+\end{figure}
+
+SHAP 依赖图可替代偏依赖图（Molnar 7.1 节）与累积局部效应（ALE）图（Molnar 7.2 节）。偏依赖图与 ALE 图只展示平均效应，SHAP 依赖图还同时展示纵轴上的方差；尤其在存在交互作用时，纵轴上的离散程度会明显增大。在图中高亮这些特征交互作用可进一步改善依赖图。
+
+\paragraph{8.6.8 SHAP 交互作用值}
+
+交互作用是扣除单个特征效应后的额外联合效应。博弈论中的 \term{Shapley 交互作用指数}{Shapley interaction index}定义为：当 $i \neq j$ 时，
+\[
+  \phi_{i,j} = \sum_{S \subseteq \{1, \dots, M\} \setminus \{i, j\}} \frac{|S|!(M - |S| - 2)!}{2(M - 1)!} \delta_{ij}(S),
+\]
+其中
+\[
+  \delta_{ij}(S) = \hat{f}_x(S \cup \{i, j\}) - \hat{f}_x(S \cup \{i\}) - \hat{f}_x(S \cup \{j\}) + \hat{f}_x(S).
+\]
+该式减去各特征的主效应，从而分离出扣除个体效应后的纯交互作用，并同 Shapley 值一样在所有可能的特征联盟 $S$ 上取平均。对全部特征计算 \term{SHAP 交互作用值}{SHAP interaction values}，每个观测都会得到一个 $M \times M$ 矩阵，$M$ 为特征数。
+
+交互作用值可用来给 SHAP 依赖图按最强的交互特征着色（原书图 8.28）：激素避孕药使用年限接近 0 时，患过 STD 使预测风险升高；使用年限长时，患过 STD 反而使预测风险降低。这不是因果模型，可能是混杂，例如患过 STD 和较低的患癌风险都与更常就医有关。
+
+\paragraph{8.6.9 对 Shapley 值聚类}
+
+按原始特征聚类时，各特征的量纲不同（身高以米计、强度取 0--100），距离不好算；Shapley 值都在预测的尺度上，按它聚类就是按“解释”的相似性聚类。原书图 8.29 用凝聚层次聚类给观测排序，把每人的力图竖过来并排，右侧显出一群预测风险高的人。
+
+\paragraph{8.6.10 优点}
+\begin{itemize}
+  \item 继承 Shapley 值的优点：理论基础、公平分配、对比解释；又把 LIME 和 Shapley 值联系了起来。
+  \item 树模型有快速算法。计算慢曾是 Shapley 值推广的最大障碍。
+  \item 全局解释与局部解释一致：特征重要性、依赖图、交互作用、聚类和汇总图都由同一批 Shapley 值算出；若局部用 LIME、全局用偏依赖图和置换重要性，就没有共同的基础。
+\end{itemize}
+
+\paragraph{8.6.11 缺点}
+\begin{itemize}
+  \item KernelSHAP 慢，要为很多观测算 Shapley 值的全局方法用不了它。
+  \item KernelSHAP 忽略特征相关，会给不现实的数据点过高的权重；作者认为 TreeSHAP 用条件期望解决了这一点。
+  \item 但 TreeSHAP 因此改变了价值函数，对预测没有作用的特征也可能得到非零值（见 8.6.3 节的译注）。
+  \item 继承 Shapley 值的缺点：容易误读；为新数据计算时要能访问数据（TreeSHAP 除外）。
+  \item 可以被有意利用来构造掩盖偏倚的误导性解释（Slack 等，2020），解释的接收者无从核实。
+\end{itemize}
+
+\paragraph{8.6.12 软件}
+
+Python 的 \texttt{shap} 包（本节例子所用），\texttt{xgboost}、\texttt{LightGBM} 也内置了 SHAP；R 有 \texttt{shapper}、\texttt{fastshap}、\texttt{xgboost}。
+
+\begin{rcheck}[核对：Shapley 值、TreeSHAP 与偏依赖的几个等式]
+代码见 \texttt{code/C10\_check.py}（Python，单核约 15 秒），输出在 \texttt{C10\_check.out}。数据为 SAheart（ESL 第 4 章，462 人，9 个特征）和模拟数据。
+\begin{itemize}[leftmargin=1.5em]
+  \item A. TreeSHAP 的价值函数：在 SAheart 上拟合 60 棵深度为 3 的 \texttt{xgboost} 树（logit 尺度）。用 Lundberg 等（2018）的价值函数（切分特征不属于 $S$ 时按结点 \texttt{cover} 的比例分流；logistic 损失下 \texttt{cover} 是 $\sum \hat p_i(1 - \hat p_i)$）对 $2^9 = 512$ 个联盟暴力枚举，前 8 人的 Shapley 值与 \texttt{xgboost} 的 \texttt{pred\_contribs} 最大相差 $1.8 \times 10^{-7}$；各 $\phi_j$ 加上常数项正好等于模型的 logit 预测（效率性）。改用 8.6.3 节描述的“可到达叶子按样本量（同样用 \texttt{cover}）加权”，最大相差 0.32。
+  \item B. 模型不用的相关特征：$x_1$、$x_2$ 相关系数 0.8，$x_3$ 独立；$y$ 由 $x_1$ 的正负和 $x_3$ 决定，\texttt{xgboost} 设定为不用 $x_2$ 切分（\texttt{feature\_weights}），只用 $x_1$、$x_3$。在三个点上，$x_2$ 的 TreeSHAP 值和介入式（边际）Shapley 值都是 0；按真实的条件分布算条件期望 Shapley 值，$|\phi_2|$ 为 0.44--0.48（符号与 $x_2$ 相同），$|\phi_1|$ 相应减少约一半。
+  \item C. 线性模型（8.5.3 节的式子）：SAheart 的 logistic 回归，在 logit 尺度、以全部 462 人为背景的边际价值函数下，5 人的 $\phi_j$ 与 $\hat\beta_j(x_j - \bar x_j)$ 最大相差 $4 \times 10^{-15}$。
+  \item D. 蒙特卡罗估计（8.5.3.3 节）：上面 \texttt{xgboost} 模型第 1 人的 age，边际价值函数下的精确值 0.734（与 A 中 TreeSHAP 的 0.680 不同，价值函数不同）；$M = 50$、200、800、3200 时，30 次估计的标准差依次为 0.103、0.048、0.027、0.011，大致按 $1/\sqrt{M}$ 下降。
+  \item E. 偏依赖“从树上直接算”：\texttt{scikit-learn} 梯度 boosting 的 \texttt{recursion} 方法（ESL 10.13.2 节、习题 10.11 的算法）与按式 (10.48) 暴力平均相比，$x_1$、$x_2$ 独立时只差一个常数（\texttt{recursion} 不含初始常数；去掉常数后最大偏离 0.02，是有限样本的波动）；相关系数为 0.9 时最大偏离 0.63，而偏依赖本身的变化幅度约 3.1。树上的算法与 A 的路径加权是同一套遍历：切分特征不属于 $S$ 的结点按落到该结点的训练样本比例分流。若这个结点位于 $S$ 中特征的切分之下，这些样本已按 $X_S$ 筛选过，比例反映的是条件分布，不再是式 (10.48) 要的边际分布。（A 里两种算法的差别则出在 $S$ 的切分位于其他切分之下时。）
+\end{itemize}
+\end{rcheck}
+
+\begin{supfig}{相关特征和过拟合时的重要性与 Shapley 值}
+\supgraphic[0.98]{C10-imp.pdf}
+代码见 \texttt{code/C10\_sim.py} 与 \texttt{code/supfig\_C10.py}。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 7.5.5 节的气温例子：$y = x_1 + x_3 + \varepsilon$，$x_2$ 是 $x_1$ 的相关副本，本身没有作用；随机森林每次切分随机取 1 个特征，训练 1000 人、测试 2000 人，3 次平均。$x_1$ 与 $x_2$ 的相关系数从 0 升到 0.9，$x_1$ 的置换重要性从 1.61 降到 0.94，排到同样重要的 $x_3$（约 1.6）之后，$x_2$ 则升到 0.25；两者一起置换始终在 1.6--2.0，说明这对特征合起来的作用没有变。去掉 $x_1$ 重新拟合（7.5.4 节说的“重新训练”）的重要性降到 0.17，$\rho = 0.99$ 时为 $-0.01$：森林改用 $x_2$，精度几乎不损失。几种做法回答的问题不同：置换问“模型用了多少 $x_1$”，重新拟合问“$x_1$ 的信息别处有没有”。
+  \item (b) 价值函数：设定同复现框 B，150 个点的平均 $|\phi_j|$。TreeSHAP 和介入式 Shapley 给 $x_2$ 的值都是 0；条件期望 Shapley 给 $x_2$ 0.32，同时 $x_1$ 从 0.99 降到 0.74。前者“忠于模型”（模型确实没用 $x_2$），后者“忠于数据”（知道 $x_2$ 就大致知道 $x_1$）。8.5.5、8.6.2、8.6.3 节讨论的就是这个分歧；医学数据里收缩压与舒张压、BMI 与腰围同进模型时，两种做法给出的“谁重要”会很不一样。
+  \item (c) 过拟合：12 个独立特征中只有 $x_1$、$x_2$ 有作用（$y = x_1 + x_2 + \varepsilon$，噪声方差 1），训练 200 人；梯度 boosting 600 轮、深度 6，训练均方误差 0.000，测试均方误差 1.29。在 3000 人的测试集上，10 个噪声特征的置换重要性平均 $-0.001$，平均 $|\mathrm{SHAP}|$ 却有 0.047，约为信号特征（0.86）的 5\%。SHAP 重要性只看预测随特征变化多大，不看预测对不对，在测试集上算也发现不了过拟合，即 7.5.6 节说的“基于方差的重要性”。
+\end{itemize}
+\end{supfig}

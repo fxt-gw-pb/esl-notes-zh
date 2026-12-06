@@ -1,0 +1,105 @@
+\subsection{学习集成}
+
+利用前几节获得的认识，可以构建效果更好、效率更高的集成模型。我们再次考虑如下形式的函数
+\begin{equation}
+  f(x) = \alpha_0 + \sum_{T_k \in \mathcal{T}} \alpha_k T_k(x), \tag{16.8}
+\end{equation}
+其中 $\mathcal{T}$ 是基函数的字典，通常为树。对于梯度 boosting 和随机森林，$|\mathcal{T}|$ 非常大，最终模型往往包含数千棵树。在上一节中，我们论证了带收缩的梯度 boosting 在这一树空间中拟合了一条 $L_1$ 正则化单调路径。
+
+Friedman 与 Popescu（2003）提出了一种组合方法，将这一过程拆分为两个阶段：
+\begin{itemize}
+  \item 从训练数据中归纳出一个有限的基函数字典 $\mathcal{T}_L = \{T_1(x), T_2(x), \ldots, T_M(x)\}$；
+  \item 在该字典中拟合一条 lasso 路径，从而构建函数族 $f_\lambda(x)$：
+  \begin{equation}
+    \alpha(\lambda) = \arg\min_{\alpha} \sum_{i=1}^{N} L[y_i, \alpha_0 + \sum_{m=1}^{M} \alpha_m T_m(x_i)] + \lambda \sum_{m=1}^{M} |\alpha_m|. \tag{16.9}
+  \end{equation}
+\end{itemize}
+在最简单的形式下，该模型可视为对 boosting 或随机森林的一种后处理方式：将梯度 boosting 或随机森林算法生成的树集合取作 $\mathcal{T}_L$。对这些树拟合 lasso 路径后，我们通常会使用一个大幅缩减的集合，从而节省未来预测的计算量与存储空间。在下一节中，我们介绍对该方案的改进，以降低集成 $\mathcal{T}_L$ 中的相关性，并提升 lasso 后处理器的性能。
+
+作为初步示例，我们将这一过程应用于在 spam 数据上生长的随机森林集成。
+
+图 16.6 显示，lasso 后处理（蓝色曲线）相对于随机森林带来了小幅改善，并将森林缩减至约 40 棵树，而非原来的 1000 棵。经后处理的性能与梯度 boosting 相当。橙色曲线表示随机森林的一个改进版本，旨在进一步降低树之间的相关性。此处每棵树都在训练样本 5\% 的随机子样本（不放回）上生长，并限制树较浅（约六个终端结点）。在此情形下，后处理带来了显著得多的改善，且训练开销缩减为原来的约 $1/100$。不过，这一后处理模型的性能仍略逊于蓝色曲线。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig16-6.pdf}   % book: Figure 16.6
+  \caption{将式 (16.9) 的 lasso 后处理应用于 spam 数据。蓝色水平直线是在 spam 数据上拟合随机森林得到的测试误差，该森林由 1000 棵生长至最大深度的树组成（取 $m = 7$；见算法 15.1）。锯齿状蓝色曲线是对前 500 棵树经 lasso 后处理得到的测试误差，随系数非零的树的数量而变化。橙色曲线／直线采用了一种改进形式的随机森林，每棵树都由随机抽取的 5\% 数据生长而成，并强制树保持较浅（通常为六个终端结点）。此处后处理相较于生成该集成的随机森林带来了大得多的改善。}
+\end{figure}
+
+\subsubsection{学习一个好的集成}
+
+并非所有集成 $\mathcal{T}_L$ 经后处理都能表现良好。从基函数的角度看，我们希望这组基函数既能在需要的地方充分覆盖空间，又彼此足够不同，从而使后处理器发挥作用。
+
+Friedman 与 Popescu（2003）从数值求积和重要性抽样中获得启发。他们将未知函数视为一个积分
+\begin{equation}
+  f(x) = \int \beta(\gamma) b(x; \gamma)\,d\gamma, \tag{16.10}
+\end{equation}
+其中 $\gamma \in \Gamma$ 索引基函数 $b(x; \gamma)$。例如，若基函数为树，则 $\gamma$ 索引切分变量、切分点以及终端结点中的取值。数值求积相当于寻找一组共 $M$ 个求值点 $\gamma_m \in \Gamma$ 及其对应权重 $\alpha_m$，使得 $f_M(x) = \alpha_0 + \sum_{m=1}^{M} \alpha_m b(x; \gamma_m)$ 在 $x$ 的定义域上很好地近似 $f(x)$。重要性抽样则是随机抽取 $\gamma$，但对空间 $\Gamma$ 中的有关区域赋予更大的权重。Friedman 与 Popescu（2003）利用式 (16.9) 中的损失函数，提出了一种衡量重要程度（之缺失）的度量：
+\begin{equation}
+  Q(\gamma) = \min_{c_0, c_1} \sum_{i=1}^{N} L(y_i, c_0 + c_1 b(x_i; \gamma)), \tag{16.11}
+\end{equation}
+在训练数据上求值。
+
+若只选取单个基函数（例如一棵树），它便是全局极小值点 $\gamma^* = \arg\min_{\gamma \in \Gamma} Q(\gamma)$。在选取 $\gamma$ 时引入随机性，必然会得到次优值，满足 $Q(\gamma) \ge Q(\gamma^*)$。他们为抽样方案 $\mathcal{S}$ 的特征\emph{宽度} $\sigma$ 提出了一个自然的度量，
+\begin{equation}
+  \sigma = \mathrm{E}_{\mathcal{S}}[Q(\gamma) - Q(\gamma^*)]. \tag{16.12}
+\end{equation}
+\begin{itemize}
+  \item $\sigma$ 过窄意味着过多的 $b(x; \gamma_m)$ 彼此相像，并且与 $b(x; \gamma^*)$ 相似；
+  \item $\sigma$ 过宽意味着 $b(x; \gamma_m)$ 分布范围很广，但其中可能包含许多无关的情形。
+\end{itemize}
+Friedman 与 Popescu（2003）利用子抽样作为引入随机性的机制，由此得到他们的集成生成算法 16.2。
+
+\begin{algobox}{算法 16.2}{ISLE 集成生成}
+\begin{enumerate}
+  \item $f_0(x) = \arg\min_c \sum_{i=1}^{N} L(y_i, c)$
+  \item 对 $m = 1$ 到 $M$：
+  \begin{enumerate}[label=(\alph*)]
+    \item $\gamma_m = \arg\min_\gamma \sum_{i \in S_m(\eta)} L(y_i, f_{m-1}(x_i) + b(x_i; \gamma))$
+    \item $f_m(x) = f_{m-1}(x) + \nu b(x; \gamma_m)$
+  \end{enumerate}
+  \item $\mathcal{T}_{\mathrm{ISLE}} = \{b(x; \gamma_1), b(x; \gamma_2), \ldots, b(x; \gamma_M)\}$。
+\end{enumerate}
+\end{algobox}
+
+$S_m(\eta)$ 指从训练观测中抽取的一个包含 $N \cdot \eta$（$\eta \in (0, 1]$）个观测的子样本，通常采用\emph{不放回}抽样。他们的模拟建议取 $\eta \le \frac{1}{2}$，当 $N$ 较大时取 $\eta \sim 1/\sqrt{N}$。减小 $\eta$ 会增大随机性，从而增大宽度 $\sigma$。参数 $\nu \in [0, 1]$ 为随机化过程引入了\emph{记忆}；$\nu$ 越大，该过程就越倾向于避开与先前已找到的基函数相似的 $b(x; \gamma)$。许多熟悉的随机化方案都是算法 16.2 的特例：
+\begin{description}
+  \item[Bagging：] 取 $\eta = 1$，但采用有放回抽样，且 $\nu = 0$。Friedman 与 Hall（2007）指出，取 $\eta = 1/2$ 的不放回抽样等价于取 $\eta = 1$ 的有放回抽样，而且前者效率高得多。
+  \item[随机森林：] 抽样方式与此类似，并通过选择切分变量引入了更多随机性。在算法 16.2 中将 $\eta$ 减小至 $1/2$ 以下，其效果类似于在随机森林中减小 $m$，但不会出现 15.4.2 节讨论的潜在偏倚。
+  \item[梯度 boosting：] 带收缩（式 (10.41)）时使用 $\eta = 1$，但通常无法产生足够的宽度 $\sigma$。
+  \item[随机梯度 boosting（Friedman，1999）：] 完全遵循这一方案。
+\end{description}
+
+\begin{supnote}[补充理解：为什么抽一半等价于自助法]
+把每个观测在一次抽样中的“权重”记为 $W_i$（被抽中的次数除以期望次数，使 $\mathrm E W_i = 1$）。有放回地抽 $N$ 个（自助法）时，抽中次数服从 $\mathrm{Bin}(N, 1/N)$，$\mathrm{Var}(W_i) = 1 - 1/N \approx 1$。不放回地抽 $N\eta$ 个时，$W_i$ 以概率 $\eta$ 取 $1/\eta$，否则取 0，$\mathrm{Var}(W_i) = (1 - \eta)/\eta$。两者在 $\eta = 1/2$ 时相等：就“给每个观测加多大的随机扰动”而言，抽一半与自助法相当，而每棵树只用一半数据，计算更省。自助样本中约有 63.2\% 的不同观测，那是另一个量，不是这里要匹配的。
+\end{supnote}
+作者建议取 $\nu = 0.1$ 且 $\eta \le \frac{1}{2}$，并将其结合后的过程（集成生成与后处理）称为\term{重要性抽样学习集成}{importance sampled learning ensemble, ISLE}。
+
+图 16.7 展示了 ISLE 在 spam 数据上的表现。它并未提升预测性能，但能够得到更为简约的模型。注意，在实际应用中，后处理还包括选择式 (16.9) 中的正则化参数 $\lambda$，该参数将由交叉验证选定。这里我们仅在测试数据上展示整条路径，以演示后处理的效果。
+
+\begin{supfig}{用 R 重做图 16.7，并看后处理把权重放到了哪里}
+\supgraphic[0.98]{S13b-isle.pdf}
+设定同图 16.7：spam 数据随机划分（测试 1536 封；原书的划分拿不到），\texttt{gbm} 二项偏差，5 个终端结点，$\nu = 0.05$，每棵树用一半样本，共 2500 棵。第 $m$ 棵树对 logit 的贡献 $T_m(x) = F_m(x) - F_{m-1}(x)$；后处理按式 (16.9) 对这 2500 列做 lasso（\texttt{cv.glmnet} 10 折，不标准化）。代码见 \texttt{code/S13b\_isle.R}，输出 \texttt{.out}。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 梯度 boosting 在第 808 棵最低（0.044），之后缓慢回升，2500 棵时 0.050。交叉验证选的 $\lambda$ 保留 244 棵，测试误差 0.047（lambda.1se 保留 204 棵，0.046）。与原书的结论一样：误差没有改进，树少了几倍。测试集上一封邮件是 0.0007，图中的差别多是几封邮件。路径上的最低点（160 棵，0.041）是用测试集挑的，不能当作后处理的成绩，原书正文也提醒了这一点。
+  \item (b) 后处理没有给任何树负权重。保留的树大多在前 1000 棵，权重中位数 4.4，202 棵大于 1，可以理解为一棵保留的树顶替了前后几棵相似的树。往后保留得越来越少，累计权重变平，总和 1366（lambda.1se 为 906），与 boosting 最好时的 808 同一个量级。所以在这个例子里，lasso 后处理大体相当于一种“早停”，再加上把权重集中到少数树上。
+\end{itemize}
+\end{supfig}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig16-7.pdf}   % book: Figure 16.7
+  \caption{拟合于 spam 数据的重要性抽样学习集成（ISLE）。此处取 $\eta = 1/2$、$\nu = 0.05$，并采用含五个终端结点的树。在此情形下，经 lasso 后处理的集成并未改善预测误差，但将树的数量缩减为原来的五分之一。}
+\end{figure}
+
+图 16.8 展示了多种 ISLE 在一个回归例子上的表现。生成函数为
+\begin{equation}
+  f(X) = 10 \cdot \prod_{j=1}^{5} e^{-2X_j^2} + \sum_{j=6}^{35} X_j, \tag{16.13}
+\end{equation}
+其中 $X \sim U[0, 1]^{100}$（后 65 个分量是噪声变量）。响应变量为 $Y = f(X) + \varepsilon$，其中 $\varepsilon \sim N(0, \sigma^2)$；我们取 $\sigma = 1.3$，使得信噪比约为 2。我们使用样本量为 1000 的训练样本，并在包含 500 个样本的测试集上取平均来估计均方误差 $\mathrm{E}(\hat{f}(X) - f(X))^2$。子抽样 GBM 曲线（绿色）是 10.12 节讨论的\emph{随机梯度 boosting}（Friedman，1999）的一个实例，它在这个例子上优于梯度 boosting。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig16-8.pdf}   % book: Figure 16.8
+  \caption{集成方法在一个回归模拟例子上的演示。记号 GBM (0.1, 0.01) 指参数为 $(\eta, \nu)$ 的梯度 boosting 模型。我们报告相对于真实（已知）函数的均方误差。注意，子抽样 GBM 模型（绿色）优于完整 GBM 模型（橙色）。经 lasso 后处理的版本达到了相近的误差。随机森林的表现不如其后处理版本，但两者都逊于其余模型。}
+\end{figure}

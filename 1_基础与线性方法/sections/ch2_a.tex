@@ -1,0 +1,128 @@
+\section{监督学习概述}
+
+\subsection{引言}
+第 1 章描述的前三个例子有若干共同要素。每个例子中都有一组测量得到或预先设定的变量，可称为\term{输入}{input}；它们会对一个或多个\term{输出}{output}产生影响。每个例子的目标都是利用输入来预测输出的值。这一任务称为\term{监督学习}{supervised learning}。
+
+我们采用了较为现代的机器学习语言。在统计学文献中，输入常称为\term{预测变量}{predictor}（下文我们将与“输入”交替使用这一术语），更经典的称法则是\term{自变量}{independent variable}。在模式识别文献中，人们更偏好使用\term{特征}{feature}一词，我们也会采用。输出则称为\term{响应变量}{response}，更经典的称法为\term{因变量}{dependent variable}。
+
+\subsection{变量类型与术语}
+不同例子中，输出的性质各不相同。在葡萄糖预测例子中，输出是\term{定量}{quantitative}测量值：不同测量值之间存在大小之分，数值相近的测量值在性质上也相近。在 R. A. Fisher 著名的 Iris 判别例子中，输出是\term{定性}{qualitative}的（鸢尾花种类），取值于有限集合 $\mathcal{G} = \{\textit{Virginica}, \textit{Setosa}, \textit{Versicolor}\}$。在手写数字例子中，输出是 10 个不同数字\term{类别}{class}之一：$\mathcal{G} = \{0, 1, \ldots, 9\}$。在这两个例子中，各类别之间都没有明确的顺序；事实上，人们常采用描述性标签而非数字来表示类别。定性变量也称为\term{分类变量}{categorical variable}或\term{离散变量}{discrete variable}，也称作\term{因子}{factor}。
+
+对于这两类输出，考虑利用输入来预测输出都是有意义的。给定今天和昨天若干特定的大气测量值，我们希望预测明天的臭氧水平。给定手写数字数字化图像中各像素的灰度值，我们希望预测其类别标签。
+
+输出类型的这一区分引出了预测任务的命名惯例：预测定量输出时称为\term{回归}{regression}，预测定性输出时称为\term{分类}{classification}。我们将看到，这两类任务有许多共同之处；特别地，二者都可视为函数逼近任务。
+
+输入在测量类型上也各不相同；我们可以同时拥有定性与定量输入变量。这也导致了预测方法类型上的区分：有些方法最自然地定义于定量输入，有些最自然地定义于定性输入，还有一些则两者皆宜。
+
+第三种变量类型是\term{有序分类}{ordered categorical}，如\emph{小}、\emph{中}和\emph{大}；其取值之间存在顺序，但不宜引入度量概念（中与小之间的差异不必等于大与中之间的差异）。这类变量将在第 4 章中进一步讨论。
+
+定性变量通常以编码的形式作数值表示。最简单的情形是只有两个类别，例如“成功”或“失败”、“存活”或“死亡”。它们常用单个二进制数字或比特表示，取值为 $0$ 或 $1$，或者取 $-1$ 和 $1$。出于后文将会明朗的原因，这类数值编码有时称为\term{目标}{target}。当类别数超过两个时，有多种编码方案可选。最有用也最常见的是\term{哑变量}{dummy variable}编码。此时，有 $K$ 个水平的定性变量用包含 $K$ 个二分类变量或比特的向量表示，每次仅有一个处于“开启”状态。尽管存在更紧凑的编码方案，但哑变量在因子的各个水平上是对称的。
+
+我们通常用符号 $X$ 表示输入变量。若 $X$ 为向量，则用下标 $X_j$ 表示其分量。定量输出记为 $Y$，定性输出记为 $G$（取自 group）。指代变量的一般性质时，我们使用大写字母，如 $X$、$Y$ 或 $G$。观测值用小写字母书写；因此 $X$ 的第 $i$ 个观测值写作 $x_i$（其中 $x_i$ 同样可以是标量或向量）。矩阵用粗体大写字母表示；例如，一组 $N$ 个 $p$ 维输入向量 $x_i$（$i = 1, \ldots, N$）可表示为 $N \times p$ 矩阵 $\mathbf{X}$。一般而言，向量不加粗，除非它有 $N$ 个分量；这一约定用于区分第 $i$ 个观测的 $p$ 维输入向量 $x_i$ 与由变量 $X_j$ 的全部观测组成的 $N$ 维向量 $\mathbf{x}_j$。由于所有向量均假定为列向量，$\mathbf{X}$ 的第 $i$ 行是 $x_i^T$，即 $x_i$ 的向量转置。
+
+目前我们可以粗略地将学习任务表述如下：给定输入向量 $X$ 的取值，对输出 $Y$ 作出良好预测，记为 $\hat{Y}$（读作“y-hat”）。若 $Y$ 取值于 $\mathbb{R}$，则 $\hat{Y}$ 也应如此；同样，对于分类输出，$\hat{G}$ 也应在与 $G$ 相同的集合 $\mathcal{G}$ 中取值。
+
+对于二分类的 $G$，一种做法是将二进制编码的目标记为 $Y$，然后将其视作定量输出。预测值 $\hat{Y}$ 通常落在 $[0, 1]$ 内，我们可以根据 $\hat{y} > 0.5$ 是否成立来为 $\hat{G}$ 指定类别标签。这一方法同样可推广至有 $K$ 个水平的定性输出。
+
+构建预测规则需要数据，而且往往需要大量数据。因此，我们假定手头有一组测量值 $(x_i, y_i)$ 或 $(x_i, g_i)$（$i = 1, \ldots, N$），称为\term{训练数据}{training data}，用以构建预测规则。
+
+\subsection{两种简单的预测方法：最小二乘与最近邻}
+本节我们介绍两种简单而有力的预测方法：以最小二乘拟合的线性模型，以及 $k$ 近邻预测规则。线性模型对结构作出了很强的假设，所得预测稳定但可能不够准确。$k$ 近邻方法对结构的假设非常温和：其预测通常较为准确，但可能不稳定。
+
+\subsubsection{线性模型与最小二乘}
+过去 30 年来，线性模型一直是统计学的支柱，至今仍是我们最重要的工具之一。给定输入向量 $X^T = (X_1, X_2, \ldots, X_p)$，我们通过如下模型预测输出 $Y$：
+\begin{equation}
+  \hat{Y} = \hat{\beta}_0 + \sum_{j=1}^{p} X_j \hat{\beta}_j. \tag{2.1}
+\end{equation}
+其中 $\hat{\beta}_0$ 为截距，在机器学习中也称为\textbf{偏置}（bias）。通常为了方便，将常数变量 $1$ 纳入 $X$，将 $\hat{\beta}_0$ 纳入系数向量 $\hat{\beta}$，从而将线性模型以向量形式写作内积
+\begin{equation}
+  \hat{Y} = X^T \hat{\beta}, \tag{2.2}
+\end{equation}
+其中 $X^T$ 表示向量或矩阵的转置（$X$ 为列向量）。这里我们对单个输出建模，因而 $\hat{Y}$ 是标量；一般地，$\hat{Y}$ 可以是 $K$ 维向量，此时 $\beta$ 为 $p \times K$ 系数矩阵。在 $(p+1)$ 维输入–输出空间中，$(X, \hat{Y})$ 表示一个超平面。若常数项包含在 $X$ 中，则该超平面经过原点，是一个子空间；若不包含，则它是一个仿射集，在点 $(0, \hat{\beta}_0)$ 处与 $Y$ 轴相交。此后我们均假定截距包含在 $\hat{\beta}$ 中。
+
+若将 $f(X) = X^T \beta$ 视作 $p$ 维输入空间上的函数，它是线性的，且其梯度 $f'(X) = \beta$ 是输入空间中指向最速上升方向的向量。
+
+如何将线性模型拟合到一组训练数据上？方法有很多，但最受欢迎的当属\term{最小二乘法}{method of least squares}。该方法选取系数 $\beta$，使残差平方和最小：
+\begin{equation}
+  \mathrm{RSS}(\beta) = \sum_{i=1}^{N} (y_i - x_i^T \beta)^2. \tag{2.3}
+\end{equation}
+$\mathrm{RSS}(\beta)$ 是参数的二次函数，因此其最小值总是存在，但未必唯一。用矩阵记号最容易刻画其解。我们可以写作
+\begin{equation}
+  \mathrm{RSS}(\beta) = (\mathbf{y} - \mathbf{X}\beta)^T (\mathbf{y} - \mathbf{X}\beta), \tag{2.4}
+\end{equation}
+其中 $\mathbf{X}$ 是 $N \times p$ 矩阵，每一行为一个输入向量；$\mathbf{y}$ 是由训练集中的输出构成的 $N$ 维向量。对 $\beta$ 求导，得到\term{正规方程}{normal equations}
+\begin{equation}
+  \mathbf{X}^T (\mathbf{y} - \mathbf{X}\beta) = 0. \tag{2.5}
+\end{equation}
+若 $\mathbf{X}^T\mathbf{X}$ 非奇异，则唯一解为
+\begin{equation}
+  \hat{\beta} = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y}, \tag{2.6}
+\end{equation}
+而第 $i$ 个输入 $x_i$ 处的拟合值为 $\hat{y}_i = \hat{y}(x_i) = x_i^T\hat{\beta}$。在任意输入 $x_0$ 处，预测值为 $\hat{y}(x_0) = x_0^T\hat{\beta}$。整个拟合曲面由 $p$ 个参数 $\hat{\beta}$ 刻画。直觉上，拟合这样的模型似乎并不需要非常大的数据集。
+
+\begin{supderiv}[补充推导：由残差平方和求导得到正规方程与最小二乘解]
+按 2.2 节的记号，设计矩阵 $\mathbf{X}$ 为 $N \times p$ 矩阵且第 $i$ 行为 $x_i^T$，响应向量 $\mathbf{y}$ 为 $N$ 维列向量。$N$ 维残差向量 $\mathbf{y} - \mathbf{X}\beta$ 的第 $i$ 个分量为 $y_i - x_i^T\beta$，由向量内积定义即得式 (2.3) 与式 (2.4) 的等价性：
+\[
+\mathrm{RSS}(\beta) = \sum_{i=1}^{N} (y_i - x_i^T\beta)^2 = (\mathbf{y} - \mathbf{X}\beta)^T(\mathbf{y} - \mathbf{X}\beta).
+\]
+先将式 (2.4) 展开为 $\beta$ 的二次函数：
+\begin{align*}
+\mathrm{RSS}(\beta)
+&= (\mathbf{y}^T - \beta^T\mathbf{X}^T)(\mathbf{y} - \mathbf{X}\beta) \tag*{\small （转置的线性性与乘积转置）} \\
+&= \mathbf{y}^T\mathbf{y} - \mathbf{y}^T\mathbf{X}\beta - \beta^T\mathbf{X}^T\mathbf{y} + \beta^T\mathbf{X}^T\mathbf{X}\beta \tag*{\small （矩阵乘法分配律）} \\
+&= \mathbf{y}^T\mathbf{y} - 2\beta^T\mathbf{X}^T\mathbf{y} + \beta^T\mathbf{X}^T\mathbf{X}\beta. \tag*{\small （标量 $\mathbf{y}^T\mathbf{X}\beta$ 等于其转置 $\beta^T\mathbf{X}^T\mathbf{y}$）}
+\end{align*}
+对不依赖 $\beta$ 的列向量 $a \in \mathbb{R}^p$ 与对称矩阵 $\mathbf{A} \in \mathbb{R}^{p \times p}$，向量求导满足
+\[
+\frac{\partial (\beta^T a)}{\partial \beta} = a, \qquad
+\frac{\partial (\beta^T \mathbf{A} \beta)}{\partial \beta} = 2\mathbf{A}\beta.
+\]
+此处 $\mathbf{X}^T\mathbf{y} \in \mathbb{R}^p$ 不含 $\beta$，且 $(\mathbf{X}^T\mathbf{X})^T = \mathbf{X}^T\mathbf{X}$ 对称，逐项对 $\beta$ 求一阶导数：
+\begin{align*}
+\frac{\partial\,\mathrm{RSS}(\beta)}{\partial \beta}
+&= 0 - 2\mathbf{X}^T\mathbf{y} + 2\mathbf{X}^T\mathbf{X}\beta \tag*{\small （上述向量求导规则）} \\
+&= -2\mathbf{X}^T(\mathbf{y} - \mathbf{X}\beta). \tag*{\small （提取公因式 $-2\mathbf{X}^T$）}
+\end{align*}
+令一阶导数为 $p$ 维零向量 $0$ 并消去因子 $-2$，即得正规方程 (2.5)：
+\[
+\mathbf{X}^T(\mathbf{y} - \mathbf{X}\beta) = 0.
+\]
+移项得 $\mathbf{X}^T\mathbf{X}\beta = \mathbf{X}^T\mathbf{y}$。若 $\mathbf{X}^T\mathbf{X}$ 非奇异，两边左乘 $(\mathbf{X}^T\mathbf{X})^{-1}$ 得唯一驻点，即式 (2.6)：
+\[
+\hat{\beta} = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y}.
+\]
+进一步验证极小性。对一阶导数再求导得 Hessian 矩阵：
+\[
+\frac{\partial^2\,\mathrm{RSS}(\beta)}{\partial \beta\,\partial \beta^T} = 2\mathbf{X}^T\mathbf{X}.
+\]
+对任意向量 $u \in \mathbb{R}^p$，有
+\[
+u^T(\mathbf{X}^T\mathbf{X})u = (\mathbf{X}u)^T(\mathbf{X}u) = \sum_{i=1}^{N} (x_i^T u)^2 \ge 0.
+\]
+故 $2\mathbf{X}^T\mathbf{X}$ 恒半正定；当 $\mathbf{X}^T\mathbf{X}$ 非奇异时，若 $\mathbf{X}u = 0$ 则 $\mathbf{X}^T\mathbf{X}u = 0$ 从而 $u = 0$，因此 $2\mathbf{X}^T\mathbf{X}$ 严格正定，$\hat{\beta}$ 为 $\mathrm{RSS}(\beta)$ 的唯一全局最小值点。
+\end{supderiv}
+
+我们来看一个将线性模型用于分类的例子。图 2.1 展示了一对输入 $X_1$ 和 $X_2$ 上训练数据的散点图。这些数据是模拟生成的，目前不必关注其模拟模型。输出类别变量 $G$ 取值为 \texttt{BLUE} 或 \texttt{ORANGE}，在散点图中亦以相应颜色表示。两个类别各有 100 个点。对这些数据拟合线性回归模型，将响应变量 $Y$ 编码为：\texttt{BLUE} 取 $0$，\texttt{ORANGE} 取 $1$。拟合值 $\hat{Y}$ 按如下规则转换为拟合类别变量 $\hat{G}$：
+\begin{equation}
+  \hat{G} = \begin{cases}
+    \texttt{ORANGE} & \text{若 } \hat{Y} > 0.5, \\
+    \texttt{BLUE}   & \text{若 } \hat{Y} \le 0.5.
+  \end{cases} \tag{2.7}
+\end{equation}
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig2-1.pdf}   % book: Figure 2.1
+  \caption{一个二维分类例子。类别编码为二分类变量（\texttt{BLUE} $= 0$，\texttt{ORANGE} $= 1$），随后用线性回归拟合。该直线是由 $x^T \hat{\beta} = 0.5$ 定义的决策边界。橙色阴影区域表示输入空间中分类为 \texttt{ORANGE} 的部分，而蓝色区域则分类为 \texttt{BLUE}。}
+\end{figure}
+$\mathbb{R}^2$ 中分类为 \texttt{ORANGE} 的点集对应于 $\{x : x^T\hat{\beta} > 0.5\}$（如图 2.1 所示），两个预测类别由\term{决策边界}{decision boundary}$\{x : x^T\hat{\beta} = 0.5\}$ 隔开，本例中该边界是线性的。我们看到，对这组数据而言，决策边界两侧都存在若干误分类点。或许我们的线性模型过于僵硬——抑或这类错误本就不可避免？请记住，这些是训练数据本身的误差，而且我们尚未说明这组构造数据是如何生成的。考虑下面两种可能的情景：
+
+\begin{description}
+  \item[情景 1：] 每一类的训练数据均由分量不相关、均值不同的二元 Gaussian 分布生成。
+  \item[情景 2：] 每一类的训练数据均来自 10 个低方差 Gaussian 分布的混合，且各分量的均值本身也服从 Gaussian 分布。
+\end{description}
+
+Gaussian 混合最适合通过生成模型来描述。首先生成一个离散变量，以决定采用哪一个分量 Gaussian 分布，然后再从所选密度中生成一个观测值。在每类对应单个 Gaussian 分布的情形下，我们将在第 4 章看到，线性决策边界已是所能达到的最佳结果，且我们的估计几乎是最优的。重叠区域不可避免，未来待预测的数据同样会受此重叠的困扰。
+
+而在紧密聚集的 Gaussian 分布混合的情形下，情况则有所不同。线性决策边界不太可能是最优的，事实上也确实不是。最优决策边界是非线性且互不相连的，因此求解要困难得多。
+
+我们现在来看另一种分类与回归方法，它在某种意义上处于与线性模型相对的另一端，且对第二种情景要适用得多。

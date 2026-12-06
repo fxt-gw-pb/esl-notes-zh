@@ -1,0 +1,9 @@
+% 第 10 章习题解答提要（习题在 S15 的最后一片，推荐题按整章挑）：只写标“推荐”的几道，每道几句思路（见 STYLE.md 第 6 节末）
+\subsection*{第 10 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[10.1] 把 $G_m$ 代入式 (10.11)，两边除以 $\sum_i w_i^{(m)}$，得 $(e^{\beta} - e^{-\beta})\mathrm{err}_m + e^{-\beta}$。对 $\beta$ 求导令其为 0，得 $e^{2\beta} = (1 - \mathrm{err}_m)/\mathrm{err}_m$，即式 (10.12)。
+  \item[10.2] 给定 $x$，$\mathrm E(e^{-Yf(x)} \mid x) = \Pr(Y = 1 \mid x)e^{-f(x)} + \Pr(Y = -1 \mid x)e^{f(x)}$，对 $f(x)$ 求导令其为 0，得 $e^{2f(x)}$ 等于两个条件概率之比，即式 (10.16)。
+  \item[10.3] 加性时 $f = h_1(X_{\mathcal S}) + h_2(X_{\mathcal C})$，对 $X_{\mathcal C}$ 的边际分布取平均只剩 $h_1(X_{\mathcal S})$ 加一个常数；乘积时得到 $h_1(X_{\mathcal S})$ 乘一个常数。条件期望则是 $h_1(X_{\mathcal S}) + \mathrm E[h_2(X_{\mathcal C}) \mid X_{\mathcal S}]$，$X_{\mathcal S}$ 与 $X_{\mathcal C}$ 相关时后一项随 $X_{\mathcal S}$ 变化，恢复不出 $h_1$。
+  \item[10.6] (a) 二项标准误 $\sqrt{\hat p(1 - \hat p)/1536}$，$\hat p = 0.055$ 和 $0.045$ 时分别为 0.58\% 和 0.53\%，约 0.6\%。(b) 只用两种方法判得不一致的 $18 + 33$ 个观测：原假设下 33 服从 $\mathrm{Bin}(51, 1/2)$，McNemar 统计量 $(33 - 18)^2/(33 + 18) = 4.41$，自由度 1 的卡方分布下双侧 $P = 0.036$。
+  \item[10.12] 二元正态时 $\mathrm E(X_1 \mid X_2) = \rho X_2$，而 $f = X_1$，所以 $\mathrm E(f \mid X_2) = \rho X_2$：条件期望把 $X_1$ 的作用“借”给了与之相关的 $X_2$；式 (10.47) 的偏依赖函数对 $X_2$ 则是常数 0。
+\end{description}

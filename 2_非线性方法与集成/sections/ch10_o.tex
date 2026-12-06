@@ -1,0 +1,61 @@
+\subsubsection{人口统计数据}
+
+本节我们用 MART 在一个多类分类问题上演示梯度 boosting。数据来自旧金山湾区购物中心顾客填写的 9243 份问卷（Impact Resources, Inc., Columbus, OH）。其中有 14 个问题涉及人口统计信息。本例的目标是以其余 13 个变量为预测变量来预测职业，从而识别能区分不同职业类别的人口统计变量。我们将数据随机划分为训练集（80\%）和测试集（20\%），采用含 $J = 6$ 个结点的树，学习率取 $\nu = 0.1$。
+
+图 10.22 展示了 $K = 9$ 个职业类别取值及其对应的错误率。总体错误率为 42.5\%，相比之下，若一律预测样本最多的类别 \texttt{Prof/Man}（专业／管理人员），所得零模型错误率为 69\%。可见，预测效果最好的四个类别是 \texttt{Retired}、\texttt{Student}、\texttt{Prof/Man} 和 \texttt{Homemaker}。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-22.pdf}   % book: Figure 10.22
+  \caption{人口统计数据中各职业的错误率。}
+\end{figure}
+
+图 10.23 展示了在所有类别上取平均后的预测变量相对重要性 (10.46)。图 10.24 展示了预测效果最好的四个类别各自的相对重要性分布 (10.45)。可以看出，对各个类别而言，最有关的预测变量通常各不相同。一个例外是 \texttt{age}，它在预测 \texttt{Retired}、\texttt{Student} 和 \texttt{Prof/Man} 时都在最有关的三个预测变量之列。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-23.pdf}   % book: Figure 10.23
+  \caption{人口统计数据中在所有类别上取平均后的预测变量相对重要性。}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-24.pdf}   % book: Figure 10.24
+  \caption{人口统计数据中错误率最低的四个类别各自的预测变量重要性。}
+\end{figure}
+
+图 10.25 展示了这三个类别的对数比值 (10.52) 对 \texttt{age} 的偏依赖。横坐标取值是各等距年龄区间的有序编码。可以看出，在计入其他变量的贡献后，年长者退休的比值更高，而为学生的情形恰恰相反。专业／管理人员的比值在中年人中最高。这些结果自然毫不意外。它们说明，针对每个类别分别考察偏依赖可以得到合理的结果。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-25.pdf}   % book: Figure 10.25
+  \caption{人口统计数据中三种不同职业的对数比值对年龄的偏依赖。}
+\end{figure}
+
+
+\begin{rcheck}[R 复现：人口统计数据]
+代码见 \texttt{code/S15\_boost.R}。数据用 ElemStatLearn 的 \texttt{marketing}，去掉职业缺失的后有 8857 人（原书 9243 份问卷）。随机 80\% 训练、20\% 测试，6 个终端结点的树、$\nu = 0.1$、每棵树用一半样本（\texttt{gbm} 的默认值，原书没有说明），树的棵数由训练集上 5 折交叉验证选出（53 棵）。
+\begin{itemize}[leftmargin=1.5em]
+  \item 测试误分类率 0.442，都猜人数最多的 \texttt{Prof/Man} 时为 0.676；原书分别是 0.425 和 0.69。
+  \item 各职业的错误率：\texttt{Student} 0.17、\texttt{Retired} 0.19、\texttt{Prof/Man} 0.24、\texttt{Homemaker} 0.42，其余 5 类在 0.65--0.95 之间，最好的四类与图 10.22 相同。
+  \item 平均相对重要性前三位是年龄（100）、教育（69）、收入（65），与图 10.23 的前三位相同（顺序略有不同）。
+\end{itemize}
+\end{rcheck}
+
+\subsection{文献注记}
+
+Schapire（1990）在 PAC 学习框架（Valiant，1984；Kearns 与 Vazirani，1994）下提出了第一个简单的 boosting 过程。Schapire 证明，\term{弱学习器}{weak learner}总能通过在经过滤的输入数据流版本上再训练两个分类器来改进自身性能。弱学习器是一种生成两类分类器的算法，其性能（以高概率）保证显著优于抛硬币。在前 $N$ 个训练点上学习初始分类器 $G_1$ 之后，
+\begin{itemize}
+  \item $G_2$ 在包含 $N$ 个点的新样本上学习，其中一半被 $G_1$ 误分类；
+  \item $G_3$ 在 $G_1$ 与 $G_2$ 预测不一致的 $N$ 个点上学习；
+  \item boosting 后的分类器为 $G_B = \text{多数投票}(G_1, G_2, G_3)$。
+\end{itemize}
+Schapire 的“弱可学习性的强度”（Strength of Weak Learnability）定理证明了 $G_B$ 的性能优于 $G_1$。
+
+Freund（1995）提出了一种“boost by majority”变体，它同时组合多个弱学习器，改进了 Schapire 简单 boosting 算法的性能。支撑这两种算法的理论均要求弱学习器生成具有固定错误率的分类器。这促使人们提出更具自适应性也更切合实际的 AdaBoost（Freund 与 Schapire，1996a）及其衍生算法，其中去掉了这一假定。
+
+Freund 与 Schapire（1996a）以及 Schapire 与 Singer（1999）以泛化误差上界的形式，为各自的算法提供了一些理论支撑。这一理论在计算学习界发展起来，最初基于 PAC 学习的概念。其他试图解释 boosting 的理论来自博弈论（Freund 与 Schapire，1996b；Breiman，1999；Breiman，1998）和 VC 理论（Schapire 等，1998）。与 AdaBoost 算法相关的界与理论固然有趣，但往往过于宽松，缺乏实际意义。在实践中，boosting 取得的效果远比这些上界所预示的更为出色。Schapire（2002）以及 Meir 与 Rätsch（2003）给出了比本书第一版更新、很有价值的综述。
+
+Friedman 等（2000）与 Friedman（2001）构成了本章阐述的基础。Friedman 等（2000）从统计学角度分析了 AdaBoost，推导出指数准则，并证明它估计了类别概率的对数比值。他们提出了加性树模型、10.11 节中规模合适的树与 ANOVA 表示，以及多类 logit 表述。Friedman（2001）发展了用于分类与回归的梯度 boosting 与收缩，而 Friedman（1999）则探索了 boosting 的随机变体。Mason 等（2000）也采用了基于梯度的 boosting 方法。从 Friedman 等（2000）一文所附的公开讨论可以看出，关于 boosting 如何起作用以及为何有效，存在一定争议。
+
+自本书第一版出版以来，这些争论一直在持续，并延伸至统计学界，出现了一系列关于 boosting 相合性的论文（Jiang，2004；Lugosi 与 Vayatis，2004；Zhang 与 Yu，2005；Bartlett 与 Traskin，2007）。Mease 与 Wyner（2008）通过一系列模拟例子，质疑了我们对 boosting 的若干解释；我们的回应（Friedman 等，2008a）平息了其中大部分异议。Bühlmann 与 Hothorn（2007）近期的一篇综述支持我们的 boosting 方法。

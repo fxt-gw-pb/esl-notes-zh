@@ -1,0 +1,31 @@
+% S14 章末（10.9 节之后）：校准补充图、延伸（boosting 用于临床风险预测）、自测（10.1–10.9 节）
+\begin{supfig}{把 boosting 的得分换成概率：校准}
+\supgraphic[0.98]{S14-calib.pdf}
+代码见 \texttt{code/supfig\_S14.py}。模拟一个类似临床风险模型的数据：6 个标准正态预测变量，真实 $\mathrm{logit}\,p = -1.3 + 0.9x_1 + 0.7x_2 - 0.6x_3 + 0.5(x_4^2 - 1)$，训练 2000 例、测试 20000 例，发生率约 28\%；用真实概率时 AUC 为 0.818。三种 boosting 都用树桩。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 第 200 次迭代。算法 10.1 按 $\hat{p} = 1/(1 + e^{-F})$ 换算：AUC 0.794，校准斜率 0.76，高风险端预测偏高、低风险端偏低（过度自信）。误用 $1/(1 + e^{-2F})$ 时排序不变、AUC 不变，但校准斜率只有 0.38，45\% 的预测小于 2\% 或大于 98\%。收缩 0.1 的梯度 boosting（二项偏差）AUC 0.801，校准斜率 1.11。
+  \item (b) 校准斜率随迭代次数的变化。不收缩的算法 10.1 从一开始就小于 1，并持续下降（第 400 次 0.69）；收缩的两种梯度 boosting 早期斜率远大于 1（欠拟合，预测过于保守），约 250--300 次时接近 1，之后也开始小于 1。指数损失与二项偏差的两条曲线相差不大。
+  \item 在这个设定下（树桩、信号以主效应为主），概率准不准主要取决于每步走多大、走多少步，两种损失差别不大；树更深时情况可能不同（见下面延伸框引的 Niculescu-Mizil 与 Caruana，2005b）。AUC 相近的模型，校准可以差很多。
+\end{itemize}
+\end{supfig}
+
+\begin{extbox}[延伸：用 boosting 做临床风险预测——概率、校准与结局标签的噪声]
+10.5 节说指数损失与二项偏差在总体上估计同一个量，10.6 节说两者在有限样本、有噪声时表现不同。用到临床风险预测上，至少有三点要注意。
+
+\textbf{要的是概率，不只是分类。}临床决策常按风险阈值走（例如预测风险超过某个值就转诊），这要求 $\hat{p}(x)$ 校准良好（卷一末专题“模型性能的评价与验证”）。boosting 输出的是得分，换成概率要用对公式：按式 (10.16)、(10.17)，$\hat{p} = 1/(1 + e^{-2f})$，而算法 10.1 的 $F = \sum_m \alpha_m G_m = 2f$，应取 $1/(1 + e^{-F})$。公式用对了，不收缩、迭代很多次的 boosting 也会过度自信（上图）。Niculescu-Mizil 与 Caruana（2005a）比较了十种监督学习方法给出的概率：未经校准时，boosting 树和 boosting 树桩的概率呈 S 形失真，被从 0 和 1 推向中间；用 Platt 缩放（在独立数据上把结局对得分做一元 logistic 回归）或保序回归校准之后，boosting 树的概率属于所比较方法中最好的一组。同年的姊妹篇专门讨论 boosting（Niculescu-Mizil 与 Caruana，2005b）：用式 (10.17) 这类 logistic 换算，或改用对数损失做 boosting，对树桩这类弱模型效果不错，对完整的决策树则不行；Platt 缩放与保序回归对两者都有明显改进。失真朝哪个方向，取决于得分怎样换成概率、基学习器有多复杂；共同的结论是原始输出不能直接当概率用。报告 boosting 模型时，应在独立验证集或交叉验证中给出校准曲线、校准斜率和截距，而不只报 AUC（Van Calster 等，2019）。
+
+\textbf{结局标签常常有错。}用诊断编码或病案首页提取的结局，漏编、错编并不少见；临床结局本身也有很大的随机性，贝叶斯错误率远不为零。这正是 10.6 节说二项偏差更稳健的情形。不过10.6 节的补充图“训练标签带噪声时”显示，在简单设定下两种损失的差别不大；理论上，对一大类以凸损失为基础的 boosting（指数损失和二项偏差都在其中），都能构造出数据分布，使随机标签噪声让它失效（Long 与 Servedio，2010）。所以换一个损失并不能替代对结局定义的核查。常用软件（R 的 \texttt{gbm}、Python 的 sklearn）做二分类时默认用二项偏差，配合收缩和按交叉验证早停（10.12 节）。
+
+\textbf{boosting 不一定比 logistic 回归好。}临床预测模型的预测变量往往不多，样本量有限，信号以主效应为主。这时认真拟合的 logistic 回归（必要时加样条）常与机器学习方法相当：Christodoulou 等（2019）的系统综述以 AUC 比较，在偏倚风险低的比较中没有看到机器学习的优势，而且多数研究没有报告校准。boosting 的长处在表 10.1 说的那类“杂乱”数据和变量间的交互作用，用之前值得先问清楚手头的数据是不是这种情形。
+
+{\small 文献（含 10.4、10.6 节补充框所引）：Niculescu-Mizil, Caruana (2005a), Predicting good probabilities with supervised learning, ICML 2005, 625--632；Niculescu-Mizil, Caruana (2005b), Obtaining calibrated probabilities from boosting, UAI 2005（arXiv:1207.1403）；Van Calster 等 (2019), Calibration: the Achilles heel of predictive analytics, \emph{BMC Medicine} 17: 230；Long, Servedio (2010), Random classification noise defeats all convex potential boosters, \emph{Machine Learning} 78: 287--304；Christodoulou 等 (2019), A systematic review shows no performance benefit of machine learning over logistic regression for clinical prediction models, \emph{Journal of Clinical Epidemiology} 110: 12--22；Dietterich (2000), An experimental comparison of three methods for constructing ensembles of decision trees: bagging, boosting, and randomization, \emph{Machine Learning} 40: 139--157；Schapire 等 (1998), Boosting the margin: a new explanation for the effectiveness of voting methods, \emph{Annals of Statistics} 26: 1651--1686。\par}
+\end{extbox}
+
+\begin{selftest}[自测与动手（10.1--10.9 节）]
+先自己做，再看书末附录的提示。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item \textbf{理论}：(a) 写出指数损失 $e^{-yf}$ 与二项偏差 $\log(1 + e^{-2yf})$ 对间隔 $yf$ 的负导数。一个观测的标签错了而模型很有把握，$y_i f(x_i) \to -\infty$，两种损失分给它的“权重”分别怎样变化？(b) 某同学按算法 10.1 得到 $F(x) = \sum_m \alpha_m G_m(x)$，用 $\tilde{p} = 1/(1 + e^{-2F})$ 算患病概率。错在哪里？预测概率会被推向中间还是两端？AUC 会变吗？
+  \item \textbf{动手}：在卷一的 \texttt{SAheart} 数据（\texttt{1\_基础与线性方法/code/data/S05\_SAheart.csv}，462 例，结局 \texttt{chd}）上用树桩、学习率 0.1，比较 R 包 \texttt{gbm} 的 \texttt{distribution = "adaboost"} 与 \texttt{"bernoulli"}：(a) 只在训练折中随机翻转 15\% 的 \texttt{chd}，比较 5 折交叉验证错误率随迭代次数的变化；(b) 不翻转时，比较两者交叉验证预测概率的校准曲线和校准斜率。
+  \item \textbf{迁移到医学数据}：一个团队用 8000 例住院患者的电子病历（人口学、45 项首日检验，部分严重右偏且有缺失，另有大量未筛选的合并症标签）建“住院期间急性肾损伤”预警模型，预测概率超过 20\% 就触发肾内科会诊。结局由出院诊断编码自动提取，抽检的漏编与错编合计约 12\%。他们打算用树桩 AdaBoost.M1 迭代 500 次，只以测试集 AUC 评价，并用式 (10.17) 把得分换成会诊概率。从 10.1--10.9 节出发，指出至少三处问题并给出改法。
+\end{enumerate}
+\end{selftest}

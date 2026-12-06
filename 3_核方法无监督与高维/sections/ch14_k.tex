@@ -1,0 +1,53 @@
+\subsubsection{主曲线与主曲面}
+
+主曲线推广了主成分直线，为 $\mathbb{R}^p$ 中的一组数据点提供光滑的一维曲线近似。主曲面更为一般，提供 2 维或更高维的弯曲流形近似。
+
+我们首先针对随机变量 $X \in \mathbb{R}^p$ 定义主曲线，再转到有限数据情形。设 $f(\lambda)$ 是 $\mathbb{R}^p$ 中的一条参数化光滑曲线。因此，$f(\lambda)$ 是具有 $p$ 个坐标的向量函数，每个坐标都是单个参数 $\lambda$ 的光滑函数。例如，参数 $\lambda$ 可取为沿曲线距某一固定原点的弧长。对每个数据取值 $x$，设 $\lambda_f(x)$ 定义曲线上距 $x$ 最近的点。于是，若满足下式，则称 $f(\lambda)$ 为随机向量 $X$ 分布的主曲线：
+\begin{equation}
+  f(\lambda) = \mathrm{E}(X \mid \lambda_f(X) = \lambda). \tag{14.61}
+\end{equation}
+这说明 $f(\lambda)$ 是所有投影到该点的数据点——即它所“负责”的那些点——的平均值。这也称为\term{自洽}{self-consistency}性质。尽管在实践中连续多元分布有无穷多条主曲线（Duchamp 与 Stuetzle，1996），但我们主要关心其中光滑的那些。图 14.27 展示了一条主曲线。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-27.pdf}   % book: Figure 14.27
+  \caption{一组数据的主曲线。曲线上的每一点都是投影到该处的所有数据点的平均值。}
+\end{figure}
+
+\term{主点}{principal points}是一个有趣的相关概念。考虑由 $k$ 个原型组成的集合，对分布支集中的每个点 $x$，找出距其最近的原型，即负责该点的原型。这会将特征空间划分为若干所谓 Voronoi 区域。使 $X$ 到其原型的期望距离\footnote{译注：严格说是期望\emph{平方}距离，下一句“每个主点等于其 Voronoi 区域内的均值”才成立。}最小的这组 $k$ 个点，称为该分布的主点。每个主点都是自洽的，因为它等于 $X$ 在其 Voronoi 区域内的均值。例如，当 $k = 1$ 时，圆形正态分布的主点是均值向量；当 $k = 2$ 时，它们是在过均值向量的射线上对称分布的一对点。主点是 $K$ 均值聚类所求质心在分布层面的对应物。主曲线可视为 $k = \infty$ 时的主点，只是约束在一条光滑曲线上，正如 SOM 将 $K$ 均值聚类中心约束在光滑流形上。
+
+为求分布的主曲线 $f(\lambda)$，我们考虑其坐标函数 $f(\lambda) = [f_1(\lambda), f_2(\lambda), \ldots, f_p(\lambda)]$，并设 $X^T = (X_1, X_2, \ldots, X_p)$。考虑如下交替步骤：
+\begin{equation}
+  \begin{alignedat}{2}
+    &\text{(a)}\qquad & \hat{f}_j(\lambda) &\leftarrow \mathrm{E}(X_j \mid \lambda(X) = \lambda);\ j = 1, 2, \ldots, p, \\
+    &\text{(b)}\qquad & \hat{\lambda}_f(x) &\leftarrow \operatorname{argmin}_{\lambda'} \|x - \hat{f}(\lambda')\|^2.
+  \end{alignedat} \tag{14.62}
+\end{equation}
+
+第一个方程固定 $\lambda$，并强制满足自洽要求 (14.61)。第二个方程固定曲线，并为每个数据点找出曲线上距其最近的点。对于有限数据，主曲线算法从线性主成分出发，反复迭代式 (14.62) 中的两步直至收敛。步骤 (a) 中用散点图平滑器估计条件期望，将每个 $X_j$ 作为弧长 $\hat{\lambda}(X)$ 的函数作平滑；步骤 (b) 中的投影则对每个观测数据点执行。在一般情况下证明收敛性很困难，但可以证明，若用线性最小二乘拟合来做散点图平滑，该过程会收敛到第一线性主成分，且等价于求矩阵最大特征向量的\term{幂法}{power method}。
+
+\begin{supnote}[补充理解：散点图平滑器换成线性回归，主曲线算法就是幂法]
+设数据已中心化，$\mathbf{X}$ 为 $N \times p$，当前的曲线参数是 $N$ 维向量 $\hat{\lambda}$。步骤 (a) 把每个 $X_j$ 对 $\hat{\lambda}$ 作过原点的线性回归，系数 $\beta_j = \mathbf{x}_j^T\hat{\lambda} / \|\hat{\lambda}\|^2$（$\mathbf{x}_j$ 是 $\mathbf{X}$ 的第 $j$ 列），于是“曲线”是过原点、方向为 $\beta = \mathbf{X}^T\hat{\lambda}/\|\hat{\lambda}\|^2$ 的直线 $f(\lambda) = \lambda\beta$。步骤 (b) 把每个点投影到这条直线上，$\hat{\lambda}_i = x_i^T\beta/\|\beta\|^2$，即新的 $\hat{\lambda} = \mathbf{X}\beta/\|\beta\|^2$。两步合起来，方向的更新是
+\begin{equation*}
+  \beta^{\text{新}} \propto \mathbf{X}^T\hat{\lambda}^{\text{新}} \propto \mathbf{X}^T\mathbf{X}\,\beta ,
+\end{equation*}
+正是对 $\mathbf{X}^T\mathbf{X}$ 的幂法迭代：每步乘一次矩阵，再把长度缩回来。只要最大特征值唯一（$d_1 > d_2$）、起点不与最大特征向量正交，方向就收敛到 $\mathbf{X}^T\mathbf{X}$ 的最大特征向量，也就是第一主成分方向。换成局部的平滑器以后，每一步不再是乘同一个矩阵，曲线才能弯起来，收敛也就不容易证明了。
+\end{supnote}
+
+主曲面与主曲线具有完全相同的形式，只是维数更高。最常用的是二维主曲面，其坐标函数为
+\[
+  f(\lambda_1, \lambda_2) = [f_1(\lambda_1, \lambda_2), \ldots, f_p(\lambda_1, \lambda_2)].
+\]
+上述步骤 (a) 中的估计由二维曲面平滑器给出。维数大于 2 的主曲面很少使用，因为可视化方面不那么有吸引力，高维平滑也是如此。
+
+图 14.28 展示了对半球数据拟合主曲面的结果。图中将数据点按估计的非线性坐标 $\hat{\lambda}_1(x_i), \hat{\lambda}_2(x_i)$ 绘制出来。类别分离十分明显。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-28.pdf}   % book: Figure 14.28
+  \caption{对半球数据拟合的主曲面。（左图）拟合的二维曲面。（右图）数据点在该曲面上的投影，得到坐标 $\hat{\lambda}_1, \hat{\lambda}_2$。}
+\end{figure}
+
+主曲面与自组织映射非常相似。如果我们使用核曲面平滑器来估计每个坐标函数 $f_j(\lambda_1, \lambda_2)$，它便具有与 SOM 的批量版本 (14.48) 相同的形式。SOM 的权重 $w_k$ 正是核中的权重。不过二者存在一点差别：主曲面为每个数据点 $x_i$ 各自估计一个单独的原型 $f(\lambda_1(x_i), \lambda_2(x_i))$，而 SOM 对所有数据点共享数目较少的原型。因此，只有当 SOM 原型的数目变得非常大时，SOM 与主曲面才会一致。
+
+两者在概念上也存在差异。主曲面通过其坐标函数给出整个流形的光滑参数化，而 SOM 是离散的，只产生用于近似数据的估计原型。主曲面的光滑参数化能够局部保持距离：在图 14.28 中，它显示出红色类比绿色或蓝色类更为紧凑。在简单的例子中，估计出的坐标函数本身就能提供有用信息：见习题 14.13。

@@ -1,0 +1,97 @@
+\subsubsection{局部多项式回归}
+
+何必止步于局部线性拟合？我们可以拟合任意次数 $d$ 的局部多项式，
+\begin{equation}
+  \min_{\alpha(x_0), \beta_j(x_0), \, j=1,\ldots,d} \sum_{i=1}^{N} K_\lambda(x_0, x_i) \left[ y_i - \alpha(x_0) - \sum_{j=1}^{d} \beta_j(x_0) x_i^j \right]^2 \tag{6.11}
+\end{equation}
+其解为 $\hat{f}(x_0) = \hat{\alpha}(x_0) + \sum_{j=1}^{d} \hat{\beta}_j(x_0) x_0^j$。事实上，类似式 (6.10) 的展开表明，偏倚仅包含 $d + 1$ 次及更高次的成分（习题 6.2）。图 6.5 展示了局部二次回归。在真实函数具有曲率的区域，局部线性拟合往往存在偏倚，这一现象称为\emph{削平波峰}与\emph{填平波谷}。局部二次回归通常能够校正这种偏倚。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6-5.pdf}   % book: Figure 6.5
+  \caption{局部线性拟合在真实函数具有曲率的区域表现出偏倚。局部二次拟合往往能消除这种偏倚。}
+\end{figure}
+
+当然，降低偏倚是有代价的，那就是方差增大。图 6.5 右图中的拟合略微更显波动，尤其在尾部。假定模型为 $y_i = f(x_i) + \varepsilon_i$，$\varepsilon_i$ 独立同分布且均值为零、方差为 $\sigma^2$，则有 $\mathrm{Var}(\hat{f}(x_0)) = \sigma^2 \|l(x_0)\|^2$，其中 $l(x_0)$ 为 $x_0$ 处的等价核权重向量。可以证明（习题 6.3），$\|l(x_0)\|$ 随 $d$ 递增，因此在选择多项式次数时存在偏倚--方差权衡。图 6.6 展示了零次、一次和二次局部多项式的这些方差曲线。总结关于这一问题的一些经验共识：
+\begin{itemize}
+  \item 局部线性拟合能以较小的方差代价大幅减小边界处的偏倚。局部二次拟合对边界处的偏倚帮助甚微，却会大幅增大方差。
+  \item 局部二次拟合往往最有助于降低定义域内部由曲率引起的偏倚。
+  \item 渐近分析表明，奇数次局部多项式优于偶数次局部多项式。这主要是因为在渐近意义下，MSE 由边界效应主导。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6-6.pdf}   % book: Figure 6.6
+  \caption{采用度量带宽（$\lambda = 0.2$）三立方核时，局部常数、线性和二次回归的方差函数 $\|l(x)\|^2$。}
+\end{figure}
+
+虽然刻意微调、从边界处的局部线性拟合过渡到内部的局部二次拟合或许有所帮助，但我们不推荐这类策略。通常由具体应用决定拟合的次数。例如，如果我们对外推感兴趣，那么边界处更为重要，局部线性拟合可能更可靠。
+
+\begin{supfig}{补上图 6.6 缺的另一半：偏倚和均方误差}
+\supgraphic[0.98]{S10-degree.pdf}
+设定同图 6.6：$x_i$ 取 $[0, 1]$ 上 100 个等距点，三立方核，度量带宽 $\lambda = 0.2$；真函数取图 6.1 的 $\sin(4x)$，$\sigma = 1/3$。对 $d = 0, 1, 2, 3$ 精确算出每个 $x$ 处的偏倚、方差 $\sigma^2\|l(x)\|^2$ 以及均方误差（偏倚$^2$ + 方差）。纵轴有截断：$d = 0$ 在端点的偏倚达 0.25。
+\begin{itemize}[leftmargin=1.5em]
+  \item 内部：$d = 0$ 与 $d = 1$ 的曲线重合，$d = 2$ 与 $d = 3$ 也重合。等距设计下内部的窗口左右对称，$\sum_i (x_i - x_0) l_i(x_0)$ 对局部常数拟合也几乎为 0，加一次项改变不了什么；同理，在二次的基础上加三次项也改变不了什么。方差只在从一次升到二次时翻倍（$x = 0.5$ 处 0.0039 升到 0.0079）。这就是“奇数次优于偶数次”的直观来由：从偶数次升到下一个奇数次，内部的方差不增加，边界的偏倚却减小了。
+  \item 局部线性的偏倚在波峰 $x \approx 0.4$ 处最大（$-0.045$，即正文说的削平波峰），二次和三次几乎为零；但 $\lambda = 0.2$ 时，二次拟合多出的方差超过了它省下的偏倚平方：内部平均均方误差 $d = 0, 1$ 为 0.0052，$d = 2, 3$ 为 0.0079。
+  \item 边界区（离端点不到 0.2）的平均均方误差：常数 0.0166，线性 0.0086，二次 0.0131，三次 0.0171。局部线性最小，这是正文第一条经验。
+  \item 这些都是同一个 $\lambda$ 下的比较，各次数的有效自由度并不相同。给高次拟合更宽的窗口，方差会降下来，结论可能改变。“奇数次优于偶数次”本身是渐近结论（见文献注记中的 Fan 和 Gijbels 1996）。
+\end{itemize}
+\end{supfig}
+
+\subsection{选择核的宽度}
+
+在每一种核 $K_\lambda$ 中，$\lambda$ 都是控制其宽度的参数：
+\begin{itemize}
+  \item 对于采用度量宽度的 Epanechnikov 核或三立方核，$\lambda$ 是支集的半径。
+  \item 对于 Gaussian 核，$\lambda$ 是标准差。
+  \item 对于 $k$ 最近邻域，$\lambda$ 是最近邻个数 $k$，常表示为占总训练样本的比例或\term{跨度}{span}$k/N$。
+\end{itemize}
+
+当我们改变平均窗口的宽度时，自然存在偏倚--方差权衡，这一点在局部平均中最为明显：
+\begin{itemize}
+  \item 若窗口较窄，$\hat{f}(x_0)$ 是靠近 $x_0$ 处少量 $y_i$ 的平均，其方差相对较大——接近单个 $y_i$ 的方差。偏倚则往往较小，这同样是因为每个 $\mathrm{E}(y_i) = f(x_i)$ 都应接近 $f(x_0)$。
+  \item 若窗口较宽，由于平均效应，$\hat{f}(x_0)$ 的方差相对于任意 $y_i$ 的方差都会较小。但偏倚会更高，因为我们此时使用了离 $x_0$ 更远的观测 $x_i$，无法保证 $f(x_i)$ 接近 $f(x_0)$。
+\end{itemize}
+
+类似的论证也适用于局部回归估计，例如局部线性估计：当宽度趋于零时，估计趋近于对训练数据作插值的分段线性函数\footnote{前提是 $x_i$ 均匀间隔；若 $x_i$ 间隔不规则，其性态可能变差。}；当宽度趋于无穷大时，拟合趋近于对数据的全局线性最小二乘拟合。
+
+第 5 章关于选择平滑样条正则化参数的讨论同样适用于此处，不再赘述。局部回归平滑器是线性估计量；$\hat{\mathbf{f}} = \mathbf{S}_\lambda \mathbf{y}$ 中的平滑矩阵由等价核 (6.8) 构造而成，其第 $(i, j)$ 个元素为 $\{\mathbf{S}_\lambda\}_{ij} = l_j(x_i)$。\footnote{译注：原书印作 $l_i(x_j)$，下标对调了。由式 (6.9)，$\hat{f}(x_i) = \sum_{j} l_j(x_i) y_j$，所以 $\hat{\mathbf{f}} = \mathbf{S}_\lambda \mathbf{y}$ 的第 $i$ 行是在 $x_i$ 处的等价核，第 $(i, j)$ 个元素是 $l_j(x_i)$。局部回归的 $\mathbf{S}_\lambda$ 一般不对称，两种写法并不相同。}留一交叉验证在这里尤为简便（习题 6.7），广义交叉验证、$C_p$（习题 6.10）和 $k$ 折交叉验证亦然。有效自由度再次定义为 $\mathrm{trace}(\mathbf{S}_\lambda)$，可用于校准平滑程度。图 6.7 比较了平滑样条与局部线性回归的等价核。该局部回归平滑器的跨度为 40\%，由此得到 $\mathrm{df} = \mathrm{trace}(\mathbf{S}_\lambda) = 5.86$。对平滑样条作了校准，使其具有相同的 $\mathrm{df}$，两者的等价核在定性上颇为相似。
+
+\begin{supderiv}[补充推导：逐点方差 $\sigma^2 \|l(x_0)\|^2$、平滑矩阵 $\mathbf{S}_\lambda$ 的结构与带宽极限]
+沿用 6.1.2 节设定，给定训练输入 $x_1, \ldots, x_N$，响应满足 $y_i = f(x_i) + \varepsilon_i$，其中误差 $\varepsilon_i$ 独立同分布，均值为 $0$、方差为 $\sigma^2$，即 $\mathrm{Cov}(\mathbf{y}) = \sigma^2 \mathbf{I}$。
+
+第一步，推导 6.1.2 节的逐点方差公式。因为 $l_i(x_0)$ 不依赖 $\mathbf{y}$ 且各 $y_i$ 相互独立：
+\begin{align*}
+\mathrm{Var}\bigl(\hat{f}(x_0)\bigr)
+&= \mathrm{Var}\!\left(\sum_{i=1}^{N} l_i(x_0) y_i\right) \tag*{\small （代入式 (6.9)）} \\
+&= \sum_{i=1}^{N} l_i(x_0)^2\,\mathrm{Var}(y_i) \tag*{\small （独立随机变量线性组合的方差）} \\
+&= \sigma^2 \sum_{i=1}^{N} l_i(x_0)^2 = \sigma^2 \|l(x_0)\|^2. \tag*{\small （同方差 $\mathrm{Var}(y_i) = \sigma^2$ 及欧氏范数定义）}
+\end{align*}
+随着局部多项式次数 $d$ 增大，$\|l(x_0)\|$ 单调不减，从而方差随之增大（见习题 6.3）。
+
+第二步，写出平滑矩阵 $\mathbf{S}_\lambda$ 的元素排列与协方差矩阵，并说明其非对称性。将目标点依次取为训练点 $x_1, \ldots, x_N$，由式 (6.9)（将求和哑指标换为 $j$）得第 $i$ 个拟合值为
+\begin{align*}
+\hat{f}(x_i)
+&= \sum_{j=1}^{N} l_j(x_i) y_j = l(x_i)^T \mathbf{y} = \{\mathbf{S}_\lambda \mathbf{y}\}_i, \tag*{\small （$\mathbf{S}_\lambda$ 的第 $i$ 行为行向量 $l(x_i)^T$）} \\
+\{\mathbf{S}_\lambda\}_{ij}
+&= l_j(x_i), \tag*{\small （第 $i$ 行第 $j$ 列元素是 $y_j$ 对 $\hat{f}(x_i)$ 的权重）} \\
+\mathrm{Cov}(\hat{\mathbf{f}})
+&= \mathrm{Cov}(\mathbf{S}_\lambda \mathbf{y}) = \mathbf{S}_\lambda\,\mathrm{Cov}(\mathbf{y})\,\mathbf{S}_\lambda^T = \sigma^2 \mathbf{S}_\lambda \mathbf{S}_\lambda^T. \tag*{\small （代入 $\mathrm{Cov}(\mathbf{y}) = \sigma^2 \mathbf{I}$）}
+\end{align*}
+$\mathrm{Cov}(\hat{\mathbf{f}})$ 的第 $i$ 个对角元为 $\sigma^2 \sum_{j=1}^{N} \{\mathbf{S}_\lambda\}_{ij}^2 = \sigma^2 \|l(x_i)\|^2$，与第一步一致。与第 5 章平滑样条的对称平滑矩阵不同，局部回归的 $\mathbf{S}_\lambda$ 一般不对称：即使核函数满足 $K_\lambda(x_i, x_j) = K_\lambda(x_j, x_i)$，在 Nadaraya--Watson 平滑器中 $\{\mathbf{S}_\lambda\}_{ij} = K_\lambda(x_i, x_j) / \sum_{k=1}^{N} K_\lambda(x_i, x_k)$ 的分母取决于行指标 $i$ 而非列指标 $j$；在局部线性回归中，由式 (6.8) 知 $\{\mathbf{S}_\lambda\}_{ij} = b(x_i)^T (\mathbf{B}^T \mathbf{W}(x_i)\mathbf{B})^{-1} b(x_j) K_\lambda(x_i, x_j)$，矩阵求逆项同样仅取决于 $x_i$。当 $x_i$ 间距不均或涉及边界点时，通常有 $\{\mathbf{S}_\lambda\}_{ij} \ne \{\mathbf{S}_\lambda\}_{ji}$。
+
+第三步，验证带宽趋于无穷大时局部线性回归退化为全局最小二乘。设核轮廓函数 $D(t)$ 在 $t = 0$ 处连续且 $D(0) > 0$（如 Epanechnikov、三立方或 Gaussian 核），$\mathbf{B}$ 列满秩。当 $\lambda \to \infty$ 时，对每个 $i = 1, \ldots, N$ 有 $|x_i - x_0|/\lambda \to 0$，故 $K_\lambda(x_0, x_i) = D(|x_i - x_0|/\lambda) \to D(0)$，即 $\mathbf{W}(x_0) \to D(0)\mathbf{I}$。代入式 (6.8)：
+\begin{align*}
+\lim_{\lambda \to \infty} \hat{f}(x_0)
+&= b(x_0)^T \bigl(\mathbf{B}^T [D(0)\mathbf{I}]\mathbf{B}\bigr)^{-1}\mathbf{B}^T [D(0)\mathbf{I}]\mathbf{y} \tag*{\small （将 $\mathbf{W}(x_0) \to D(0)\mathbf{I}$ 代入式 (6.8)）} \\
+&= b(x_0)^T \bigl[D(0)^{-1}(\mathbf{B}^T \mathbf{B})^{-1}\bigr] D(0)\mathbf{B}^T \mathbf{y} \tag*{\small （提取非零常数 $D(0)$ 并取逆）} \\
+&= b(x_0)^T (\mathbf{B}^T \mathbf{B})^{-1}\mathbf{B}^T \mathbf{y}. \tag*{\small （$D(0)^{-1} D(0) = 1$，即全局普通最小二乘拟合）}
+\end{align*}
+此时平滑矩阵趋于线性回归帽子矩阵 $\mathbf{S}_\lambda \to \mathbf{H} = \mathbf{B}(\mathbf{B}^T \mathbf{B})^{-1}\mathbf{B}^T$，有效自由度 $\mathrm{df} = \mathrm{trace}(\mathbf{S}_\lambda) \to \mathrm{trace}(\mathbf{H}) = \mathrm{trace}\bigl((\mathbf{B}^T \mathbf{B})^{-1}\mathbf{B}^T \mathbf{B}\bigr) = \mathrm{trace}(\mathbf{I}_2) = 2$（一般 $d$ 次局部多项式趋于 $d + 1$）。
+\end{supderiv}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6-7.pdf}   % book: Figure 6.7
+  \caption{自由度相匹配时，局部线性回归平滑器（三立方核；橙色）与平滑样条（蓝色）的等价核。竖直短线标示目标点。}
+\end{figure}

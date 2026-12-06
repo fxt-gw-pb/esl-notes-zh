@@ -1,0 +1,23 @@
+# 只上传译注笔记
+# 原书页面图与文字层（翻译输入）、翻译流水线与多会话看板
+/src/
+/board/
+/STATUS.md
+/common/prompts/
+/common/scripts/
+# 早期样章（已并入卷一）
+配套译读样章_*.pdf
+
+# 编译中间文件与预览
+build/
+generated/
+_preview/
+__pycache__/
+.DS_Store
+*.aux
+*.log
+*.xdv
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz

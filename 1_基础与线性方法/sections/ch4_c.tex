@@ -1,0 +1,155 @@
+\subsubsection{正则化判别分析}
+
+Friedman（1989）提出了 LDA 与 QDA 之间的一种折中方案，可以将 QDA 中各类各自的协方差向 LDA 中的公共协方差收缩。这类方法在思路上与岭回归非常相似。正则化协方差矩阵具有如下形式：
+\begin{equation}
+  \hat{\symbf{\Sigma}}_k(\alpha) = \alpha \hat{\symbf{\Sigma}}_k + (1 - \alpha)\hat{\symbf{\Sigma}}, \tag{4.13}
+\end{equation}
+其中 $\hat{\symbf{\Sigma}}$ 是 LDA 所使用的合并协方差矩阵。这里 $\alpha \in [0, 1]$ 在 LDA 与 QDA 之间给出一族连续过渡的模型，且需要指定。实际中，可以根据模型在验证数据上的表现，或通过交叉验证来选择 $\alpha$。
+
+图 4.7 展示了将 RDA 应用于 vowel 数据的结果。随着 $\alpha$ 的增大，训练误差和测试误差均有所改善，但测试误差在 $\alpha = 0.9$ 之后急剧上升。训练误差与测试误差之间的较大差异，部分原因在于数据包含对少数个体的大量重复测量，而训练集和测试集中的个体彼此不同。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-7.pdf}   % book: Figure 4.7
+  \caption{在 vowel 数据上对一系列 $\alpha \in [0, 1]$ 应用正则化判别分析所得的测试误差与训练误差。测试数据的最优点出现在 $\alpha = 0.9$ 附近，接近二次判别分析。}
+\end{figure}
+
+类似的修改可以将 $\hat{\symbf{\Sigma}}$ 本身向标量协方差收缩：
+\begin{equation}
+  \hat{\symbf{\Sigma}}(\gamma) = \gamma \hat{\symbf{\Sigma}} + (1 - \gamma)\hat{\sigma}^2 \mathbf{I}, \tag{4.14}
+\end{equation}
+其中 $\gamma \in [0, 1]$。用 $\hat{\symbf{\Sigma}}(\gamma)$ 替换式 (4.13) 中的 $\hat{\symbf{\Sigma}}$，便得到由一对参数指标化的更一般协方差族 $\hat{\symbf{\Sigma}}(\alpha, \gamma)$。
+
+在第 12 章中，我们将讨论 LDA 的其他正则化版本，它们在数据来自数字化的模拟信号和图像时更为适用。在这些情形下，特征是高维且相关的，可以对 LDA 系数施加正则化，使其在信号的原始域中保持平滑或稀疏。这会带来更好的泛化性能，并使系数更易于解释。在第 18 章中，我们还将处理极高维问题，例如特征为微阵列研究中的基因表达测量值。那里的方法聚焦于式 (4.14) 中 $\gamma = 0$ 的情形，以及其他强正则化的 LDA 版本。
+
+\subsubsection{LDA 的计算}
+
+作为下一个主题的引子，我们简短岔开，讨论 LDA、尤其是 QDA 所需的计算。将 $\hat{\symbf{\Sigma}}$ 或 $\hat{\symbf{\Sigma}}_k$ 对角化可简化它们的计算。对于后者，假设我们对每个矩阵计算特征分解 $\hat{\symbf{\Sigma}}_k = \mathbf{U}_k \mathbf{D}_k \mathbf{U}_k^T$，其中 $\mathbf{U}_k$ 是 $p \times p$ 标准正交矩阵，$\mathbf{D}_k$ 是以正特征值 $d_{k\ell}$ 为对角元的对角矩阵。于是式 (4.12) 中 $\delta_k(x)$ 的组成成分为：
+\begin{itemize}
+  \item $(x - \hat{\mu}_k)^T \hat{\symbf{\Sigma}}_k^{-1} (x - \hat{\mu}_k) = [\mathbf{U}_k^T (x - \hat{\mu}_k)]^T \mathbf{D}_k^{-1} [\mathbf{U}_k^T (x - \hat{\mu}_k)]$；
+  \item $\log |\hat{\symbf{\Sigma}}_k| = \sum_\ell \log d_{k\ell}$。
+\end{itemize}
+
+鉴于上述计算步骤，LDA 分类器可以通过以下两步实现：
+\begin{itemize}
+  \item 关于公共协方差估计 $\hat{\symbf{\Sigma}}$ 将数据\term{球化}{sphere}：$X^* \leftarrow \mathbf{D}^{-\frac{1}{2}} \mathbf{U}^T X$，其中 $\hat{\symbf{\Sigma}} = \mathbf{U} \mathbf{D} \mathbf{U}^T$。此时 $X^*$ 的公共协方差估计即为单位矩阵。
+  \item 在变换后的空间中将观测分到最近的类别质心，同时计入类别先验概率 $\pi_k$ 的影响。
+
+\end{itemize}
+
+\begin{supnote}[补充理解：球化变换后 LDA 为何化为带先验修正的最近质心规则]
+由 $\hat{\symbf{\Sigma}} = \mathbf{U}\mathbf{D}\mathbf{U}^T$（$\mathbf{U}$ 标准正交）得 $\hat{\symbf{\Sigma}}^{-1} = (\mathbf{D}^{-\frac{1}{2}}\mathbf{U}^T)^T(\mathbf{D}^{-\frac{1}{2}}\mathbf{U}^T)$。令 $x^* = \mathbf{D}^{-\frac{1}{2}}\mathbf{U}^T x$、$\hat{\mu}_k^* = \mathbf{D}^{-\frac{1}{2}}\mathbf{U}^T \hat{\mu}_k$，则 $X^*$ 的公共协方差为 $\mathbf{I}$，且Mahalanobis 距离平方直接变为欧氏距离平方：$(x - \hat{\mu}_k)^T \hat{\symbf{\Sigma}}^{-1}(x - \hat{\mu}_k) = \|x^* - \hat{\mu}_k^*\|^2$。将样本估计代入式 (4.10) 并补回与 $k$ 无关的 $-\frac{1}{2}x^T \hat{\symbf{\Sigma}}^{-1} x$，即得 $-\frac{1}{2}\|x^* - \hat{\mu}_k^*\|^2 + \log \pi_k$，故最大化判别函数等价于最小化 $\|x^* - \hat{\mu}_k^*\|^2 - 2\log \pi_k$。等先验时 $-2\log \pi_k$ 抵消，即为最近质心规则；先验不等时，先验越小的类附加的正项 $-2\log \pi_k$ 越大，使决策边界向小先验类别一侧平移。
+\end{supnote}
+
+\begin{supfig}{球化的两步：先旋转，再缩放}
+\supgraphic[0.92]{S05-sphering.pdf}
+同一组两类数据，红线是 LDA 的决策边界（两类先验相等），黑点和虚线是两类均值及其连线。原始坐标下边界是斜的，不是均值连线的中垂线。第 1 步按 $\hat{\symbf{\Sigma}} = \mathbf{U}\mathbf{D}\mathbf{U}^T$ 旋转，让坐标轴对齐椭圆的主轴；第 2 步按 $\mathbf{D}^{-1/2}$ 把两个方向缩放到方差都为 1。此后点云是圆的，边界恰好是均值连线的中垂线：LDA 在这个空间里就是“离哪个均值近判给哪类”（先验不等时，边界仍垂直于连线，只是向先验较小的一类平移）。
+\end{supfig}
+
+\subsubsection{降秩线性判别分析}
+
+到目前为止，我们一直将 LDA 作为一种受限的 Gaussian 分类器来讨论。它之所以广受欢迎，部分原因在于附加一项限制后，我们可以观察数据富有信息量的低维投影。
+
+$p$ 维输入空间中的 $K$ 个质心位于一个维数 $\le K - 1$ 的仿射子空间中；如果 $p$ 远大于 $K$，维数就会大幅下降。此外，在寻找最近质心时，我们可以忽略与该子空间正交方向上的距离，因为它们对每个类别的贡献是相同的。因此，我们不妨直接将 $X^*$ 投影到由质心张成的子空间 $H_{K-1}$ 上，并在其中比较距离。由此，LDA 中存在一种根本性的降维：我们只需在维数至多为 $K - 1$ 的子空间中考察数据。例如，如果 $K = 3$，我们就可以在二维图中观察数据，并用颜色标出不同类别。这样做不会损失 LDA 分类所需的任何信息。
+
+如果 $K > 3$ 怎么办？此时我们可以寻求一个在某种意义下对 LDA 最优的 $L < K - 1$ 维子空间 $H_L \subseteq H_{K-1}$。Fisher 将最优定义为：投影后的质心在方差意义下尽可能分散。这相当于寻找质心自身的主成分子空间（主成分在 3.5.1 节中有简述，将在 14.5.1 节中详细讨论）。图 4.4 展示了 vowel 数据的这样一个最优二维子空间。此处在 10 维输入空间中有 11 个类别，每个类别对应一种不同的元音发音。由于 $K - 1 = p$，本例中质心需要占据整个空间，但我们展示了一个最优二维子空间。各个维度是有序的，因此我们可以依次计算额外的维度。图 4.8 展示了另外四对坐标，它们也称为\emph{典型}或\emph{判别}变量（canonical or discriminant variables）。归纳起来，寻找 LDA 最优子空间序列包含以下步骤：
+\begin{itemize}
+  \item 计算 $K \times p$ 类别质心矩阵 $\mathbf{M}$ 与公共协方差矩阵 $\mathbf{W}$（表示\term{类内协方差}{within-class covariance}）；
+  \item 利用 $\mathbf{W}$ 的特征分解计算 $\mathbf{M}^* = \mathbf{M}\mathbf{W}^{-\frac{1}{2}}$；
+  \item 计算 $\mathbf{M}^*$ 的协方差矩阵 $\mathbf{B}^*$（$\mathbf{B}$ 表示\term{类间协方差}{between-class covariance}），及其特征分解 $\mathbf{B}^* = \mathbf{V}^* \mathbf{D}_B {\mathbf{V}^*}^T$。$\mathbf{V}^*$ 的各列 $v_\ell^*$ 从首列到末列依次定义了最优子空间的坐标。
+\end{itemize}
+综合所有这些运算，第 $\ell$ 个\term{判别变量}{discriminant variable}由 $Z_\ell = v_\ell^T X$ 给出，其中 $v_\ell = \mathbf{W}^{-\frac{1}{2}} v_\ell^*$。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-8.pdf}   % book: Figure 4.8
+  \caption{在成对典型变量上的四个投影。注意，随着典型变量次序的增大，质心变得越来越不分散。在右下图中，它们看起来重叠在一起，各类别也最为混淆。}
+\end{figure}
+
+Fisher 通过另一条途径得到了这一分解，完全没有涉及 Gaussian 分布。他提出了如下问题：
+\begin{quote}
+  \emph{寻找线性组合 $Z = a^T X$，使得类间方差相对于类内方差达到最大。}
+\end{quote}
+同样，类间方差是 $Z$ 各类均值的方差，而类内方差是围绕各均值的合并方差。图 4.9 说明了这一准则为何合理。尽管连接质心的方向使均值尽可能分开（即最大化类间方差），但由于协方差的性质，投影后的类别之间存在相当大的重叠。同时考虑协方差，就能找到使重叠最小的方向。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-9.pdf}   % book: Figure 4.9
+  \caption{尽管连接质心的直线定义了质心展布最大的方向，但由于协方差的缘故，投影数据发生了重叠（左图）。对于 Gaussian 数据，判别方向使这种重叠达到最小（右图）。}
+\end{figure}
+
+$Z$ 的类间方差为 $a^T \mathbf{B} a$，类内方差为 $a^T \mathbf{W} a$，其中 $\mathbf{W}$ 如前所定义，$\mathbf{B}$ 是类别质心矩阵 $\mathbf{M}$ 的协方差矩阵。注意 $\mathbf{B} + \mathbf{W} = \mathbf{T}$，其中 $\mathbf{T}$ 是忽略类别信息时 $X$ 的\emph{总}协方差矩阵。
+
+\begin{supfig}{Fisher 准则随投影方向怎样变化}
+\supgraphic[0.9]{S05-fisher-direction.pdf}
+左图是两类共同协方差斜着的 Gaussian 数据，三条直线是三个候选投影方向。右图横轴是方向的角度，纵轴是投影后“类间方差 ÷ 类内方差”（式 (4.15) 的比值，以最大值为 1）。
+两类均值连线只有最大值的约 0.29，第一主成分方向只有约 0.13，Fisher 方向 $\hat{\symbf{\Sigma}}^{-1}(\hat{\mu}_2 - \hat{\mu}_1)$ 正好在峰顶。图 4.9 左右两幅图说的就是这件事：沿均值连线投影时两类重叠多，沿判别方向投影时重叠最少。
+\end{supfig}
+
+因此，Fisher 的问题等价于最大化 \term{Rayleigh 商}{Rayleigh quotient}：
+\begin{equation}
+  \max_{a} \frac{a^T \mathbf{B} a}{a^T \mathbf{W} a}, \tag{4.15}
+\end{equation}
+或等价地，
+\begin{equation}
+  \max_{a} a^T \mathbf{B} a \quad \text{满足 } a^T \mathbf{W} a = 1. \tag{4.16}
+\end{equation}
+
+这是一个广义特征值问题，$a$ 由 $\mathbf{W}^{-1}\mathbf{B}$ 最大特征值对应的特征向量给出。不难证明（习题 4.1），最优的 $a_1$ 与上文定义的 $v_1$ 相同。类似地，可以寻找下一个在 $\mathbf{W}$ 意义下与 $a_1$ 正交的方向 $a_2$，使 $a_2^T \mathbf{B} a_2 / a_2^T \mathbf{W} a_2$ 达到最大；其解为 $a_2 = v_2$，以此类推。各 $a_\ell$ 称为\term{判别坐标}{discriminant coordinates}，不要与判别函数相混淆。它们也称为典型变量（canonical variates），因为这些结果的另一种推导方式是对指示响应矩阵 $\mathbf{Y}$ 与预测变量矩阵 $\mathbf{X}$ 作典型相关分析。这一思路将在 12.5 节继续探讨。
+
+\begin{supderiv}[补充推导：由 Rayleigh 商 (4.15)--(4.16) 推出广义特征值问题]
+设类间协方差矩阵 $\mathbf{B}$ 对称半正定，类内协方差矩阵 $\mathbf{W}$ 对称正定（故对任意 $a \neq 0$ 有 $a^T \mathbf{W} a > 0$，且 $\mathbf{W}^{-1}$ 存在）。
+
+第一步，说明式 (4.15) 与式 (4.16) 等价。对任意非零向量 $a$ 与非零标量 $c$，将 $a$ 缩放为 $ca$ 不改变 Rayleigh 商：
+\begin{align*}
+\frac{(ca)^T \mathbf{B} (ca)}{(ca)^T \mathbf{W} (ca)}
+&= \frac{c^2\, a^T \mathbf{B} a}{c^2\, a^T \mathbf{W} a} \tag*{\small （标量因子 $c$ 提出二次型）} \\
+&= \frac{a^T \mathbf{B} a}{a^T \mathbf{W} a}. \tag*{\small （约去 $c^2 > 0$，Rayleigh 商尺度不变）}
+\end{align*}
+因 $a^T \mathbf{W} a > 0$，总可取 $c = (a^T \mathbf{W} a)^{-1/2}$，使缩放后的向量 $\tilde{a} = ca$ 满足 $\tilde{a}^T \mathbf{W} \tilde{a} = 1$ 且目标值恰等于 $\tilde{a}^T \mathbf{B} \tilde{a}$。因此最大化式 (4.15) 等价于带等式约束的优化问题 (4.16)：$\max_a a^T \mathbf{B} a$，满足 $a^T \mathbf{W} a = 1$。
+
+第二步，用 Lagrange 乘子法导出广义特征值方程。对约束 $a^T \mathbf{W} a - 1 = 0$，其梯度为 $2\mathbf{W}a$；在约束面上 $a \neq 0$ 且 $\mathbf{W}$ 正定，故 $2\mathbf{W}a \neq 0$，约束规范条件满足。引入 Lagrange 乘子 $\lambda \in \mathbb{R}$，构造 Lagrange 函数
+\[
+\mathcal{L}(a, \lambda) = a^T \mathbf{B} a - \lambda(a^T \mathbf{W} a - 1).
+\]
+利用对称矩阵二次型的求导公式 $\frac{\partial (a^T \mathbf{A} a)}{\partial a} = 2\mathbf{A}a$，对 $a$ 求梯度并置零：
+\begin{align*}
+\frac{\partial \mathcal{L}(a, \lambda)}{\partial a} &= 2\mathbf{B}a - 2\lambda \mathbf{W}a = 0, \tag*{\small （$\mathbf{B}$、$\mathbf{W}$ 对称，一阶必要条件）} \\
+\mathbf{B}a &= \lambda \mathbf{W}a, \tag*{\small （移项并同除以 $2$，即广义特征值问题）} \\
+\mathbf{W}^{-1}\mathbf{B}a &= \lambda a. \tag*{\small （$\mathbf{W}$ 可逆，两端左乘 $\mathbf{W}^{-1}$）}
+\end{align*}
+
+第三步，确定最大值的取值。在 $\mathbf{B}a = \lambda \mathbf{W}a$ 两端左乘 $a^T$ 并代入约束 $a^T \mathbf{W} a = 1$：
+\begin{align*}
+a^T \mathbf{B} a &= \lambda\, a^T \mathbf{W} a \tag*{\small （广义特征值方程两端左乘 $a^T$）} \\
+&= \lambda. \tag*{\small （代入约束 $a^T \mathbf{W} a = 1$）}
+\end{align*}
+可见在任一满足约束的驻点处，目标函数 $a^T \mathbf{B} a$（即 Rayleigh 商）恰等于对应的广义特征值 $\lambda$（由 $\mathbf{B}$ 半正定知 $\lambda \ge 0$ 为实数）。又因为 $\mathbf{W}$ 正定时约束集 $\{a \in \mathbb{R}^p : a^T \mathbf{W} a = 1\}$ 是有界闭椭球面，连续函数 $a^T \mathbf{B} a$ 必在其上取到全局最大值，故最优方向 $a$ 由 $\mathbf{W}^{-1}\mathbf{B}$ 最大特征值对应的特征向量给出（将广义特征值问题进一步化为标准特征值问题的做法见习题 4.1）。
+\end{supderiv}
+
+将目前的进展总结如下：
+\begin{itemize}
+  \item 具有公共协方差的 Gaussian 分类导出线性决策边界。分类可以通过如下方式实现：关于 $\mathbf{W}$ 将数据球化，并在球化空间中分到最近的质心（计入 $\log \pi_k$ 的影响）。
+  \item 由于起作用的只是到各质心的相对距离，我们可以将数据限制在球化空间中由质心张成的子空间内。
+  \item 这一子空间还可以按质心分离度进一步分解为逐次最优的子空间。该分解与 Fisher 给出的分解完全相同。
+\end{itemize}
+
+降维后的子空间最初是作为数据缩减（用于可视化观察）工具而引入的。它们能否也用于分类，其依据又是什么？显然可以，正如我们最初的推导所示：只需将到质心的距离计算限制在选定的子空间内即可。可以证明，这正是一种附加限制的 Gaussian 分类规则，要求各 Gaussian 分布的质心位于 $\mathbb{R}^p$ 的一个 $L$ 维子空间中。用极大似然法拟合这一模型，再利用贝叶斯定理构造后验概率，所得结果恰好就是上述分类规则（习题 4.8）。
+
+Gaussian 分类要求在距离计算中加入 $\log \pi_k$ 校正因子。这一校正的理由可以从图 4.9 中看出。误分类率取决于两个密度之间的重叠面积。如果各 $\pi_k$ 相等（该图隐含了这一设定），那么最优切点位于两个投影均值正中间。如果各 $\pi_k$ 不相等，将切点朝\emph{较小}类别移动可以降低错误率。正如前文在两类情形下提到的，可以先用 LDA（或任何其他方法）导出线性规则，再选择切点以最小化训练数据上的误分类误差。
+
+作为降秩限制带来益处的一个例子，我们回到 vowel 数据。该数据有 11 个类别和 10 个变量，因此分类器有 10 个可选维度。我们可以在每一个这样的层级子空间中计算训练误差和测试误差；图 4.10 展示了结果。图 4.11 展示了基于二维 LDA 解所得分类器的决策边界。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-10.pdf}   % book: Figure 4.10
+  \caption{vowel 数据的训练错误率与测试错误率随判别子空间维数的变化。本例中最佳错误率出现在维数为 2 时。图 4.11 展示了该空间中的决策边界。}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-11.pdf}   % book: Figure 4.11
+  \caption{vowel 训练数据在前两个典型变量张成的二维子空间中的决策边界。注意，在任何更高维的子空间中，决策边界都是更高维的仿射平面，无法表示为直线。}
+\end{figure}
+
+Fisher 的降秩判别分析与指示响应矩阵的回归之间存在紧密联系。事实上，LDA 等价于先作回归，再对 $\hat{\mathbf{Y}}^T\mathbf{Y}$ 作特征分解。在两类情形下，只有一个判别变量，它在相差一个标量因子的意义下与 $\hat{\mathbf{Y}}$ 的任一列相同。这些联系将在第 12 章中展开讨论。一个相关的事实是，如果将原始预测变量 $\mathbf{X}$ 变换为 $\hat{\mathbf{Y}}$，那么用 $\hat{\mathbf{Y}}$ 作 LDA 与在原始空间中作 LDA 完全相同（习题 4.3）。

@@ -1,0 +1,9 @@
+% 第 18 章习题解答提要（S21 负责整章的“推荐”题）：只写标“推荐”的几道，每道几句思路（见 STYLE.md 第 6 节末）
+\subsection*{第 18 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[18.2] 对每个 $j$、$k$，$\sum_{i \in C_k}(x_{ij} - \mu_j - \mu_{jk})^2 = \sum_{i \in C_k}(x_{ij} - \bar{x}_{kj})^2 + N_k(\bar{x}_{kj} - \mu_j - \mu_{jk})^2$，目标按 $(j, k)$ 分解。按最近收缩质心的做法把 $\mu_j$ 固定为总均值 $\bar{x}_j$，不管约束 $\sum_k \mu_{jk} = 0$（一般情形下，联合最小化不会恰好给出 $\bar{x}_j$），每一项是 $\frac{N_k}{2s_j^2}(\bar{x}_{kj} - \bar{x}_j - \mu_{jk})^2 + \lambda\sqrt{N_k}|\mu_{jk}|/s_j$，其解是阈值为 $\lambda s_j/\sqrt{N_k}$ 的软阈值，即 $\hat{\mu}_{jk} = m_k s_j\,\mathrm{sign}(d_{kj})(|d_{kj}| - \lambda)_+$，其中 $m_k = 1/\sqrt{N_k}$，与式 (18.7) 在 $\Delta = \lambda$、$s_0 = 0$ 时相同。
+  \item[18.5] 写 $\beta = \mathbf{V}\theta + \mathbf{V}_\perp\theta_\perp$，由于 $\mathbf{X}$ 的行都在 $\mathbf{V}$ 的列空间中，$\mathbf{X}\beta = \mathbf{R}\theta$ 与 $\theta_\perp$ 无关，而 $\|\beta\|_2^2 = \|\theta\|_2^2 + \|\theta_\perp\|_2^2$，所以最优解必有 $\theta_\perp = 0$，问题化为以 $\mathbf{R}$ 的行为输入、参数为 $\theta$ 的 $N$ 维问题 (18.17)。关键是惩罚是平方 $L_2$ 范数，换成 lasso 就不成立。
+  \item[18.8] (a) $p \ge N$ 且中心化后的 $\mathbf{X}$ 秩为 $N - 1$ 时，带截距的回归存在残差全为零的解，于是两类训练点在 $\hat{\beta}$ 方向上分别投影到同一点（$\hat{\beta}^T x_i = y_i - \hat{\alpha}$）。(b) 两个投影值相差 2，沿单位方向 $\hat{\beta}/\|\hat{\beta}\|$ 的距离为 $2/\|\hat{\beta}\|$。(c) 最大化距离即在零残差解中最小化 $\|\hat{\beta}\|$，由习题 18.7(c) 是（中心化后的）最小范数解 $\hat{\beta}_0 = \mathbf{V}\mathbf{D}^{-1}\mathbf{U}^T\mathbf{y}$。
+  \item[18.17] 这里要用式 (18.41) 的合并置换 P 值。(a) $p_{(L)}$ 正是全部 $MK$ 个置换值中 $|t_j^k|$ 超过 $|T|_{(L)}$ 的比例，所以代入估计 $\widehat{\mathrm{E}(V)} = Mp_0$，而 $R_{\mathrm{obs}} = L$，$\widehat{\mathrm{FDR}} = Mp_0/L$，由算法 18.2 的定义不超过 $\alpha$。(b) 由 $L$ 的最大性，$p_{(L+1)} \ge \alpha(L+1)/M$，代入同一公式即得估计值不小于 $\alpha$（题中说“大于”，是不计恰好相等的情形）。
+  \item[18.20] 统计量独立同分布，给定 $R = k$ 时，落入 $\Gamma$ 的 $k$ 个检验各自独立地以概率 $\Pr(H = 0 \mid T \in \Gamma)$ 为原假设，所以 $\mathrm{E}(V/R \mid R = k) = \Pr(H = 0 \mid T \in \Gamma)$，与 $k$ 无关，代入式 (18.61) 求和即得。
+\end{description}

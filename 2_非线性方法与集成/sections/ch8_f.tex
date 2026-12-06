@@ -1,0 +1,94 @@
+\subsection{模型平均与堆叠}
+
+在 8.4 节中，我们从一种非参数贝叶斯分析的视角，将估计量的自助法取值视为相应参数的近似后验取值。从这一角度看，bagging 估计值 (8.51) 是一个近似的贝叶斯后验均值。相比之下，训练样本估计值 $\hat{f}(x)$ 对应于后验众数。由于最小化平方误差损失的是后验均值（而非众数），bagging 往往能降低均方误差也就不足为奇了。
+
+下面我们更一般地讨论贝叶斯模型平均。对于训练集 $\mathbf{Z}$，我们有一组候选模型 $\mathcal{M}_m$，$m = 1, \ldots, M$。这些模型既可以是具有不同参数值的同类模型（例如线性回归中的不同子集），也可以是针对同一任务的不同模型（例如神经网络与回归树）。
+
+设 $\zeta$ 为某个感兴趣的量，例如在某一固定特征值 $x$ 处的预测 $f(x)$。$\zeta$ 的后验分布为
+\begin{equation}
+  \Pr(\zeta \mid \mathbf{Z}) = \sum_{m=1}^{M} \Pr(\zeta \mid \mathcal{M}_m, \mathbf{Z})\Pr(\mathcal{M}_m \mid \mathbf{Z}), \tag{8.53}
+\end{equation}
+其后验均值为
+\begin{equation}
+  \mathrm{E}(\zeta \mid \mathbf{Z}) = \sum_{m=1}^{M} \mathrm{E}(\zeta \mid \mathcal{M}_m, \mathbf{Z})\Pr(\mathcal{M}_m \mid \mathbf{Z}). \tag{8.54}
+\end{equation}
+这一贝叶斯预测是各个预测的加权平均，权重与每个模型的后验概率成比例。
+
+这一表述引出了多种不同的模型平均策略。\term{委员会方法}{committee methods}对各模型的预测取简单的无加权平均，本质上是对每个模型赋予相等的概率。更进一步地，7.7 节的推导表明，可以用 BIC 准则来估计后验模型概率。这适用于不同模型来自同一参数模型、仅参数值不同的情形。BIC 根据每个模型的拟合好坏与所用参数个数为其赋予权重。也可以完整地执行贝叶斯方案。若每个模型 $\mathcal{M}_m$ 具有参数 $\theta_m$，则有
+\begin{align}
+  \Pr(\mathcal{M}_m \mid \mathbf{Z}) &\propto \Pr(\mathcal{M}_m) \cdot \Pr(\mathbf{Z} \mid \mathcal{M}_m) \notag \\
+  &\propto \Pr(\mathcal{M}_m) \cdot \int \Pr(\mathbf{Z} \mid \theta_m, \mathcal{M}_m)\Pr(\theta_m \mid \mathcal{M}_m)\,d\theta_m. \tag{8.55}
+\end{align}
+
+原则上，可以指定先验 $\Pr(\theta_m \mid \mathcal{M}_m)$ 并由式 (8.55) 数值计算后验概率，用作模型平均的权重。然而，相较于简单得多的 BIC 近似，我们尚未看到任何确凿证据表明这样做值得付出如此多的精力。
+
+如何从频率学派的视角来处理模型平均？给定预测 $\hat{f}_1(x), \hat{f}_2(x), \ldots, \hat{f}_M(x)$，在平方误差损失下，我们可以寻找权重 $w = (w_1, w_2, \ldots, w_M)$，使得
+\begin{equation}
+  \hat{w} = \operatorname*{argmin}_{w} \mathrm{E}_{\mathcal{P}}\left[ Y - \sum_{m=1}^{M} w_m \hat{f}_m(x) \right]^2. \tag{8.56}
+\end{equation}
+这里输入值 $x$ 固定，数据集 $\mathbf{Z}$ 中的 $N$ 个观测（以及目标 $Y$）均服从分布 $\mathcal{P}$。其解为 $Y$ 对 $\hat{F}(x)^T \equiv [\hat{f}_1(x), \hat{f}_2(x), \ldots, \hat{f}_M(x)]$ 的总体线性回归：
+\begin{equation}
+  \hat{w} = \mathrm{E}_{\mathcal{P}}[\hat{F}(x)\hat{F}(x)^T]^{-1} \mathrm{E}_{\mathcal{P}}[\hat{F}(x)Y]. \tag{8.57}
+\end{equation}
+此时，全回归的误差比任意单个模型更小：
+\begin{equation}
+  \mathrm{E}_{\mathcal{P}}\left[ Y - \sum_{m=1}^{M} \hat{w}_m \hat{f}_m(x) \right]^2 \le \mathrm{E}_{\mathcal{P}}[Y - \hat{f}_m(x)]^2 \quad \forall m \tag{8.58}
+\end{equation}
+因此，在总体层面上，组合模型绝不会使结果变差。
+
+当然，总体线性回归 (8.57) 并不可得，很自然会想到用训练集上的线性回归来替代它。但有些简单的例子表明，这种做法效果并不好。例如，若 $\hat{f}_m(x)$（$m = 1, 2, \ldots, M$）表示从全部 $M$ 个输入中选出的大小为 $m$ 的最优输入子集所给出的预测，那么线性回归会把全部权重都赋给最大的模型，即 $\hat{w}_M = 1$，$\hat{w}_m = 0$（$m < M$）。问题在于，我们没有考虑各模型的复杂度（本例中为输入个数 $m$），从而未能将各个模型置于同等地位。
+
+\begin{supderiv}[补充推导：训练集上回归为什么把权重全给最大的模型；BIC 权重]
+记 $\mathbf{X}$ 为全部 $M$ 个输入（含截距列）的设计矩阵。每个 $\hat{\mathbf{f}}_m$（大小为 $m$ 的子集上的最小二乘拟合值）都是 $\mathbf{X}$ 部分列的线性组合，所以都在 $\mathbf{X}$ 的列空间里；$\hat{\mathbf{f}}_M$ 是 $\mathbf{y}$ 在这个列空间上的投影。
+记 $\mathbf{F} = [\hat{\mathbf{f}}_1, \ldots, \hat{\mathbf{f}}_M]$，则 $\mathrm{col}(\mathbf{F}) \subseteq \mathrm{col}(\mathbf{X})$，且 $\hat{\mathbf{f}}_M \in \mathrm{col}(\mathbf{F})$。
+\begin{align*}
+  &\mathbf{y} - \hat{\mathbf{f}}_M \perp \mathrm{col}(\mathbf{X}) \ \Rightarrow\ \mathbf{y} - \hat{\mathbf{f}}_M \perp \mathrm{col}(\mathbf{F}) \tag*{\small （最小二乘残差与列空间正交）} \\
+  &\mathbf{y}\ \text{在}\ \mathrm{col}(\mathbf{F})\ \text{上的投影} = \hat{\mathbf{f}}_M. \tag*{\small （$\hat{\mathbf{f}}_M \in \mathrm{col}(\mathbf{F})$，投影唯一）}
+\end{align*}
+$\mathbf{y}$ 对 $\mathbf{F}$ 作最小二乘回归，拟合值就是这个投影。
+若 $\hat{\mathbf{f}}_1, \ldots, \hat{\mathbf{f}}_M$ 线性无关，这个拟合值只能写成 $\hat{w}_M = 1$、其余为 0。下面补充图中 prostate 训练集上算出的权重正是 $(0, \ldots, 0, 1)$。堆叠改用留一预测 $\hat{f}_m^{-i}(x_i)$，复杂模型不能再借自己的 $y_i$ 把训练误差压低，权重就不会全给它。
+
+BIC 权重：由 7.7 节式 (7.41)，各模型先验概率相等时，后验模型概率近似与 $e^{-\mathrm{BIC}_m/2}$ 成正比（再归一化使和为 1），这就是正文说的“用 BIC 估计后验模型概率”。
+\end{supderiv}
+
+\term{堆叠泛化}{stacked generalization}，或简称\term{堆叠}{stacking}，正是实现这一目标的方法。设 $\hat{f}_m^{-i}(x)$ 为在去除第 $i$ 个训练观测后的数据集上应用模型 $m$ 所得的 $x$ 处预测。权重的堆叠估计值由 $y_i$ 对 $\hat{f}_m^{-i}(x_i)$（$m = 1, 2, \ldots, M$）作最小二乘线性回归得到。具体而言，堆叠权重由下式给出：
+\begin{equation}
+  \hat{w}^{\mathrm{st}} = \operatorname*{argmin}_{w} \sum_{i=1}^{N} \left[ y_i - \sum_{m=1}^{M} w_m \hat{f}_m^{-i}(x_i) \right]^2. \tag{8.59}
+\end{equation}
+最终预测为 $\sum_m \hat{w}_m^{\mathrm{st}} \hat{f}_m(x)$。通过使用交叉验证预测 $\hat{f}_m^{-i}(x)$，堆叠避免了对高复杂度模型赋予不公平的过高权重。将权重限制为非负且和为 $1$，可以得到更好的结果。如果像式 (8.54) 那样将权重解释为后验模型概率，这一限制显得合情合理，且会导出一个易于求解的二次规划问题。
+
+堆叠与基于留一交叉验证（7.10 节）的模型选择之间有着密切联系。若将式 (8.59) 的最小化限制在只有一个分量为 $1$、其余分量为 $0$ 的权重向量 $w$ 上，则会选出具有最小留一交叉验证误差的模型 $\hat{m}$。堆叠并非只选出单个模型，而是以估计出的最优权重将各模型组合起来。这通常会带来更好的预测，但相比仅从 $M$ 个模型中选出一个，其可解释性较差。
+
+\begin{supfig}{prostate 数据上的三种模型权重与测试误差}
+\supgraphic[0.98]{S11-stacking.pdf}
+代码见 \texttt{code/supfig\_S11.py}。用第 3 章 prostate 数据（训练集 67 例、测试集 30 例，8 个标准化输入），候选模型 $\hat{f}_m$ 为大小 $m = 1, \ldots, 8$ 的最优子集回归，正好是正文的例子；留一预测中每次去掉一个观测都重新做最优子集选择。
+\begin{itemize}[leftmargin=1.5em]
+  \item 训练集上回归：权重 $(0, \ldots, 0, 1)$，与上一个补充推导一致。堆叠（非负、和为 1）：$m = 1, 4, 6, 7$ 分别为 0.17、0.15、0.02、0.65。BIC 权重集中在 $m = 2, 3, 4$（0.30、0.28、0.27）。
+  \item 不加约束的堆叠权重在 $-4.9$ 到 $5.4$ 之间（各候选模型的预测高度相关），测试误差 0.61，六种做法中最差；正文说的“限制为非负且和为 1”在这里很要紧。
+  \item 其余五种做法的测试误差在 0.44 到 0.52 之间。在同一测试集上与全模型配对比较，BIC 加权、堆叠、等权平均的测试误差分别低 0.086、0.051、0.070，配对标准误为 0.061、0.031、0.042，都不到 2 个标准误。测试集只有 30 例，只能说模型平均有改善的迹象，排不出先后。
+\end{itemize}
+\end{supfig}
+
+堆叠的思想实际上比上面描述的更为一般。可以采用任意学习方法（而不仅是线性回归）像式 (8.59) 那样组合模型；权重也可以依赖于输入位置 $x$。通过这种方式，各种学习方法彼此“堆叠”在一起，以提升预测性能。
+
+\subsection{随机搜索：Bumping}
+
+本章介绍的最后一种方法不涉及对模型取平均或进行组合，而是一种用于寻找更优单模型的技术。\emph{bumping} 利用自助抽样在模型空间中随机移动。对于拟合方法会遇到许多局部极小值的问题，bumping 可以帮助该方法避免陷入较差的解。
+
+与 bagging 一样，我们抽取自助样本并对每个样本拟合模型。但我们不对预测取平均，而是选出由某个自助样本估计出的、对训练数据拟合最好的模型。具体而言，我们抽取自助样本 $\mathbf{Z}^{*1}, \ldots, \mathbf{Z}^{*B}$，并对每个样本拟合模型，得到输入点 $x$ 处的预测 $\hat{f}^{*b}(x)$，$b = 1, 2, \ldots, B$。然后我们选择在\emph{原始训练集}上平均预测误差最小的模型。例如，对于平方误差，我们选择由自助样本 $\hat{b}$ 得到的模型，其中
+\begin{equation}
+  \hat{b} = \arg \min_{b} \sum_{i=1}^{N} [y_i - \hat{f}^{*b}(x_i)]^2. \tag{8.60}
+\end{equation}
+相应的模型预测为 $\hat{f}^{*\hat{b}}(x)$。按惯例，我们也将原始训练样本包含在自助样本集合中，以便在原始模型具有最低训练误差时，该方法可以自由选用原始模型。
+
+通过扰动数据，bumping 试图将拟合过程引导至模型空间中的良好区域。例如，如果少数几个数据点导致拟合过程找到了较差的解，那么任何未包含这些数据点的自助样本都应当产生更好的解。
+
+再举一例，考虑图 8.13 中的分类数据，即臭名昭著的\term{异或}{exclusive or, XOR}问题。该数据包含两个类别（蓝色与橙色）和两个输入特征，且两个特征呈现出纯交互作用。若先在 $x_1 = 0$ 处切分数据，再在 $x_2 = 0$ 处切分所得的每一层（或反过来），基于树的分类器即可实现完全区分。然而，贪心而短视的 CART 算法（9.2 节）试图先在任一特征上寻找最优切分，再对所得的各层进行切分。由于数据具有平衡性，在 $x_1$ 或 $x_2$ 上的所有初始切分看起来都毫无用处，该过程在顶层实质上会产生一个随机切分。对该数据实际找到的切分如图 8.13 左图所示。通过对数据进行自助抽样，bumping 打破了类别间的平衡；只要有适量的自助样本（此处为 20 个），便会偶然产生至少一棵初始切分位于 $x_1 = 0$ 或 $x_2 = 0$ 附近的树。仅用 20 个自助样本，bumping 就找到了如图 8.13 右图所示的近最优切分。如果加入若干独立于类别标签的噪声特征，贪心树生长算法的这一缺陷会进一步加剧。此时树生长算法无法将 $x_1$ 或 $x_2$ 与其他特征区分开来，从而严重迷失方向。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig8-13.pdf}   % book: Figure 8.13
+  \caption{具有两个特征与两个类别（蓝色与橙色）的数据，呈现出纯交互作用。左图展示了标准的贪心树生长算法经三次切分得到的划分。靠近左边缘的竖直灰线是第一次切分，虚线是随后的两次切分。该算法不知道应在何处作出良好的初始切分，从而作出了较差的选择。右图展示了对树生长算法进行 20 次 bumping 后找到的近最优切分。}
+\end{figure}
+
+由于 bumping 是在训练数据上比较不同的模型，必须确保这些模型具有大致相同的复杂度。对树而言，这意味着在每个自助样本上生长出具有相同终端结点数的树。在难以优化拟合准则的问题中（或许是由于缺乏光滑性），bumping 也能发挥作用。其中的技巧是，在各个自助样本上优化另一个更便于处理的准则，然后再选出在训练样本上使所需准则取得最佳结果的模型。

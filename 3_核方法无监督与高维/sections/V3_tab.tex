@@ -1,0 +1,67 @@
+%% 由 code/V3_scoreboard_fig.py 生成，勿手改。
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\caption*{记分牌 E\quad SAheart（与记分牌 C 同一套分折；复杂度为支持向量个数）}
+\begin{tabular}{@{}lllcccc@{}}
+\toprule
+模型 & 调参 & 复杂度 & AUC & 与 logistic 之差（95\% 区间） & 尺度化 Brier & 校准斜率 \\
+\midrule
+logistic（全变量） & -- & -- & 0.765 & （参照） & 0.195 & 0.90 \\
+线性核 SVM & $C$（CV） & 262（247–289） & 0.755 & $-$0.009（$-$0.020，0.001） & 0.183 & 0.97 \\
+Gaussian 核 SVM & $C$、$\gamma$（CV） & 275（251–290） & 0.756 & $-$0.007（$-$0.019，0.005） & 0.185 & 0.97 \\
+Gaussian 核 logistic 回归 & $\gamma$、$\lambda$（CV） & -- & 0.765 & $+$0.001（$-$0.007，0.009） & 0.197 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\caption*{记分牌 F\quad prostate（与记分牌 D 同一套分折；复杂度为支持向量个数）}
+\begin{tabular}{@{}lllcccc@{}}
+\toprule
+方法 & 调参 & 复杂度 & MSE & 与最小二乘之差（95\% 区间） & $R^2$ & 校准斜率 \\
+\midrule
+最小二乘 & -- & -- & 0.546 & （参照） & 0.59 & 0.93 \\
+Gaussian 核 SVR & $C$、$\gamma$（CV） & 76（68–82） & 0.553 & $+$0.007（$-$0.100，0.113） & 0.58 & 0.98 \\
+Gaussian 核岭回归 & $\gamma$、$\lambda$（CV） & -- & 0.565 & $+$0.019（$-$0.057，0.095） & 0.57 & 0.96 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\caption*{记分牌 G\quad singh2002（$N = 102$，癌 52 例；6033 个基因；20 次重复的 5 折交叉验证）}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+方法 & 用到的基因数 & AUC & 与岭 logistic 之差（95\% 区间） & 尺度化 Brier & 校准斜率 & 极端概率 \\
+\midrule
+岭 logistic & 6033 & 0.771 & （参照） & 0.200 & 0.85 & 0\% \\
+lasso logistic & 50（29–68） & 0.866 & $+$0.076（$-$0.043，0.196） & 0.406 & 0.84 & 1\% \\
+弹性网 logistic & 178（151–210） & 0.968 & $+$0.166（0.074，0.258） & 0.725 & 1.13 & 6\% \\
+最近收缩质心 & 162（36–855） & 0.950 & $+$0.148（0.055，0.240） & 0.509 & 3.47 & 0\% \\
+对角 LDA & 6033 & 0.811 & $+$0.014（$-$0.018，0.046） & $-$0.190 & 0.13 & 79\% \\
+线性核 SVM & 6033 & 0.767 & $-$0.007（$-$0.031，0.018） & 0.191 & 0.83 & 0\% \\
+Gaussian 核 SVM & 6033 & 0.764 & $-$0.009（$-$0.033，0.015） & 0.186 & 0.83 & 0\% \\
+随机森林 & 6033 & 0.999 & $+$0.197（0.105，0.290） & 0.743 & ＞10 & 0\% \\
+监督主成分 & 10（10–300） & 0.868 & $+$0.066（$-$0.083，0.214） & 0.348 & 0.36 & 43\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\caption*{记分牌 H\quad nci 聚类（64 株细胞系，6830 个基因，$K = 8$）}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & 调整 Rand 指数 & \multicolumn{2}{c}{子抽样稳定性} & \multicolumn{2}{c}{平均轮廓宽度} & 技术重复 \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+方法 & （8 个主要类别） & nci & 零数据 & nci & 零数据 & 同类（K562／MCF7） \\
+\midrule
+K 均值 & 0.47 & 0.78 & 0.54 & 0.120 & 0.059 & 是／是 \\
+K 均值（前 10 个主成分） & 0.33 & 0.57 & 0.53 & 0.115 & 0.055 & 是／是 \\
+Ward 法 & 0.47 & 0.77 & 0.46 & 0.109 & 0.045 & 是／是 \\
+全连接 & 0.33 & 0.73 & 0.38 & 0.104 & 0.034 & 是／是 \\
+平均连接（相关距离） & 0.37 & 0.81 & 0.57 & 0.188 & 0.088 & 是／是 \\
+\bottomrule
+\end{tabular}
+\end{table}

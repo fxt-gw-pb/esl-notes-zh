@@ -1,0 +1,62 @@
+\subsection{文献注记}
+
+关于分类的优秀综合著作包括 Duda 等（2000）、Hand（1981）、McLachlan（1992）和 Ripley（1996）。Mardia 等（1979）对线性判别分析作了简明讨论。Michie 等（1994）在基准数据集上比较了大量常用分类器。Vapnik（1996）讨论了线性分离超平面。我们对感知机学习算法的叙述遵循 Ripley（1996）。
+
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{4.\arabic*}, leftmargin=*]
+  \item 说明如何将满足约束 $a^T \mathbf{W} a = 1$ 的广义特征值问题 $\max a^T \mathbf{B} a$ 转化为标准特征值问题来求解。
+
+  \item \recmark{} 假设我们有特征 $x \in \mathbb{R}^p$ 与二分类响应，两类的样本量分别为 $N_1, N_2$，目标编码为 $-N/N_1, N/N_2$。
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明：若
+    \[
+      x^T \hat{\symbf{\Sigma}}^{-1} (\hat{\mu}_2 - \hat{\mu}_1) > \frac{1}{2}(\hat{\mu}_2 + \hat{\mu}_1)^T \hat{\symbf{\Sigma}}^{-1}(\hat{\mu}_2 - \hat{\mu}_1) - \log(N_2/N_1),
+    \]
+    则 LDA 规则将其归类为类别 2，否则归类为类别 1。
+
+    \item 考虑最小化最小二乘准则
+    \begin{equation}
+      \sum_{i=1}^{N} (y_i - \beta_0 - x_i^T \beta)^2. \tag{4.55}
+    \end{equation}
+    证明经化简后，其解 $\hat{\beta}$ 满足
+    \begin{equation}
+      \bigl[(N - 2)\hat{\symbf{\Sigma}} + N\hat{\symbf{\Sigma}}_B\bigr]\beta = N(\hat{\mu}_2 - \hat{\mu}_1) \tag{4.56}
+    \end{equation}
+    其中 $\hat{\symbf{\Sigma}}_B = \frac{N_1 N_2}{N^2}(\hat{\mu}_2 - \hat{\mu}_1)(\hat{\mu}_2 - \hat{\mu}_1)^T$。
+
+    \item 由此证明 $\hat{\symbf{\Sigma}}_B \beta$ 的方向为 $(\hat{\mu}_2 - \hat{\mu}_1)$，从而
+    \begin{equation}
+      \hat{\beta} \propto \hat{\symbf{\Sigma}}^{-1}(\hat{\mu}_2 - \hat{\mu}_1). \tag{4.57}
+    \end{equation}
+    因此，最小二乘回归系数与 LDA 系数相同，仅相差一个标量倍数。
+
+    \item 证明这一结论对两类的任意（互异）编码均成立。
+
+    \item 求解 $\hat{\beta}_0$（相差与 (c) 中相同的标量倍数），进而求得预测值 $\hat{f}(x) = \hat{\beta}_0 + x^T \hat{\beta}$。考虑如下规则：若 $\hat{f}(x) > 0$ 则归类为类别 2，否则归类为类别 1。证明：除非两类的观测数相等，否则该规则与 LDA 规则不同。
+  \end{enumerate}
+
+  （Fisher，1936；Ripley，1996）
+
+  \item 假设我们通过线性回归将原始预测变量 $\mathbf{X}$ 变换为 $\hat{\mathbf{Y}}$。具体而言，令 $\hat{\mathbf{Y}} = \mathbf{X}(\mathbf{X}^T \mathbf{X})^{-1}\mathbf{X}^T \mathbf{Y} = \mathbf{X}\hat{\mathbf{B}}$，其中 $\mathbf{Y}$ 是指示响应矩阵。类似地，对任意输入 $x \in \mathbb{R}^p$，我们得到变换后的向量 $\hat{y} = \hat{\mathbf{B}}^T x \in \mathbb{R}^K$。证明使用 $\hat{\mathbf{Y}}$ 的 LDA 与在原始空间中的 LDA 相同。
+
+  \item 考虑含 $K$ 个类别的多项 logit 模型 (4.17)。设 $\beta$ 为由全部系数组成的 $(p + 1)(K - 1)$ 维向量。定义输入向量 $x$ 的一个适当扩充形式，以适配这一向量化的系数矩阵。推导用于最大化多项对数似然的 Newton-Raphson 算法，并说明你将如何实现该算法。
+
+  \item \recmark{} 考虑 $x \in \mathbb{R}$ 的二分类 logistic 回归问题。若点 $x_0 \in \mathbb{R}$ 将两类的样本 $x_i$ 分离，刻画斜率与截距参数的极大似然估计。将这一结论推广至 (a) $x \in \mathbb{R}^p$（见图 4.16），以及 (b) 多于两个类别的情形。
+
+  \item \recmark{} 假设我们在 $\mathbb{R}^p$ 中有 $N$ 个处于一般位置的点 $x_i$，其类别标签为 $y_i \in \{-1, 1\}$。证明感知机学习算法在有限步内收敛到一个分离超平面：
+  \begin{enumerate}[label=(\alph*)]
+    \item 用 $f(x) = \beta_1^T x + \beta_0 = 0$ 表示一个超平面，或用更紧凑的记号写为 $\beta^T x^* = 0$，其中 $x^* = (x, 1)$ 且 $\beta = (\beta_1, \beta_0)$。令 $z_i = x_i^* / \|x_i^*\|$。证明可分性蕴含存在 $\beta_{\mathrm{sep}}$，使得 $y_i \beta_{\mathrm{sep}}^T z_i \ge 1 \;\forall i$。
+    \item 给定当前的 $\beta_{\mathrm{old}}$，感知机算法找出一个误分类点 $z_i$，并按 $\beta_{\mathrm{new}} \leftarrow \beta_{\mathrm{old}} + y_i z_i$ 更新。证明 $\|\beta_{\mathrm{new}} - \beta_{\mathrm{sep}}\|^2 \le \|\beta_{\mathrm{old}} - \beta_{\mathrm{sep}}\|^2 - 1$，进而证明该算法至多经过 $\|\beta_{\mathrm{start}} - \beta_{\mathrm{sep}}\|^2$ 步即可收敛到一个分离超平面（Ripley，1996）。
+  \end{enumerate}
+
+  \item 考虑准则
+  \begin{equation}
+    D^*(\beta, \beta_0) = -\sum_{i=1}^{N} y_i(x_i^T \beta + \beta_0), \tag{4.58}
+  \end{equation}
+  它是式 (4.41) 的推广，其中对全部观测求和。考虑在约束 $\|\beta\| = 1$ 下最小化 $D^*$。用文字描述这一准则。它能求解最优分离超平面问题吗？
+
+  \item 考虑多元 Gaussian 模型 $X \mid G = k \sim N(\mu_k, \symbf{\Sigma})$，并附加约束 $\mathrm{rank}\{\mu_k\}_1^K = L < \min(K - 1, p)$。推导 $\mu_k$ 与 $\symbf{\Sigma}$ 的约束 MLE。证明贝叶斯分类规则等价于在 LDA 所求的降维子空间中进行分类（Hastie 与 Tibshirani，1996b）。
+
+  \item \recmark{} 编写一个计算机程序，通过为每个类别分别拟合一个 Gaussian 模型来执行二次判别分析。在 vowel 数据上试用该程序，并计算测试数据的误分类误差。该数据可从本书网站 \url{www-stat.stanford.edu/ElemStatLearn} 获取。
+\end{enumerate}

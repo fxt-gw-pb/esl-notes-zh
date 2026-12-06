@@ -1,0 +1,14 @@
+% 第 8 章习题解答提要：只写标“推荐”的几道，每道几句思路（见 STYLE.md 第 6 节末）
+\subsection*{第 8 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[8.1] $-\log$ 是凸函数，由 Jensen 不等式，
+  \[
+    \mathrm{E}_q \log[r(Y)/q(Y)] \le \log \mathrm{E}_q[r(Y)/q(Y)] = \log\int r(y)\,dy = 0,
+  \]
+  等号当且仅当 $r = q$（几乎处处）。取 $q = \Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta)$、$r = \Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta')$，左边正是 $R(\theta', \theta) - R(\theta, \theta)$，于是 $R(\theta', \theta) \le R(\theta, \theta)$。
+  \item[8.2] 注意 $\ell_0(\theta'; \mathbf{T}) = \log\Pr(\mathbf{T} \mid \theta')$。对 $\sum_{\mathbf{Z}^m}\tilde{P}\log\Pr(\mathbf{T} \mid \theta') - \sum\tilde{P}\log\tilde{P} + \lambda(\sum\tilde{P} - 1)$ 关于每个 $\tilde{P}(\mathbf{Z}^m)$ 求导置零，得 $\log\Pr(\mathbf{T} \mid \theta') - \log\tilde{P} - 1 + \lambda = 0$，即 $\tilde{P} \propto \Pr(\mathbf{Z}^m, \mathbf{Z} \mid \theta')$；归一化后就是 $\Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta')$。目标函数关于 $\tilde{P}$ 是凹的，所以这是极大值点。另一种看法见 8.5.3 节的补充理解（$F = \ell - \mathrm{KL}$）。
+  \item[8.3] 取 $A = \{U_k \in du\}$、$B = \{U_\ell, \ell \ne k\}$，关系式说明 $U_k$ 的边际密度等于条件密度 $\Pr(u \mid U_\ell, \ell \ne k)$ 对其余变量的分布取平均。Gibbs 抽样平稳后的 $(U_\ell^{(t)}, \ell \ne k)$ 近似来自这个分布，所以式 (8.50) 是这个平均的 蒙特卡罗估计。它平均的是一整条已知的条件密度曲线，而不是只看一个抽样值落在哪里，比直接用 $U_k^{(t)}$ 作直方图或核密度估计更光滑、方差更小（Rao--Blackwell 化）。
+  \item[8.4] 固定输入时 B 样条平滑是 $\mathbf{y}$ 的线性函数，$\hat{\mu}^*(x) = h(x)^T(\mathbf{H}^T\mathbf{H})^{-1}\mathbf{H}^T\mathbf{y}^*$。式 (8.6) 下 $\mathrm{E}^*\mathbf{y}^* = \mathbf{H}\hat{\beta}$，所以 $\mathrm{E}^*\hat{\mu}^*(x) = \hat{\mu}(x)$（与 8.2.1 节的补充推导相同）。$B \to \infty$ 时由大数定律，$\hat{f}_{\mathrm{bag}}(x) \to \hat{\mu}(x)$：对固定输入的线性估计量，在参数自助法下 bagging 什么也不改变（非参数自助法下近似如此，见 8.7 节开头），它只对树这类非线性、不稳定的估计量有用。
+  \item[8.6] (a) \texttt{smooth.spline} 用交叉验证或 GCV 选 $\lambda$，逐点方差 $\hat{\sigma}^2\{\mathbf{S}_\lambda\mathbf{S}_\lambda^T\}_{ii}$，90\% 带乘 1.645。(b) 取 $\mathbf{H}$ 为自然样条基 $\mathbf{N}$，形式上把先验精度矩阵 $\symbf{\Sigma}^{-1}$ 换成 $\symbf{\Omega}_N$（它是奇异的：线性函数不受惩罚，相当于对线性部分取方差无穷大的平坦先验，参见 5.8 节的贝叶斯解释），$\sigma^2/\tau = \lambda$。这时 $\mathbf{N}^T\mathbf{N} + \lambda\symbf{\Omega}_N$ 仍可逆，式 (8.28) 在数据点上给出后验均值 $\mathbf{S}_\lambda\mathbf{y}$（就是平滑样条）、后验协方差 $\sigma^2\mathbf{S}_\lambda$。$\mathbf{S}_\lambda$ 的特征值在 $[0, 1]$ 内，$\mathbf{S}_\lambda^2 \preceq \mathbf{S}_\lambda$，所以后验带比 (a) 的置信带宽，收缩越强的地方宽得越多：后验带把偏倚的不确定性也算了进去。(c) 自助曲线族反映的是 $\hat{f}$ 的抽样波动，固定 $\lambda$ 时宽度应与 (a) 接近；若每个自助样本都重新用交叉验证选 $\lambda$，还会包含 $\hat{\lambda}$ 的波动。
+  \item[8.7] MM 算法的单调性：$f(x^{s+1}) \ge g(x^{s+1}, x^s) \ge g(x^s, x^s) = f(x^s)$，第一个不等号是下界性，第二个是因为 $x^{s+1}$ 使 $g(\cdot, x^s)$ 最大。对 EM，记 $g(\theta', \theta) = Q(\theta', \theta) + \ell(\theta; \mathbf{Z}) - Q(\theta, \theta)$。由式 (8.46)，$\ell(\theta'; \mathbf{Z}) - g(\theta', \theta) = R(\theta, \theta) - R(\theta', \theta) \ge 0$（习题 8.1），且 $\theta' = \theta$ 时等号成立，所以 $g$ 下界化 $\ell$；对 $\theta'$ 最大化 $g$ 就是 M 步。8.5.2 节补充图的 (d) 画的就是这些下界。
+\end{description}

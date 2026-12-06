@@ -1,0 +1,98 @@
+\section{随机森林}
+
+\subsection{引言}
+
+Bagging 或\term{自助聚合}{bootstrap aggregation}（8.7 节）是一种用于降低所估计预测函数方差的技术。Bagging 对于树这类高方差、低偏倚的过程似乎尤为有效。对于回归问题，我们只需在训练数据的自助抽样版本上多次拟合同一回归树，然后对结果取平均。对于分类问题，则由多棵树构成一个\term{委员会}{committee}，每棵树各自为预测类别投出一票。
+
+第 10 章的 boosting 最初同样作为委员会方法提出，但与 bagging 不同，这个由\term{弱学习器}{weak learners}构成的委员会随时间演变，且各成员投出的是加权票。在大多数问题上，boosting 似乎都优于 bagging，并成为首选方法。
+
+\term{随机森林}{random forests}（Breiman，2001）是对 bagging 的一项实质性改进，它构造大量\term{去相关}{de-correlated}树，再对它们取平均。在许多问题上，随机森林的表现与 boosting 非常接近，而且训练和调节都更为简便。因此，随机森林广受欢迎，并已在多种软件包中得到实现。
+
+\subsection{随机森林的定义}
+
+Bagging（8.7 节）的核心思想是对许多噪声大但近似无偏的模型取平均，从而降低方差。树模型是 bagging 的理想候选，因为它们能够捕捉数据中复杂的交互作用结构，且只要生长得足够深，偏倚就相对较低。由于树向来噪声很大，它们能从取平均中大大获益。此外，由于 bagging 生成的每棵树均同分布（i.d.），$B$ 棵这类树取平均后的期望与其中任一棵树的期望相同。这意味着 bagging 树的偏倚与单棵（自助）树的偏倚相同，改进的唯一希望在于降低方差。这与 boosting 形成对比：在 boosting 中，各棵树以自适应的方式生长以消除偏倚，因此并非同分布。
+
+$B$ 个独立同分布（i.i.d.）的随机变量若各自方差均为 $\sigma^2$，则其平均值的方差为 $\frac{1}{B}\sigma^2$。若这些变量仅为同分布（i.d.，即分布相同但不一定相互独立），且具有正的两两相关系数 $\rho$，则平均值的方差为（习题 15.1）
+\begin{equation}
+  \rho\sigma^2 + \frac{1 - \rho}{B}\sigma^2. \tag{15.1}
+\end{equation}
+随着 $B$ 增大，第二项趋于消失，但第一项仍然保留，因此 bagging 树两两相关性的大小限制了取平均的收益。随机森林（算法 15.1）的思想是在不使方差过度增大的前提下，通过降低树与树之间的相关性来进一步提升 bagging 降低方差的效果。这通过在树的生长过程中随机选择输入变量来实现。
+
+\begin{algobox}{算法 15.1}{用于回归或分类的随机森林}
+\begin{enumerate}
+  \item 对 $b = 1$ 到 $B$：
+  \begin{enumerate}[label=(\alph*)]
+    \item 从训练数据中抽取样本量为 $N$ 的自助样本 $\mathbf{Z}^*$。
+    \item 在该自助数据上生长一棵随机森林树 $T_b$，方法是对树的每个终端结点递归重复以下步骤，直至达到最小结点规模 $n_{\min}$：
+    \begin{enumerate}[label=\roman*.]
+      \item 从 $p$ 个变量中随机选取 $m$ 个变量。
+      \item 在这 $m$ 个变量中选出最优变量／切分点。
+      \item 将该结点切分为两个子结点。
+    \end{enumerate}
+  \end{enumerate}
+  \item 输出树的集成 $\{T_b\}_1^B$。
+\end{enumerate}
+
+\medskip
+\noindent 在新点 $x$ 处作预测：
+
+\smallskip
+\noindent\emph{回归：}$\hat{f}_{\mathrm{rf}}^B(x) = \frac{1}{B}\sum_{b=1}^{B} T_b(x)$。
+
+\smallskip
+\noindent\emph{分类：}设 $\hat{C}_b(x)$ 为第 $b$ 棵随机森林树的类别预测，则 $\hat{C}_{\mathrm{rf}}^B(x) = \text{多数投票}\;\{\hat{C}_b(x)\}_1^B$。
+\end{algobox}
+
+具体而言，在自助数据集上生长一棵树时：
+\begin{quote}
+  \emph{在每次切分前，随机选取 $m \le p$ 个输入变量作为切分的候选变量。}
+\end{quote}
+通常 $m$ 的取值为 $\sqrt{p}$，甚至可以低至 $1$。
+
+生长出 $B$ 棵这样的树 $\{T(x; \Theta_b)\}_1^B$ 之后，随机森林（回归）的预测函数为
+\begin{equation}
+  \hat{f}_{\mathrm{rf}}^B(x) = \frac{1}{B} \sum_{b=1}^{B} T(x; \Theta_b). \tag{15.2}
+\end{equation}
+与 10.9 节（原书第 356 页）一样，$\Theta_b$ 用切分变量、各结点切点以及终端结点取值来刻画第 $b$ 棵随机森林树。直观上，减小 $m$ 会降低集成中任意两棵树之间的相关性，从而由式 (15.1) 可知，也会降低平均值的方差。
+
+并非所有估计量都能通过这样扰动数据得到改善。树这类高度非线性的估计量似乎获益最大。对于自助树，$\rho$ 通常很小（通常为 0.05 或更低；见图 15.9），而 $\sigma^2$ 并不会比原始树的方差大多少。另一方面，bagging 不会改变样本均值这类\emph{线性}估计值（因此也不会改变其方差）；自助样本均值之间的两两相关系数约为 50\%（习题 15.4）。
+
+随机森林很受欢迎。Leo Breiman\footnote{令人惋惜的是，Leo Breiman 于 2005 年 7 月逝世。}的合作者 Adele Cutler 维护着一个随机森林网站\footnote{\url{http://www.math.usu.edu/~adele/forests/}}，可在该网站免费获取相关软件，截至 2002 年报告的下载量已超过 3000 次。R 中有一个由 Andy Liaw 维护的 \texttt{randomForest} 软件包，可从 \texttt{CRAN} 网站获取。
+
+作者们对随机森林的成功作出了颇为宏大的宣称：“最准确”“最具可解释性”之类。根据我们的经验，随机森林的表现确实非常出色，而且只需极少调节。在 \texttt{spam} 测试数据上，随机森林分类器取得了 4.88\% 的误分类误差，与所有其他方法相比都颇具竞争力，且并不显著劣于梯度 boosting（4.5\%）。Bagging 的误差为 5.4\%，显著劣于上述两者（按习题 10.6 所述的 McNemar 检验），因此在这个例子上，额外的随机化看来确实有帮助。
+
+\begin{rcheck}[R 复现：spam 数据上的随机森林与 bagging]
+代码见 \texttt{code/S13\_rf.R}。原书的训练/测试划分本地没有，这里按同样大小随机划分（测试集 1536 封），共划 5 次；
+随机森林取 $m = \lfloor\sqrt{57}\rfloor = 7$，bagging 取 $m = 57$，各 1000 棵树。
+\begin{itemize}[leftmargin=1.5em]
+  \item 随机森林的测试误差 0.047--0.059（平均 0.052），bagging 0.055--0.072（平均 0.060）；原书分别是 4.88\% 和 5.4\%。5 次划分中随机森林每次都好于 bagging。
+  \item 5 次划分之间，随机森林的测试误差最多相差 0.012（bagging 相差 0.017），比原书中随机森林与梯度 boosting 之差（0.4 个百分点）还大；测试集 1536 封时，错误率 0.05 的二项标准误约 0.006。所以比较方法要在同一测试集上做配对检验，原书用的就是这种检验。
+  \item 第 1 次划分改用 2500 棵树：袋外误差 0.048，测试误差 0.053（对照图 15.4）。Gini 重要性的前几名依次是 !、\$、remove、free、CAPAVE、your、CAPMAX，与图 15.5 左图大体一致。
+\end{itemize}
+\end{rcheck}
+
+图 15.1 展示了这三种方法在 2500 棵树上的测试误差变化过程。在此情形下，已有一定证据表明梯度 boosting 开始过拟合，尽管 10 折交叉验证选择了全部 2500 棵树。图 15.2 展示了一项模拟\footnote{细节：随机森林使用 R 软件包 \texttt{randomForest 4.5-11} 拟合，包含 500 棵树。梯度 boosting 模型使用 R 软件包 \texttt{gbm 1.5} 拟合，收缩参数设为 0.05，包含 2000 棵树。}的结果，在\term{嵌套球}{nested spheres}问题（第 10 章式 (10.2)）上比较了随机森林与梯度 boosting。在这里，boosting 轻松胜过随机森林。注意到此处较小的 $m$ 效果更好，不过部分原因可能是真实的决策边界是加性的。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig15-1.pdf}   % book: Figure 15.1
+  \caption{应用于 spam 数据的 bagging、随机森林与梯度 boosting。对于 boosting，使用的是 5 结点树，树的数量由 10 折交叉验证选出（2500 棵树）。图中的每一级“台阶”对应于单个误分类的变化（测试集共 1536 个样本）。}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig15-2.pdf}   % book: Figure 15.2
+  \caption{在 $\mathbb{R}^{10}$ 中的“嵌套球”模型上进行 50 次模拟的结果。贝叶斯决策边界是一个球面（加性的）。“RF-3”表示 $m = 3$ 的随机森林，“GBM-6”表示交互作用阶数为 6 的梯度 boosting 模型；“RF-1”与“GBM-1”同理。训练集样本量为 2000，测试集样本量为 10,000。}
+\end{figure}
+
+图 15.3 在一个回归问题中，利用加利福尼亚住房数据（10.14.1 节）比较了随机森林与（带收缩的）boosting。从中显现出两个突出特点：
+\begin{itemize}
+  \item 随机森林在约 200 棵树时趋于稳定，而 boosting 在 1000 棵树时仍在持续改善。收缩以及各棵树小得多这两个因素减缓了 boosting 的速度。
+  \item 在这里，boosting 优于随机森林。在 1000 项时，较弱的 boosting 模型（深度为 4 的 GBM）误差小于较强的随机森林（RF $m = 6$）；对绝对误差平均差异所作的 Wilcoxon 检验给出的 P 值为 0.007。取更大的 $m$ 时，随机森林的表现并未更好。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig15-3.pdf}   % book: Figure 15.3
+  \caption{在加利福尼亚住房数据上随机森林与梯度 boosting 的比较。各曲线表示测试数据上的平均绝对误差随模型树数量的变化。图中展示了两个随机森林模型，分别取 $m = 2$ 和 $m = 6$；两个梯度 boosting 模型均采用式 (10.41) 中的收缩参数 $\nu = 0.05$，交互作用深度分别为 4 和 6。Boosting 模型优于随机森林。}
+\end{figure}

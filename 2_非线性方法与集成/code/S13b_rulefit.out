@@ -1,0 +1,43 @@
+规则集成（SAheart）：候选规则 575 条；lambda.1se 处非零项 15 个（规则 15、线性项 0）
+    rule                                             description coefficient
+ rule529 famhist %in% c("Absent") & tobacco <= 7.5 & typea <= 65     -0.4205
+  rule31                  age > 50 & ldl > 2.42 & tobacco > 1.25      0.4137
+ rule429                                   age > 31 & ldl > 2.84      0.2903
+ rule412                ldl <= 7.99 & tobacco <= 8 & typea <= 66     -0.3045
+  rule59                                 age <= 50 & typea <= 68     -0.2628
+ rule157                              age <= 38 & tobacco <= 1.4     -0.2334
+ rule134                  ldl > 4.42 & famhist %in% c("Present")      0.1741
+ rule376               famhist %in% c("Present") & tobacco > 0.1      0.1538
+ rule288                  famhist %in% c("Present") & ldl > 5.09      0.1174
+  rule85                                   age > 30 & ldl > 2.76      0.0879
+ rule350                   age <= 50 & typea <= 54 & ldl <= 6.16     -0.0891
+ rule397              tobacco <= 1.81 & typea <= 66 & sbp <= 140     -0.0752
+ rule163                  tobacco <= 8 & ldl <= 8.22 & age <= 61     -0.0736
+ rule136                 age <= 51 & sbp <= 154 & tobacco <= 7.9     -0.0596
+ rule246                            ldl <= 8.13 & tobacco <= 0.5     -0.0327
+    imp
+ 0.2098
+ 0.1835
+ 0.1363
+ 0.1340
+ 0.1294
+ 0.1016
+ 0.0754
+ 0.0726
+ 0.0455
+ 0.0406
+ 0.0399
+ 0.0351
+ 0.0310
+ 0.0296
+ 0.0153
+重复 1 完成
+重复 2 完成
+重复 3 完成
+重复 4 完成
+重复 5 完成
+交叉验证（5 次重复的 5 折；平均偏差为每个观测的平均）：
+        model              dev              auc
+     logistic 1.066 (SD 0.005) 0.776 (SD 0.002)
+        rules 1.125 (SD 0.011) 0.754 (SD 0.003)
+ rules+linear 1.125 (SD 0.006) 0.749 (SD 0.008)

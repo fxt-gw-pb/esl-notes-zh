@@ -1,0 +1,108 @@
+\subsection{统计模型、监督学习与函数逼近}
+
+我们的目标是找到一个有用的近似 $\hat{f}(x)$，以逼近输入与输出之间预测关系背后的函数 $f(x)$。在第 2.4 节的理论设定下，我们看到，对定量响应而言，平方误差损失将我们引向回归函数 $f(x) = \mathrm{E}(Y \mid X = x)$。最近邻类方法可视为对这一条件期望的直接估计，但我们已经看到，它们至少会在两方面失效：
+\begin{itemize}
+  \item 若输入空间的维数很高，最近邻未必靠近目标点，从而可能导致很大的误差；
+  \item 若已知存在特殊结构，则可利用这一结构同时降低估计的偏倚和方差。
+\end{itemize}
+我们预期会对 $f(x)$ 使用其他类别的模型，在许多情形下，这些模型专门为克服维数问题而设计；这里我们讨论一个将它们纳入预测问题的框架。
+
+\subsubsection{联合分布 $\Pr(X, Y)$ 的统计模型}
+
+假定我们的数据实际上来自统计模型
+\begin{equation}
+  Y = f(X) + \varepsilon, \tag{2.29}
+\end{equation}
+其中随机误差 $\varepsilon$ 满足 $\mathrm{E}(\varepsilon) = 0$ 且与 $X$ 独立。注意到对于这一模型，$f(x) = \mathrm{E}(Y \mid X = x)$，而且事实上，条件分布 $\Pr(Y \mid X)$ \emph{仅}通过条件均值 $f(x)$ 依赖于 $X$。
+
+加性误差模型是对真实情况的有用近似。对大多数系统而言，输入–输出对 $(X, Y)$ 并不具有确定性关系 $Y = f(X)$。一般地，还有其他未测量的变量也会对 $Y$ 产生作用，包括测量误差。加性模型假定，我们可以通过误差 $\varepsilon$ 捕捉所有这些对确定性关系的偏离。
+
+对某些问题，确定性关系确实成立。机器学习中研究的许多分类问题都属于这种形式，其中响应曲面可视为定义在 $\mathbb{R}^p$ 上的一幅着色地图。训练数据由取自该地图的着色样本 $\{x_i, g_i\}$ 构成，目标是能够为任意一点着色。这里函数是确定性的，随机性经由训练点的 $x$ 位置引入。我们暂不深究这类问题，但之后会看到，适用于基于误差模型的技术同样可以处理它们。
+
+式 (2.29) 中误差独立同分布的假定并非严格必要，但当我们在 $\mathrm{EPE}$ 准则中对平方误差作均匀平均时，这一假定似乎始终潜藏在背后。在这样的模型下，如式 (2.3) 那样以最小二乘作为模型估计的数据准则便十分自然。通过简单修改即可避开独立性假定；例如，我们可以令 $\mathrm{Var}(Y \mid X = x) = \sigma(x)$，此时均值和方差都依赖于 $X$。一般而言，条件分布 $\Pr(Y \mid X)$ 可能以复杂的方式依赖于 $X$，但加性误差模型排除了这些情形。
+
+\begin{supnote}[补充理解：异方差情形与加权最小二乘]
+注意原书此处直接用 $\sigma(x)$（未带平方）表示条件方差 $\mathrm{Var}(Y \mid X = x)$，本讲义照原书记号保留。当误差方差随 $x$ 变化（即存在\textbf{异方差}）时，普通最小二乘对所有观测一视同仁，噪声大的点会拉高估计方差；此时应改用\textbf{加权最小二乘}，以条件方差的倒数 $w_i = 1/\sigma(x_i)$ 为权重，最小化 $\sum_{i=1}^{N} \frac{1}{\sigma(x_i)}(y_i - f_\theta(x_i))^2$，降低高噪声观测的影响。在正态误差假定下，这恰对应异方差模型的极大似然估计。
+\end{supnote}
+
+到目前为止，我们一直聚焦于定量响应。定性输出 $G$ 通常不使用加性误差模型；此时目标函数 $p(X)$ \emph{就是}条件密度 $\Pr(G \mid X)$，我们直接对其建模。例如，对于两类数据，通常可以合理假定数据来自独立的 Bernoulli 试验，其中某一特定结局的概率为 $p(X)$，另一结局的概率为 $1 - p(X)$。因此，若 $Y$ 是 $G$ 的 0--1 编码形式，则 $\mathrm{E}(Y \mid X = x) = p(x)$，但方差同样依赖于 $x$：$\mathrm{Var}(Y \mid X = x) = p(x)[1 - p(x)]$。
+
+\subsubsection{监督学习}
+
+在引入更多偏重统计学的术语之前，我们先从机器学习的视角介绍函数拟合范式。为简便起见，设误差是加性的，且模型 $Y = f(X) + \varepsilon$ 是合理的假设。监督学习试图借助\emph{教师}，通过示例来学习 $f$。我们观测所研究的系统（包括输入和输出），并汇集出由观测构成的\emph{训练}集 $\mathcal{T} = (x_i, y_i)$，$i = 1, \ldots, N$。观测到的系统输入值 $x_i$ 也会送入一个人工系统——称为学习算法（通常是计算机程序）——该系统同样针对这些输入产生输出 $\hat{f}(x_i)$。学习算法具有这样的性质：它能根据原始输出与生成输出之间的差异 $y_i - \hat{f}(x_i)$，调整自身的输入／输出关系 $\hat{f}$。这一过程称为\term{从示例中学习}{learning by example}。人们希望，在学习过程完成后，对于实际中可能遇到的各类输入集合，人工输出与真实输出足够接近，从而具有实用价值。
+
+\subsubsection{函数逼近}
+
+上一节的学习范式推动了机器学习领域（类比人类推理）与神经网络领域（类比生物大脑）对监督学习问题的研究。应用数学与统计学采用的方法则从函数逼近与估计的视角出发。这里将数据对 $\{x_i, y_i\}$ 视为 $(p + 1)$ 维欧氏空间中的点。函数 $f(x)$ 的定义域等于 $p$ 维输入子空间，并通过诸如 $y_i = f(x_i) + \varepsilon_i$ 这样的模型与数据关联。为方便起见，本章假定定义域为 $p$ 维欧氏空间 $\mathbb{R}^p$，尽管一般而言输入可以是混合类型的。目标是在给定 $\mathcal{T}$ 中的表示下，对 $\mathbb{R}^p$ 某个区域内的所有 $x$，求得 $f(x)$ 的一个有用近似。虽然不如学习范式那样光鲜，但将监督学习视为函数逼近问题，有助于将欧氏空间的几何概念和概率推断的数学概念应用于这一问题。这也是本书采用的方法。
+
+我们将遇到的许多近似方法都伴有一组参数 $\theta$，可通过调整这些参数来适应手头的数据。例如，线性模型 $f(x) = x^T\beta$ 中 $\theta = \beta$。另一类有用的近似器可表示为\term{线性基展开}{linear basis expansions}
+\begin{equation}
+  f_\theta(x) = \sum_{k=1}^{K} h_k(x)\theta_k, \tag{2.30}
+\end{equation}
+其中 $h_k$ 为输入向量 $x$ 的一组适当函数或变换。传统例子包括多项式展开与三角函数展开，例如 $h_k$ 可以是 $x_1^2$、$x_1 x_2^2$、$\cos(x_1)$ 等。我们也会遇到非线性展开，例如神经网络模型中常见的 sigmoid 变换：
+\begin{equation}
+  h_k(x) = \frac{1}{1 + \exp(-x^T \beta_k)}. \tag{2.31}
+\end{equation}
+
+我们可以像处理线性模型那样，用最小二乘来估计 $f_\theta$ 中的参数 $\theta$，即把残差平方和
+\begin{equation}
+  \mathrm{RSS}(\theta) = \sum_{i=1}^{N} (y_i - f_\theta(x_i))^2 \tag{2.32}
+\end{equation}
+视作 $\theta$ 的函数并使其最小化。对加性误差模型而言，这看来是一个合理的准则。从函数逼近的角度来看，我们将参数化函数想象为 $p + 1$ 维空间中的一个曲面，而观测到的是它带噪声的实现值。当 $p = 2$ 且纵坐标为输出 $y$ 时，这一点很容易可视化，如图 2.10 所示。噪声出现在输出坐标上，因此我们寻找一组参数，使拟合曲面尽可能接近观测点，其中的接近程度由 $\mathrm{RSS}(\theta)$ 中的垂直误差平方和来衡量。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig2-10.pdf}   % book: Figure 2.10
+  \caption{对含两个输入的函数作最小二乘拟合。选取 $f_\theta(x)$ 的参数，使垂直误差平方和最小。}
+\end{figure}
+
+对于线性模型，这一最小化问题有简单的闭式解。对于基函数方法，如果基函数本身不含任何隐藏参数，情况也是如此。否则，求解就需要采用迭代方法或数值优化。
+
+尽管最小二乘通常非常方便，但它并非唯一使用的准则，在某些情形下也并不太合理。一种更一般的估计原理是\term{极大似然估计}{maximum likelihood estimation}。设我们有一个随机样本 $y_i$（$i = 1, \ldots, N$），来自以某些参数 $\theta$ 为指标的密度 $\Pr_\theta(y)$。观测样本的对数概率为
+\begin{equation}
+  L(\theta) = \sum_{i=1}^{N} \log \Pr\nolimits_\theta(y_i). \tag{2.33}
+\end{equation}
+极大似然原理假定，最合理的 $\theta$ 值是使观测样本概率最大的那些值。对于误差满足 $\varepsilon \sim N(0, \sigma^2)$ 的加性误差模型 $Y = f_\theta(X) + \varepsilon$，最小二乘等价于采用如下条件似然的极大似然：
+\begin{equation}
+  \Pr(Y \mid X, \theta) = N(f_\theta(X), \sigma^2). \tag{2.34}
+\end{equation}
+因此，尽管额外的正态性假定看起来更具限制性，所得结果却是相同的。数据的对数似然为
+\begin{equation}
+  L(\theta) = -\frac{N}{2}\log(2\pi) - N\log\sigma - \frac{1}{2\sigma^2}\sum_{i=1}^{N} (y_i - f_\theta(x_i))^2, \tag{2.35}
+\end{equation}
+其中唯一涉及 $\theta$ 的项是最后一项，它与 $\mathrm{RSS}(\theta)$ 只差一个负标量乘子。
+
+\begin{supderiv}[补充推导：正态误差下极大似然估计与最小二乘的等价性]
+在加性误差模型 $Y = f_\theta(X) + \varepsilon$ 中，各观测的误差 $\varepsilon_i \sim N(0, \sigma^2)$（$\sigma > 0$）相互独立且与输入独立。给定训练输入 $x_1, \ldots, x_N$，由式 (2.34) 即 $\Pr(Y \mid X, \theta) = N(f_\theta(X), \sigma^2)$，第 $i$ 个观测的条件概率密度为
+\[
+\Pr(y_i \mid x_i, \theta) = \frac{1}{\sqrt{2\pi}\,\sigma}\exp\!\left[-\frac{(y_i - f_\theta(x_i))^2}{2\sigma^2}\right].
+\]
+因给定输入时各 $y_i$ 条件独立，联合条件密度为各观测密度的乘积。取自然对数（本书 $\log$ 均指自然对数），对照式 (2.33) 得对数似然：
+\begin{align*}
+L(\theta)
+&= \log \prod_{i=1}^{N} \Pr(y_i \mid x_i, \theta) \tag*{\small （给定输入时各观测条件独立）} \\
+&= \sum_{i=1}^{N} \log \Pr(y_i \mid x_i, \theta) \tag*{\small （对数将乘积化为求和）} \\
+&= \sum_{i=1}^{N} \log\!\left\{\frac{1}{\sqrt{2\pi}\,\sigma}\exp\!\left[-\frac{(y_i - f_\theta(x_i))^2}{2\sigma^2}\right]\right\} \tag*{\small （代入式 (2.34) 的正态密度）} \\
+&= \sum_{i=1}^{N} \left[-\frac{1}{2}\log(2\pi) - \log\sigma - \frac{(y_i - f_\theta(x_i))^2}{2\sigma^2}\right] \tag*{\small （拆分对数并化简 $\log\exp$）} \\
+&= -\frac{N}{2}\log(2\pi) - N\log\sigma - \frac{1}{2\sigma^2}\sum_{i=1}^{N} (y_i - f_\theta(x_i))^2. \tag*{\small （逐项求和，即式 (2.35)）}
+\end{align*}
+代入式 (2.32) 的 $\mathrm{RSS}(\theta) = \sum_{i=1}^{N} (y_i - f_\theta(x_i))^2$，上式可写为
+\[
+L(\theta) = C - \frac{1}{2\sigma^2}\mathrm{RSS}(\theta), \qquad C = -\frac{N}{2}\log(2\pi) - N\log\sigma.
+\]
+其中常数 $C$ 与 $\theta$ 无关，而乘子 $-\frac{1}{2\sigma^2} < 0$，故 $L(\theta)$ 是 $\mathrm{RSS}(\theta)$ 的严格递减一次函数。因此，最大化 $L(\theta)$ 等价于最小化 $\mathrm{RSS}(\theta)$：
+\[
+\operatorname{argmax}_\theta L(\theta) = \operatorname{argmin}_\theta \mathrm{RSS}(\theta).
+\]
+即使 $\sigma^2$ 未知，对任意固定的 $\sigma > 0$，使 $L(\theta)$ 最大的 $\theta$ 都相同且不依赖 $\sigma$，故 $(\theta, \sigma^2)$ 联合极大似然给出的 $\hat{\theta}$ 仍与最小二乘解一致。
+\end{supderiv}
+
+针对定性输出 $G$，其回归函数 $\Pr(G \mid X)$ 的多项似然是一个更有趣的例子。假定我们有一个以参数向量 $\theta$ 为指标的模型 $\Pr(G = \mathcal{G}_k \mid X = x) = p_{k,\theta}(x)$（$k = 1, \ldots, K$），用于刻画给定 $X$ 时各类别的条件概率。则对数似然（也称为交叉熵）为
+\begin{equation}
+  L(\theta) = \sum_{i=1}^{N} \log p_{g_i,\theta}(x_i), \tag{2.36}
+\end{equation}
+将其最大化即可得到在这一似然意义下与数据最吻合的 $\theta$ 值。
+
+\begin{supnote}[补充理解：式 (2.36) 中的“交叉熵”与交叉熵损失的符号差异]
+由于概率满足 $p_{g_i,\theta}(x_i) \in (0, 1]$，式 (2.36) 的多项对数似然 $L(\theta) = \sum_{i=1}^{N} \log p_{g_i,\theta}(x_i) \le 0$，估计时要将其\textbf{最大化}。若用哑变量 $y_{ik} \in \{0, 1\}$ 表示第 $i$ 个观测是否属于第 $k$ 类，则 $L(\theta) = \sum_{i=1}^{N}\sum_{k=1}^{K} y_{ik}\log p_{k,\theta}(x_i)$。在信息论、本书后续章节以及现代机器学习中，通常把带负号的 $-L(\theta) = -\sum_{i=1}^{N}\sum_{k=1}^{K} y_{ik}\log p_{k,\theta}(x_i) \ge 0$（有时再除以 $N$）称为\textbf{交叉熵损失}（即负对数似然损失，乘以 $2$ 即为偏差），拟合时将其\textbf{最小化}。原书此处把正的对数似然 $L(\theta)$ 直接称作交叉熵，与最小化交叉熵损失 $-L(\theta)$ 完全等价，后续阅读时留意正负号与最大化／最小化方向即可。
+\end{supnote}

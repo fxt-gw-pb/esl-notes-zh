@@ -1,0 +1,178 @@
+\subsection{层级混合专家}
+
+层级混合专家（HME）过程可视为基于树的方法的一种变体。主要区别在于，树的切分并非硬决策，而是概率性的软决策。在每个结点处，观测以取决于其输入值的概率向左或向右分支。这在计算上有一定优势，因为由此产生的参数优化问题是光滑的，不像基于树的方法那样需要搜索离散的切分点。软切分还可能有助于提高预测准确性，并为数据提供另一种有用的描述。
+
+HME 与树的 CART 实现之间还有其他区别。在 HME 中，每个终端结点拟合的是线性（或 logistic 回归）模型，而非像 CART 那样拟合常数。切分可以是多路的，而不仅限于二分；此外，切分是输入线性组合的概率函数，而不像标准 CART 中那样只依赖单个输入。不过，这些选择的相对优劣尚不明确，其中大部分已在 9.2 节末尾讨论过。
+
+图 9.13 展示了一个简单的两层 HME 模型。可以将其看作在每个非终端结点处进行软切分的树。不过，该方法的发明者使用了一套不同的术语：终端结点称为\term{专家}{experts}，非终端结点称为\term{门控网络}{gating networks}。其思想是，每位专家都对响应给出自己的意见（预测），再由门控网络将这些意见组合起来。正如我们将看到的，该模型在形式上是一个混合模型，而且图中的两层模型可以推广到多层，因此得名\emph{层级混合专家}。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig9-13.pdf}   % book: Figure 9.13
+  \caption{一个两层层级混合专家（HME）模型。\protect\footnotemark}
+\end{figure}
+\footnotetext{译注：图中专家参数的下标写作 $\theta_{11}, \theta_{21}, \theta_{12}, \theta_{22}$，即 $\theta_{\ell j}$；正文式 (9.27)--(9.30) 写作 $\theta_{j\ell}$（$j$ 是第一层分支），两者顺序相反，指的是同一组参数。}
+
+考虑本章前文所述的回归或分类问题。数据为 $(x_i, y_i)$，$i = 1, 2, \ldots, N$，其中 $y_i$ 为连续或二分类响应变量，$x_i$ 为向量值输入。为便于记号表述，我们假定 $x_i$ 的第一个元素为 $1$，以计入截距项。
+
+HME 的定义如下。顶层门控网络的输出为
+\begin{equation}
+  g_j(x, \gamma_j) = \frac{e^{\gamma_j^T x}}{\sum_{k=1}^{K} e^{\gamma_k^T x}}, \quad j = 1, 2, \ldots, K, \tag{9.25}
+\end{equation}
+其中每个 $\gamma_j$ 是未知参数向量。这表示一种 $K$ 路软切分（图 9.13 中 $K = 2$）。每个 $g_j(x, \gamma_j)$ 都是将特征向量为 $x$ 的观测分配到第 $j$ 个分支的概率。注意到当有 $K = 2$ 组时，如果将 $x$ 中某一元素的系数取为 $+\infty$，便会得到一条斜率为无穷大的 logistic 曲线。此时，门控概率只能取 $0$ 或 $1$，对应于在该输入上的硬切分。
+
+在第二层，门控网络具有类似的形式：
+\begin{equation}
+  g_{\ell|j}(x, \gamma_{j\ell}) = \frac{e^{\gamma_{j\ell}^T x}}{\sum_{k=1}^{K} e^{\gamma_{jk}^T x}}, \quad \ell = 1, 2, \ldots, K. \tag{9.26}
+\end{equation}
+这是在上一层已分配至第 $j$ 个分支的条件下，分配至第 $\ell$ 个分支的概率。
+
+在每个专家（终端结点）处，我们有一个如下形式的响应变量模型：
+\begin{equation}
+  Y \sim \Pr(y \mid x, \theta_{j\ell}). \tag{9.27}
+\end{equation}
+具体形式随问题类型而异。
+\begin{description}
+  \item[回归：] 采用 Gaussian 线性回归模型，其中 $\theta_{j\ell} = (\beta_{j\ell}, \sigma_{j\ell}^2)$：
+  \begin{equation}
+    Y = \beta_{j\ell}^T x + \varepsilon \quad \text{且} \quad \varepsilon \sim N(0, \sigma_{j\ell}^2). \tag{9.28}
+  \end{equation}
+  \item[分类：] 采用线性 logistic 回归模型：
+  \begin{equation}
+    \Pr(Y = 1 \mid x, \theta_{j\ell}) = \frac{1}{1 + e^{-\theta_{j\ell}^T x}}. \tag{9.29}
+  \end{equation}
+\end{description}
+
+记所有参数的集合为 $\Psi = \{\gamma_j, \gamma_{j\ell}, \theta_{j\ell}\}$，则 $Y = y$ 的全概率为
+\begin{equation}
+  \Pr(y \mid x, \Psi) = \sum_{j=1}^{K} g_j(x, \gamma_j) \sum_{\ell=1}^{K} g_{\ell|j}(x, \gamma_{j\ell}) \Pr(y \mid x, \theta_{j\ell}). \tag{9.30}
+\end{equation}
+这是一个混合模型，其混合概率由门控网络模型决定。
+
+为估计参数，我们关于 $\Psi$ 中的参数最大化数据的对数似然 $\sum_i \log \Pr(y_i \mid x_i, \Psi)$。最方便的方法是 8.5 节中针对混合模型介绍的 EM 算法。我们定义潜变量 $\Delta_j$，其中恰有一个取 $1$，其余均为 $0$，并将其解释为顶层门控网络作出的分支决策。类似地，我们定义潜变量 $\Delta_{\ell|j}$ 来描述第二层的门控决策。
+
+在 E 步中，EM 算法计算给定当前参数值下 $\Delta_j$ 和 $\Delta_{\ell|j}$ 的期望。随后，这些期望在 M 步中用作观测权重，以估计专家网络中的参数。内部结点的参数则通过一种多项 logistic 回归来估计：$\Delta_j$ 或 $\Delta_{\ell|j}$ 的期望构成概率剖面，并用作这些 logistic 回归的响应向量。
+
+层级混合专家方法是 CART 树的一个极具潜力的竞争对手。它采用\emph{软切分}而非硬决策规则，因此能够捕捉响应从低到高平缓过渡的情形。对数似然是未知权重的光滑函数，因而便于数值优化。该模型类似于带线性组合切分的 CART，但后者更难优化。另一方面，据我们所知，目前还没有像 CART 那样用于为 HME 模型寻找良好树拓扑结构的方法。人们通常使用某一深度的固定树，它也可能是 CART 过程的输出。关于 HME 的研究重点一直在于预测，而非对最终模型的解释。与 HME 关系密切的是\term{潜类别模型}{latent class model}（Lin 等，2000），它通常只有一层；其中的结点（或潜类别）解释为表现出相似响应行为的研究对象群体。
+
+\subsection{缺失数据}
+
+观测在一个或多个输入特征上存在缺失值是很常见的。通常的做法是以某种方式插补（填入）这些缺失值。
+
+然而，处理这一问题的首要环节是判断缺失数据机制是否扭曲了观测数据。粗略地说，如果导致数据缺失的机制与其（未观测到的）取值无关，则称数据是随机缺失的。Little 与 Rubin（2002）给出了更精确的定义。设 $\mathbf{y}$ 为响应向量，$\mathbf{X}$ 为 $N \times p$ 的输入矩阵（其中部分元素缺失）。记 $\mathbf{X}_{\mathrm{obs}}$ 为 $\mathbf{X}$ 中观测到的元素，并令 $\mathbf{Z} = (\mathbf{y}, \mathbf{X})$、$\mathbf{Z}_{\mathrm{obs}} = (\mathbf{y}, \mathbf{X}_{\mathrm{obs}})$。最后，若 $\mathbf{R}$ 为指示矩阵，当 $x_{ij}$ 缺失时其第 $(i, j)$ 个元素为 $1$，否则为 $0$，则当 $\mathbf{R}$ 的分布仅通过 $\mathbf{Z}_{\mathrm{obs}}$ 依赖于数据 $\mathbf{Z}$ 时，称数据为\term{随机缺失}{missing at random, MAR}：
+\begin{equation}
+  \Pr(\mathbf{R} \mid \mathbf{Z}, \theta) = \Pr(\mathbf{R} \mid \mathbf{Z}_{\mathrm{obs}}, \theta). \tag{9.31}
+\end{equation}
+这里 $\theta$ 表示 $\mathbf{R}$ 的分布中所含的参数。如果 $\mathbf{R}$ 的分布既不依赖于观测数据也不依赖于缺失数据，则称数据为\term{完全随机缺失}{missing completely at random, MCAR}：
+\begin{equation}
+  \Pr(\mathbf{R} \mid \mathbf{Z}, \theta) = \Pr(\mathbf{R} \mid \theta). \tag{9.32}
+\end{equation}
+MCAR 是比 MAR 更强的假定：大多数插补方法都依赖 MCAR 才有效。
+
+例如，如果某位患者的某项指标未予测量，是因为医生觉得他病情过重，那么这一观测既不是 MAR 也不是 MCAR。在此情形下，缺失数据机制会使观测到的训练数据呈现出失真的真实总体图景，此时插补数据非常危险。判断特征是否满足 MCAR，往往必须借助数据收集过程的相关信息。对于分类特征，诊断这一问题的一种方法是将“缺失”编码为一个额外的类别。然后我们在训练数据上拟合模型，查看“缺失”这一类别是否对响应具有预测作用。
+
+假定特征完全随机缺失，有多种处理途径：
+\begin{enumerate}
+  \item 丢弃含有任何缺失值的观测。
+  \item 依靠学习算法在训练阶段自行处理缺失值。
+  \item 在训练之前插补所有缺失值。
+\end{enumerate}
+
+如果缺失数据的相对比例很小，可以采用方法 (1)，否则应避免使用。至于方法 (2)，CART 是一种能够有效处理缺失值的学习算法，其做法是通过\emph{代理切分}（9.2.4 节）。MARS 和 PRIM 也采用类似的方法。在广义加性建模中，当向后拟合算法将偏残差对某一给定输入特征作平滑时，所有在该特征上缺失的观测都会被略去，其拟合值设为零。由于拟合曲线的均值为零（当模型包含截距项时），这相当于为缺失观测赋予了平均拟合值。
+
+对大多数学习方法而言，插补方法 (3) 是必需的。最简单的策略是用该特征非缺失值的均值或中位数来插补缺失值。（注意到上述广义加性模型的做法与此类似。）
+
+如果各特征之间至少存在中等程度的相依性，可以采取更好的做法：在给定其他特征的条件下，为每个特征估计一个预测模型，再以该模型的预测值插补各个缺失值。在选择用于特征插补的学习方法时，必须记住，这一选择与由 $\mathbf{X}$ 预测 $\mathbf{y}$ 所用的方法是分开的，两者不必相同。因此，即便最终目的是将 $\mathbf{y}$ 对 $\mathbf{X}$ 作线性回归，用于插补时也往往更偏好灵活、自适应的方法。此外，如果训练集中有大量特征值缺失，所选学习方法本身就必须能够处理缺失的特征值。因此，CART 是这一插补“引擎”的理想选择。
+
+插补之后，缺失值通常视作实际观测值来对待。这种做法忽略了插补带来的不确定性，而这种不确定性本身会给响应模型的估计与预测引入额外的不确定性。可以通过多重插补生成多个不同的训练集来度量这种额外的不确定性：在每个训练集上拟合 $\mathbf{y}$ 的预测模型，并评估不同训练集之间结果的变异。如果使用 CART 作为插补引擎，多重插补可以通过从对应终端结点的取值中抽样来实现。
+
+\subsection{计算方面的考虑}
+
+对于 $N$ 个观测和 $p$ 个预测变量，拟合加性模型需要应用 $mp$ 次一维平滑器或回归方法。向后拟合算法所需的循环次数 $m$ 通常小于 20，常常小于 10，具体取决于输入之间的相关程度。例如，对于三次平滑样条，初始排序需要 $N \log N$ 次运算，样条拟合需要 $N$ 次运算。因此，拟合一个加性模型的总运算量为 $pN \log N + mpN$。
+
+树方法对每个预测变量作初始排序需要 $pN \log N$ 次运算，切分计算通常另需 $pN \log N$ 次运算。如果切分发生在预测变量取值范围的边缘附近，这一运算量可能增至 $N^2 p$。
+
+从 $p$ 个预测变量中向已有 $m$ 项的模型添加一个基函数时，MARS 需要 $Nm^2 + pmN$ 次运算。因此，构建一个含 $M$ 项的模型需要 $NM^3 + pM^2 N$ 次计算；如果 $M$ 占 $N$ 的比例不小，这一计算量可能高得难以承受。
+
+在每个 M 步中，拟合 HME 的各个组成部分通常代价不高：回归需要 $Np^2$ 次运算，$K$ 类 logistic 回归需要 $Np^2 K^2$ 次运算。然而，EM 算法可能需要很长时间才能收敛，因此拟合规模较大的 HME 模型仍被认为代价高昂。
+
+\subsection{文献注记}
+
+关于广义加性模型最全面的参考书是 Hastie 与 Tibshirani（1990）的同名著作。这项工作在医学问题中的不同应用见 Hastie 等（1989）以及 Hastie 与 Herman（1990），其在 S-PLUS 中的软件实现见 Chambers 与 Hastie（1991）。Green 与 Silverman（1994）讨论了多种设定下的惩罚与样条模型。Efron 与 Tibshirani（1991）面向非数学读者阐述了统计学的现代发展（包括广义加性模型）。分类与回归树至少可以追溯到 Morgan 与 Sonquist（1963）。我们遵循了 Breiman 等（1984）和 Quinlan（1993）的现代方法。PRIM 方法由 Friedman 与 Fisher（1999）提出；MARS 见于 Friedman（1991），其加性前身则见于 Friedman 与 Silverman（1989）。层级混合专家由 Jordan 与 Jacobs（1994）提出，另见 Jacobs 等（1991）。
+
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{9.\arabic*}, leftmargin=*]
+  \item \recmark{}证明：用平滑样条将 $y_i$ 对 $x_i$ 拟合时，会保留拟合的\emph{线性部分}。也就是说，若 $y_i = \hat{y}_i + r_i$，其中 $\hat{y}_i$ 表示线性回归的拟合值，且 $\mathbf{S}$ 为平滑矩阵，则有 $\mathbf{S}\mathbf{y} = \hat{\mathbf{y}} + \mathbf{S}\mathbf{r}$。证明该结论对局部线性回归（6.1.1 节）同样成立。由此论证算法 9.1 第 (2) 步第二行的调整步骤是不必要的。
+
+  \item \recmark{}设 $\mathbf{A}$ 为已知的 $k \times k$ 矩阵，$\mathbf{b}$ 为已知的 $k$ 维向量，$\mathbf{z}$ 为未知的 $k$ 维向量。用于求解线性方程组 $\mathbf{A}\mathbf{z} = \mathbf{b}$ 的 Gauss--Seidel 算法依次在第 $j$ 个方程中求解元素 $z_j$，同时将其余各元素固定在当前的猜测值上。这一过程按 $j = 1, 2, \ldots, k, 1, 2, \ldots, k, \ldots$ 重复执行，直至收敛（Golub 与 Van Loan，1983）。
+  \begin{enumerate}[label=(\alph*)]
+    \item 考虑含 $N$ 个观测和 $p$ 项的加性模型，其中第 $j$ 项由线性平滑器 $\mathbf{S}_j$ 拟合。考虑如下方程组：
+    \begin{equation}
+      \begin{pmatrix}
+        \mathbf{I}   & \mathbf{S}_1 & \mathbf{S}_1 & \cdots & \mathbf{S}_1 \\
+        \mathbf{S}_2 & \mathbf{I}   & \mathbf{S}_2 & \cdots & \mathbf{S}_2 \\
+        \vdots       & \vdots       & \vdots       & \ddots & \vdots \\
+        \mathbf{S}_p & \mathbf{S}_p & \mathbf{S}_p & \cdots & \mathbf{I}
+      \end{pmatrix}
+      \begin{pmatrix}
+        \mathbf{f}_1 \\
+        \mathbf{f}_2 \\
+        \vdots \\
+        \mathbf{f}_p
+      \end{pmatrix}
+      =
+      \begin{pmatrix}
+        \mathbf{S}_1 \mathbf{y} \\
+        \mathbf{S}_2 \mathbf{y} \\
+        \vdots \\
+        \mathbf{S}_p \mathbf{y}
+      \end{pmatrix}. \tag{9.33}
+    \end{equation}
+    这里每个 $\mathbf{f}_j$ 是第 $j$ 个函数在各数据点处取值的 $N$ 维向量，$\mathbf{y}$ 是响应值构成的 $N$ 维向量。证明向后拟合是求解该方程组的分块 Gauss--Seidel 算法。
+    \item 设 $\mathbf{S}_1$ 和 $\mathbf{S}_2$ 为特征值位于 $[0, 1)$ 内的对称平滑算子（矩阵）。考虑以 $\mathbf{y}$ 为响应向量、$\mathbf{S}_1, \mathbf{S}_2$ 为平滑器的向后拟合算法。证明对任意初始值该算法均收敛，并给出最终迭代结果的表达式。
+  \end{enumerate}
+
+  \item \emph{向后拟合方程。}考虑采用正交投影的向后拟合过程，设 $\mathbf{D}$ 为总回归矩阵，其列张成空间 $V = \mathcal{L}_{\mathrm{col}}(\mathbf{S}_1) \oplus \mathcal{L}_{\mathrm{col}}(\mathbf{S}_2) \oplus \cdots \oplus \mathcal{L}_{\mathrm{col}}(\mathbf{S}_p)$，其中 $\mathcal{L}_{\mathrm{col}}(\mathbf{S})$ 表示矩阵 $\mathbf{S}$ 的列空间。证明估计方程
+  \[
+    \begin{pmatrix}
+      \mathbf{I}   & \mathbf{S}_1 & \mathbf{S}_1 & \cdots & \mathbf{S}_1 \\
+      \mathbf{S}_2 & \mathbf{I}   & \mathbf{S}_2 & \cdots & \mathbf{S}_2 \\
+      \vdots       & \vdots       & \vdots       & \ddots & \vdots \\
+      \mathbf{S}_p & \mathbf{S}_p & \mathbf{S}_p & \cdots & \mathbf{I}
+    \end{pmatrix}
+    \begin{pmatrix}
+      \mathbf{f}_1 \\
+      \mathbf{f}_2 \\
+      \vdots \\
+      \mathbf{f}_p
+    \end{pmatrix}
+    =
+    \begin{pmatrix}
+      \mathbf{S}_1 \mathbf{y} \\
+      \mathbf{S}_2 \mathbf{y} \\
+      \vdots \\
+      \mathbf{S}_p \mathbf{y}
+    \end{pmatrix}
+  \]
+  等价于最小二乘正规方程 $\mathbf{D}^T \mathbf{D} \beta = \mathbf{D}^T \mathbf{y}$，其中 $\beta$ 为系数向量。
+
+  \item 假设在一个两项加性模型中，两项使用同一个平滑器 $\mathbf{S}$ 来估计（即两个变量完全相同）。假定 $\mathbf{S}$ 对称且特征值位于 $[0, 1)$ 内。证明向后拟合残差收敛于 $(\mathbf{I} + \mathbf{S})^{-1}(\mathbf{I} - \mathbf{S})\mathbf{y}$，且残差平方和向上收敛。在结构性更弱的情形下，残差平方和也能向上收敛吗？这一拟合与仅用 $\mathbf{S}$ 拟合单一项的结果相比如何？［\emph{提示：}利用 $\mathbf{S}$ 的特征分解来辅助这一比较。］
+
+  \item \recmark{}\emph{树的自由度。}给定均值为 $f(x_i)$、方差为 $\sigma^2$ 的数据 $y_i$，以及拟合运算 $\mathbf{y} \to \hat{\mathbf{y}}$，我们将拟合的自由度定义为 $\sum_i \mathrm{cov}(y_i, \hat{y}_i)/\sigma^2$。
+
+  考虑对一组预测变量 $X_1, X_2, \ldots, X_p$ 拟合回归树所得到的拟合值 $\hat{\mathbf{y}}$。
+  \begin{enumerate}[label=(\alph*)]
+    \item 用终端结点个数 $m$ 给出该拟合自由度的一个粗略公式。
+    \item 生成 100 个观测，其预测变量 $X_1, X_2, \ldots, X_{10}$ 为相互独立的标准 Gaussian 随机变量，并固定这些取值。
+    \item 生成同样服从标准 Gaussian 分布（$\sigma^2 = 1$）且与预测变量独立的响应值。对数据拟合固定规模为 1、5 和 10 个终端结点的回归树，进而估计每个拟合的自由度。［对响应做十次模拟并对结果取平均，以得到自由度的良好估计。］
+    \item 比较 (a) 和 (c) 中得到的自由度估计值并加以讨论。
+    \item 如果回归树拟合是线性运算，我们可以对某个矩阵 $\mathbf{S}$ 写作 $\hat{\mathbf{y}} = \mathbf{S}\mathbf{y}$，此时自由度为 $\mathrm{tr}(\mathbf{S})$。提出一种计算回归树近似 $\mathbf{S}$ 矩阵的方法，计算该矩阵，并将由此得到的自由度与 (a) 和 (c) 中的结果进行比较。
+  \end{enumerate}
+
+  \item \recmark{}考虑图 6.9 中的臭氧数据。
+  \begin{enumerate}[label=(\alph*)]
+    \item 以温度、风速和辐射为预测变量，对臭氧浓度的立方根拟合加性模型。将结果与图 6.9 中通过格架图得到的结果进行比较。
+    \item 对同一数据拟合树、MARS 和 PRIM，并将结果与 (a) 及图 6.9 中的结果进行比较。
+  \end{enumerate}
+\end{enumerate}

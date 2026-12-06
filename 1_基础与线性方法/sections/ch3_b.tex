@@ -1,0 +1,106 @@
+\subsubsection{例：前列腺癌}
+
+本例数据来自 Stamey 等（1989）的一项研究。他们考察了即将接受根治性前列腺切除术的男性中，前列腺特异性抗原水平与若干临床指标之间的相关性。变量包括癌灶体积的对数（\texttt{lcavol}）、前列腺重量的对数（\texttt{lweight}）、年龄（\texttt{age}）、良性前列腺增生量的对数（\texttt{lbph}）、精囊侵犯（\texttt{svi}）、包膜穿透的对数（\texttt{lcp}）、Gleason 评分（\texttt{gleason}），以及 Gleason 评分为 4 或 5 的百分比（\texttt{pgg45}）。表 3.1 给出的预测变量相关矩阵显示出许多较强的相关性。第 1 章的图 1.1 是散点图矩阵，展示了变量间所有的两两散点图。我们看到，\texttt{svi} 是二分类变量，\texttt{gleason} 是有序分类变量。例如，我们看到 \texttt{lcavol} 与 \texttt{lcp} 均与响应变量 \texttt{lpsa} 存在强关联，且彼此之间也存在强关联。我们需要联合拟合各项效应，以理清预测变量与响应变量之间的关系。
+
+\begin{table}[htbp]
+  \centering
+  \caption{前列腺癌数据中预测变量的相关系数。} % book: Table 3.1
+  \small
+  \begin{tabular}{lrrrrrrr}
+    \toprule
+    & \texttt{lcavol} & \texttt{lweight} & \texttt{age} & \texttt{lbph} & \texttt{svi} & \texttt{lcp} & \texttt{gleason} \\
+    \midrule
+    \texttt{lweight} & $0.300$ &         &         &          &         &         &         \\
+    \texttt{age}     & $0.286$ & $0.317$ &         &          &         &         &         \\
+    \texttt{lbph}    & $0.063$ & $0.437$ & $0.287$ &          &         &         &         \\
+    \texttt{svi}     & $0.593$ & $0.181$ & $0.129$ & $-0.139$ &         &         &         \\
+    \texttt{lcp}     & $0.692$ & $0.157$ & $0.173$ & $-0.089$ & $0.671$ &         &         \\
+    \texttt{gleason} & $0.426$ & $0.024$ & $0.366$ &  $0.033$ & $0.307$ & $0.476$ &         \\
+    \texttt{pgg45}   & $0.483$ & $0.074$ & $0.276$ & $-0.030$ & $0.481$ & $0.663$ & $0.757$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+我们先将各预测变量标准化为单位方差，再对前列腺特异性抗原的对数 \texttt{lpsa} 拟合线性模型。我们将数据集随机拆分为样本量为 67 的训练集和样本量为 30 的测试集。我们对训练集应用最小二乘估计，得到表 3.2 所示的估计值、标准误与 $Z$ 分数。$Z$ 分数由式 (3.12) 定义，衡量从模型中剔除对应变量的影响。绝对值大于 2 的 $Z$ 分数在 5\% 水平下近似显著。（在本例中，我们有 9 个参数，$t_{67-9}$ 分布的 0.025 尾部分位数为 $\pm 2.002$！）预测变量 \texttt{lcavol} 表现出最强的效应，\texttt{lweight} 与 \texttt{svi} 的效应也较强。注意，一旦 \texttt{lcavol} 进入模型，\texttt{lcp} 就不再显著（而在不含 \texttt{lcavol} 的模型中，\texttt{lcp} 高度显著）。我们还可以利用 $F$ 统计量 (3.13)，同时检验是否剔除多个项。例如，我们考虑剔除表 3.2 中所有不显著的项，即 \texttt{age}、\texttt{lcp}、\texttt{gleason} 和 \texttt{pgg45}。我们得到
+\begin{equation}
+  F = \frac{(32.81 - 29.43)/(9 - 5)}{29.43/(67 - 9)} = 1.67, \tag{3.16}
+\end{equation}
+其 P 值为 0.17（$\Pr(F_{4,58} > 1.67) = 0.17$），因而不显著。
+
+\begin{table}[htbp]
+  \centering
+  \caption{前列腺癌数据的线性模型拟合。$Z$ 分数为系数除以其标准误（式 (3.12)）。大致而言，绝对值大于 2 的 $Z$ 分数在 $p = 0.05$ 水平下显著不为零。} % book: Table 3.2
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    项 & 系数 & 标准误 & $Z$ 分数 \\
+    \midrule
+    截距             &  $2.46$ & $0.09$ &  $27.60$ \\
+    \texttt{lcavol}  &  $0.68$ & $0.13$ &   $5.37$ \\
+    \texttt{lweight} &  $0.26$ & $0.10$ &   $2.75$ \\
+    \texttt{age}     & $-0.14$ & $0.10$ &  $-1.40$ \\
+    \texttt{lbph}    &  $0.21$ & $0.10$ &   $2.06$ \\
+    \texttt{svi}     &  $0.31$ & $0.12$ &   $2.47$ \\
+    \texttt{lcp}     & $-0.29$ & $0.15$ &  $-1.87$ \\
+    \texttt{gleason} & $-0.02$ & $0.15$ &  $-0.15$ \\
+    \texttt{pgg45}   &  $0.27$ & $0.15$ &   $1.74$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+测试数据上的平均预测误差为 0.521。相比之下，以训练集中 \texttt{lpsa} 的均值作预测，其测试误差为 1.057，称为“基准误差率”。因此，该线性模型将基准误差率降低了约 50\%。后文我们将回到这个例子，比较各种选择与收缩方法。
+
+\begin{rcheck}[R 复现：表 3.1、表 3.2 与式 (3.16)]
+数据用 \texttt{ElemStatLearn} 包的 \texttt{prostate}（97 例），按其中的 \texttt{train} 列分成训练集 67 例、测试集 30 例，代码见 \texttt{code/S03\_prostate.R}。
+原书没有说明标准化用的是哪部分数据：用全部 97 例的均值和标准差把 8 个预测变量标准化，再在训练集上拟合，表 3.2 的系数、标准误和 $Z$ 分数逐个一致。
+\begin{itemize}
+  \item 表 3.1 是训练集上 8 个原始预测变量的相关系数，三位小数全部一致（标准化不改变相关系数）。
+  \item 式 (3.8) 的 $\hat\sigma^2=0.507$，自由度 $67-9=58$；$t_{58}$ 分布的 0.975 分位数为 2.002，与正文一致。
+  \item 式 (3.16)：只含 lcavol、lweight、lbph、svi 的模型 $\mathrm{RSS}_0=32.81$，全模型 $\mathrm{RSS}_1=29.43$，$F=1.67$，$\Pr(F_{4,58}>1.67)=0.17$。
+  \item 测试误差：最小二乘 0.521（30 个平方误差的标准差除以 $\sqrt{30}$ 得标准误 0.179，即表 3.3 最后一行），用训练集 lpsa 的均值预测为 1.057。
+\end{itemize}
+\end{rcheck}
+
+\subsubsection{Gauss--Markov 定理}
+
+统计学中最著名的结论之一断言，在所有线性无偏估计中，参数 $\beta$ 的最小二乘估计具有最小方差。我们在此将这一结论表述精确，同时也阐明，仅限于无偏估计未必是明智之举。这一认识将引导我们在本章后文考虑诸如岭回归等有偏估计。我们着重估计参数的任意线性组合 $\theta = a^T \beta$；例如，预测 $f(x_0) = x_0^T \beta$ 就具有这种形式。$a^T \beta$ 的最小二乘估计为
+\begin{equation}
+  \hat{\theta} = a^T \hat{\beta} = a^T (\mathbf{X}^T \mathbf{X})^{-1} \mathbf{X}^T \mathbf{y}. \tag{3.17}
+\end{equation}
+将 $\mathbf{X}$ 视为固定时，这是响应向量 $\mathbf{y}$ 的线性函数 $\mathbf{c}_0^T \mathbf{y}$。若假定线性模型正确，则 $a^T \hat{\beta}$ 无偏，因为
+\begin{align}
+  \mathrm{E}(a^T \hat{\beta}) &= \mathrm{E}(a^T (\mathbf{X}^T \mathbf{X})^{-1} \mathbf{X}^T \mathbf{y}) \notag \\
+                              &= a^T (\mathbf{X}^T \mathbf{X})^{-1} \mathbf{X}^T \mathbf{X} \beta \notag \\
+                              &= a^T \beta. \tag{3.18}
+\end{align}
+Gauss--Markov 定理指出，若存在任意其他关于 $a^T \beta$ 的无偏线性估计量 $\tilde{\theta} = \mathbf{c}^T \mathbf{y}$，即 $\mathrm{E}(\mathbf{c}^T \mathbf{y}) = a^T \beta$，则
+\begin{equation}
+  \mathrm{Var}(a^T \hat{\beta}) \le \mathrm{Var}(\mathbf{c}^T \mathbf{y}). \tag{3.19}
+\end{equation}
+该证明（习题 3.3）用到了三角不等式。为简便起见，我们仅就单个参数 $a^T \beta$ 的估计陈述了这一结果，但只需再引入少量定义，便可针对整个参数向量 $\beta$ 加以陈述（习题 3.3）。
+
+考虑估计量 $\tilde{\theta}$ 估计 $\theta$ 时的均方误差：
+\begin{align}
+  \mathrm{MSE}(\tilde{\theta}) &= \mathrm{E}(\tilde{\theta} - \theta)^2 \notag \\
+                               &= \mathrm{Var}(\tilde{\theta}) + [\mathrm{E}(\tilde{\theta}) - \theta]^2. \tag{3.20}
+\end{align}
+第一项为方差，第二项为偏倚的平方。Gauss--Markov 定理意味着，在所有无偏线性估计量中，最小二乘估计量具有最小的均方误差。然而，很可能存在均方误差更小的有偏估计量。这样的估计量以一点偏倚换取方差更大幅度的降低。有偏估计很常用。任何将部分最小二乘系数收缩或设为零的方法，都可能得到有偏估计。本章后文我们将讨论许多例子，包括变量子集选择和岭回归。从更务实的角度看，大多数模型都是对真实情况的扭曲，因而本身就是有偏的；挑选合适的模型，实质上是在偏倚与方差之间建立恰当的平衡。我们将在第 7 章更详细地讨论这些问题。
+
+\begin{supfig}{有偏估计的均方误差可以比最小二乘小}
+以 prostate 训练集的设计矩阵为例，假定真参数就是表 3.2 的系数、$\sigma^2=0.507$，按公式精确计算（不是模拟）岭回归（3.4.1 节）拟合值在 67 个训练点上平均的偏倚平方、方差和均方误差。
+横轴是有效自由度 $\mathrm{df}(\lambda)$（式 (3.50)），$\mathrm{df}=8$ 就是最小二乘。最小二乘无偏，但方差最大；$\lambda$ 从 0 增大时，方差下降得比偏倚平方上升得快，
+均方误差先降后升，在 $\mathrm{df}\approx7.1$ 处最小（0.054，最小二乘为 0.061）。本例信号强、噪声小，所以收益不大；但在 $\lambda=0$ 附近，偏倚平方与 $\lambda^2$ 同阶，方差却按 $\lambda$ 的一次方下降，
+所以总有比最小二乘更好的 $\lambda>0$（3.4 节末的自测题 3）。
+\supgraphic[0.66]{S03-biasvar.pdf}
+\end{supfig}
+
+正如第 2 章所讨论的，均方误差与预测准确度密切相关。考虑在输入 $x_0$ 处预测新的响应变量
+\begin{equation}
+  Y_0 = f(x_0) + \varepsilon_0. \tag{3.21}
+\end{equation}
+那么，估计 $\tilde{f}(x_0) = x_0^T \tilde{\beta}$ 的期望预测误差为
+\begin{align}
+  \mathrm{E}(Y_0 - \tilde{f}(x_0))^2 &= \sigma^2 + \mathrm{E}(x_0^T \tilde{\beta} - f(x_0))^2 \notag \\
+                                     &= \sigma^2 + \mathrm{MSE}(\tilde{f}(x_0)). \tag{3.22}
+\end{align}
+因此，期望预测误差与均方误差仅相差常数 $\sigma^2$，它代表新观测 $y_0$ 的方差。

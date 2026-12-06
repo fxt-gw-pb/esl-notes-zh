@@ -1,0 +1,219 @@
+\subsection{logistic 回归}
+
+logistic 回归模型源于这样一种需求：用 $x$ 的线性函数为 $K$ 个类别的后验概率建模，同时保证这些概率之和为 $1$ 且取值均落在 $[0, 1]$ 内。该模型具有如下形式：
+\begin{equation}
+\begin{aligned}
+  \log \frac{\Pr(G = 1 \mid X = x)}{\Pr(G = K \mid X = x)} &= \beta_{10} + \beta_1^T x \\[4pt]
+  \log \frac{\Pr(G = 2 \mid X = x)}{\Pr(G = K \mid X = x)} &= \beta_{20} + \beta_2^T x \\
+  &\;\;\vdots \\
+  \log \frac{\Pr(G = K - 1 \mid X = x)}{\Pr(G = K \mid X = x)} &= \beta_{(K-1)0} + \beta_{K-1}^T x.
+\end{aligned} \tag{4.17}
+\end{equation}
+模型由 $K - 1$ 个对数比值或 logit 变换来刻画（反映了各概率之和为 $1$ 的约束）。尽管模型以最后一个类别作为这些比值的分母，但分母的选取是任意的，因为估计值在这一选择下是等变的。简单计算即可得到
+\begin{align}
+  \Pr(G = k \mid X = x) &= \frac{\exp(\beta_{k0} + \beta_k^T x)}{1 + \sum_{\ell=1}^{K-1} \exp(\beta_{\ell 0} + \beta_\ell^T x)}, \quad k = 1, \ldots, K - 1, \notag \\
+  \Pr(G = K \mid X = x) &= \frac{1}{1 + \sum_{\ell=1}^{K-1} \exp(\beta_{\ell 0} + \beta_\ell^T x)}, \tag{4.18}
+\end{align}
+它们之和显然为 $1$。为强调其对整个参数集 $\theta = \{\beta_{10}, \beta_1^T, \ldots, \beta_{(K-1)0}, \beta_{K-1}^T\}$ 的依赖，我们将概率记作 $\Pr(G = k \mid X = x) = p_k(x; \theta)$。
+
+当 $K = 2$ 时，该模型尤为简单，因为其中只有一个线性函数。它在生物统计应用中十分常见，因为二分类响应（两个类别）经常出现。例如，患者存活或死亡、患或不患心脏病，或者某种病症存在与否。
+
+\subsubsection{拟合 logistic 回归模型}
+
+logistic 回归模型通常采用极大似然法拟合，所使用的是给定 $X$ 时 $G$ 的条件似然。由于 $\Pr(G \mid X)$ 完全确定了条件分布，采用\emph{多项}分布是恰当的。$N$ 个观测的对数似然为
+\begin{equation}
+  \ell(\theta) = \sum_{i=1}^{N} \log p_{g_i}(x_i; \theta), \tag{4.19}
+\end{equation}
+其中 $p_k(x_i; \theta) = \Pr(G = k \mid X = x_i; \theta)$。
+
+我们详细讨论两类别情形，因为此时算法会大幅简化。用 $0/1$ 响应 $y_i$ 对两类别的 $g_i$ 进行编码较为方便：当 $g_i = 1$ 时 $y_i = 1$，当 $g_i = 2$ 时 $y_i = 0$。令 $p_1(x; \theta) = p(x; \theta)$，$p_2(x; \theta) = 1 - p(x; \theta)$。对数似然可以写作
+\begin{align}
+  \ell(\beta) &= \sum_{i=1}^{N} \Bigl\{ y_i \log p(x_i; \beta) + (1 - y_i) \log(1 - p(x_i; \beta)) \Bigr\} \notag \\
+              &= \sum_{i=1}^{N} \Bigl\{ y_i \beta^T x_i - \log(1 + e^{\beta^T x_i}) \Bigr\}. \tag{4.20}
+\end{align}
+这里 $\beta = \{\beta_{10}, \beta_1\}$，并假定输入向量 $x_i$ 中已包含常数项 $1$ 以纳入截距。
+
+为最大化对数似然，我们令其导数为零。这些\term{得分方程}{score equations}为
+\begin{equation}
+  \frac{\partial \ell(\beta)}{\partial \beta} = \sum_{i=1}^{N} x_i (y_i - p(x_i; \beta)) = 0, \tag{4.21}
+\end{equation}
+它们构成关于 $\beta$ \emph{非线性}的 $p + 1$ 个方程。注意到因为 $x_i$ 的第一个分量为 $1$，第一个得分方程规定了 $\sum_{i=1}^{N} y_i = \sum_{i=1}^{N} p(x_i; \beta)$；类别 $1$ 的\emph{期望}个数与观测个数相等（从而类别 $2$ 亦然）。
+
+为求解得分方程 (4.21)，我们使用 Newton-Raphson 算法，这需要二阶导数或 Hessian 矩阵
+\begin{equation}
+  \frac{\partial^2 \ell(\beta)}{\partial \beta \partial \beta^T} = -\sum_{i=1}^{N} x_i x_i^T p(x_i; \beta)(1 - p(x_i; \beta)). \tag{4.22}
+\end{equation}
+从 $\beta^{\mathrm{old}}$ 出发，单步 Newton 更新为
+\begin{equation}
+  \beta^{\mathrm{new}} = \beta^{\mathrm{old}} - \left(\frac{\partial^2 \ell(\beta)}{\partial \beta \partial \beta^T}\right)^{-1} \frac{\partial \ell(\beta)}{\partial \beta}, \tag{4.23}
+\end{equation}
+其中各导数均在 $\beta^{\mathrm{old}}$ 处取值。
+
+用矩阵记号写出得分与 Hessian 矩阵更为方便。记 $\mathbf{y}$ 为由 $y_i$ 组成的向量，$\mathbf{X}$ 为由 $x_i$ 组成的 $N \times (p + 1)$ 矩阵，$\mathbf{p}$ 为拟合概率向量（其第 $i$ 个元素为 $p(x_i; \beta^{\mathrm{old}})$），$\mathbf{W}$ 为 $N \times N$ 对角权重矩阵（其第 $i$ 个对角元素为 $p(x_i; \beta^{\mathrm{old}})(1 - p(x_i; \beta^{\mathrm{old}}))$）。于是我们有
+\begin{align}
+  \frac{\partial \ell(\beta)}{\partial \beta} &= \mathbf{X}^T (\mathbf{y} - \mathbf{p}) \tag{4.24} \\
+  \frac{\partial^2 \ell(\beta)}{\partial \beta \partial \beta^T} &= -\mathbf{X}^T \mathbf{W} \mathbf{X} \tag{4.25}
+\end{align}
+\begin{supderiv}[补充推导：二分类 logistic 对数似然 (4.20) 的得分向量与 Hessian 矩阵]
+按 4.4.1 节记号，$x_i \in \mathbb{R}^{p+1}$ 首分量为 $1$，$\beta = \{\beta_{10}, \beta_1\} \in \mathbb{R}^{p+1}$，模型概率为
+\[
+p(x_i; \beta) = \frac{e^{\beta^T x_i}}{1 + e^{\beta^T x_i}}, \qquad 1 - p(x_i; \beta) = \frac{1}{1 + e^{\beta^T x_i}}.
+\]
+
+第一步，求得分向量 (4.21) 与矩阵形式 (4.24)。对式 (4.20) 的 $\ell(\beta) = \sum_{i=1}^{N} \{y_i \beta^T x_i - \log(1 + e^{\beta^T x_i})\}$ 逐项求关于列向量 $\beta$ 的梯度（用到 $\frac{\partial (\beta^T x_i)}{\partial \beta} = x_i$）：
+\begin{align*}
+\frac{\partial \ell(\beta)}{\partial \beta}
+&= \sum_{i=1}^{N} \left\{ y_i \frac{\partial (\beta^T x_i)}{\partial \beta} - \frac{1}{1 + e^{\beta^T x_i}} \cdot e^{\beta^T x_i} \frac{\partial (\beta^T x_i)}{\partial \beta} \right\} \tag*{\small （对式 (4.20) 逐项用链式法则）} \\
+&= \sum_{i=1}^{N} \left\{ y_i x_i - \frac{e^{\beta^T x_i}}{1 + e^{\beta^T x_i}} x_i \right\} \tag*{\small （代入 $\frac{\partial (\beta^T x_i)}{\partial \beta} = x_i$）} \\
+&= \sum_{i=1}^{N} x_i \bigl(y_i - p(x_i; \beta)\bigr). \tag*{\small （代入 $p(x_i; \beta)$ 定义，令其为 $0$ 即式 (4.21)）}
+\end{align*}
+由于 $N \times (p + 1)$ 矩阵 $\mathbf{X}$ 的第 $i$ 行为 $x_i^T$，从而 $\mathbf{X}^T$ 的第 $i$ 列为 $x_i$，上式按矩阵--向量乘法正是式 (4.24)：
+\[
+\frac{\partial \ell(\beta)}{\partial \beta} = \sum_{i=1}^{N} x_i \bigl(y_i - p(x_i; \beta)\bigr) = \mathbf{X}^T (\mathbf{y} - \mathbf{p}).
+\]
+
+第二步，求 Hessian 矩阵 (4.22) 与矩阵形式 (4.25)。先记 $\eta_i = \beta^T x_i$，计算 $p_i = p(x_i; \beta) = \frac{e^{\eta_i}}{1 + e^{\eta_i}}$ 对 $\eta_i$ 的导数：
+\begin{align*}
+\frac{d p_i}{d \eta_i}
+&= \frac{e^{\eta_i}(1 + e^{\eta_i}) - e^{\eta_i} \cdot e^{\eta_i}}{(1 + e^{\eta_i})^2} \tag*{\small （商的求导法则）} \\
+&= \frac{e^{\eta_i}}{(1 + e^{\eta_i})^2} \tag*{\small （分子消去 $e^{2\eta_i}$）} \\
+&= \frac{e^{\eta_i}}{1 + e^{\eta_i}} \cdot \frac{1}{1 + e^{\eta_i}} = p(x_i; \beta)\bigl(1 - p(x_i; \beta)\bigr). \tag*{\small （拆成 $p_i$ 与 $1 - p_i$ 之积）}
+\end{align*}
+由链式法则与 $\frac{\partial \eta_i}{\partial \beta^T} = x_i^T$，有 $\frac{\partial p(x_i; \beta)}{\partial \beta^T} = p(x_i; \beta)\bigl(1 - p(x_i; \beta)\bigr) x_i^T$。将得分向量 (4.21) 再对行向量 $\beta^T$ 求导：
+\begin{align*}
+\frac{\partial^2 \ell(\beta)}{\partial \beta \partial \beta^T}
+&= \frac{\partial}{\partial \beta^T} \left[ \sum_{i=1}^{N} x_i \bigl(y_i - p(x_i; \beta)\bigr) \right] \tag*{\small （Hessian 矩阵定义）} \\
+&= -\sum_{i=1}^{N} x_i \frac{\partial p(x_i; \beta)}{\partial \beta^T} \tag*{\small （$x_i, y_i$ 与 $\beta$ 无关）} \\
+&= -\sum_{i=1}^{N} x_i x_i^T p(x_i; \beta)\bigl(1 - p(x_i; \beta)\bigr). \tag*{\small （代入 $\frac{\partial p_i}{\partial \beta^T}$，即式 (4.22)）}
+\end{align*}
+记 $w_i = p(x_i; \beta)\bigl(1 - p(x_i; \beta)\bigr)$ 为对角权重矩阵 $\mathbf{W} = \mathrm{diag}(w_1, \dots, w_N)$ 的第 $i$ 个对角元素。因 $\mathbf{X}^T$ 第 $i$ 列为 $x_i$、$\mathbf{X}$ 第 $i$ 行为 $x_i^T$，按秩一外积之和展开 $\mathbf{X}^T \mathbf{W} \mathbf{X}$ 即得式 (4.25)：
+\begin{align*}
+-\mathbf{X}^T \mathbf{W} \mathbf{X}
+&= -\sum_{i=1}^{N} x_i w_i x_i^T \tag*{\small （按 $\mathbf{X}^T$ 各列与 $\mathbf{X}$ 各行的外积展开）} \\
+&= -\sum_{i=1}^{N} x_i x_i^T p(x_i; \beta)\bigl(1 - p(x_i; \beta)\bigr). \tag*{\small （$w_i$ 为标量，与式 (4.22) 一致）}
+\end{align*}
+\end{supderiv}
+
+因此，Newton 步为
+\begin{align}
+  \beta^{\mathrm{new}} &= \beta^{\mathrm{old}} + (\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1} \mathbf{X}^T (\mathbf{y} - \mathbf{p}) \notag \\
+                       &= (\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1} \mathbf{X}^T \mathbf{W} \bigl(\mathbf{X}\beta^{\mathrm{old}} + \mathbf{W}^{-1}(\mathbf{y} - \mathbf{p})\bigr) \notag \\
+                       &= (\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1} \mathbf{X}^T \mathbf{W} \mathbf{z}. \tag{4.26}
+\end{align}
+在第二行和第三行中，我们将 Newton 步改写为加权最小二乘步，其响应为
+\begin{equation}
+  \mathbf{z} = \mathbf{X}\beta^{\mathrm{old}} + \mathbf{W}^{-1}(\mathbf{y} - \mathbf{p}), \tag{4.27}
+\end{equation}
+有时称为\term{调整响应}{adjusted response}。这些方程需要反复求解，因为每次迭代中 $\mathbf{p}$ 都会变化，$\mathbf{W}$ 与 $\mathbf{z}$ 也随之变化。该算法称为\term{迭代加权最小二乘}{iteratively reweighted least squares}或 IRLS，因为每次迭代都求解如下加权最小二乘问题：
+\begin{equation}
+  \beta^{\mathrm{new}} \leftarrow \arg\min_{\beta} (\mathbf{z} - \mathbf{X}\beta)^T \mathbf{W} (\mathbf{z} - \mathbf{X}\beta). \tag{4.28}
+\end{equation}
+$\beta = 0$ 似乎是该迭代过程的一个良好初始值，尽管并不保证收敛。由于对数似然是凹的，该算法通常会收敛，但仍可能出现过冲。在极少数对数似然下降的情形下，步长折半可以保证收敛。
+
+\begin{supderiv}[补充推导：Newton 步 (4.26) 与加权最小二乘 (4.28) 的等价性]
+在当前迭代点 $\beta^{\mathrm{old}}$ 处，记 $p_i = p(x_i; \beta^{\mathrm{old}}) \in (0, 1)$，权重 $w_i = p_i(1 - p_i) > 0$，并假定模型矩阵 $\mathbf{X}$ 列满秩。此时对角矩阵 $\mathbf{W}$ 对称正定（因而 $\mathbf{W}^{-1}$ 存在），$\mathbf{X}^T \mathbf{W} \mathbf{X}$ 亦对称正定可逆。
+
+第一步，将 Newton 更新式 (4.23) 整理为式 (4.26)。把式 (4.24)--(4.25) 代入式 (4.23)，并在首项与次项中分别插入恒等因子 $(\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1}(\mathbf{X}^T \mathbf{W} \mathbf{X})$ 与 $\mathbf{W}\mathbf{W}^{-1}$：
+\begin{align*}
+\beta^{\mathrm{new}}
+&= \beta^{\mathrm{old}} - (-\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1} \mathbf{X}^T (\mathbf{y} - \mathbf{p}) \tag*{\small （式 (4.24)--(4.25) 代入式 (4.23)）} \\
+&= \beta^{\mathrm{old}} + (\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1} \mathbf{X}^T (\mathbf{y} - \mathbf{p}) \tag*{\small （负号抵消，即式 (4.26) 第一行）} \\
+&= (\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1}(\mathbf{X}^T \mathbf{W} \mathbf{X})\beta^{\mathrm{old}} \\
+&\quad + (\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1} \mathbf{X}^T \mathbf{W} \mathbf{W}^{-1}(\mathbf{y} - \mathbf{p}) \tag*{\small （配出左侧公因子 $(\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1}\mathbf{X}^T \mathbf{W}$）} \\
+&= (\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1} \mathbf{X}^T \mathbf{W}\bigl(\mathbf{X}\beta^{\mathrm{old}} + \mathbf{W}^{-1}(\mathbf{y} - \mathbf{p})\bigr) \tag*{\small （合并公因子，即式 (4.26) 第二行）} \\
+&= (\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1} \mathbf{X}^T \mathbf{W} \mathbf{z}. \tag*{\small （代入式 (4.27) 的 $\mathbf{z}$，即式 (4.26) 第三行）}
+\end{align*}
+
+第二步，验证上式恰为加权最小二乘问题 (4.28) 的唯一极小点。记目标函数 $Q(\beta) = (\mathbf{z} - \mathbf{X}\beta)^T \mathbf{W}(\mathbf{z} - \mathbf{X}\beta)$，利用 $\mathbf{W}^T = \mathbf{W}$ 展开并关于 $\beta$ 求导置零：
+\begin{align*}
+Q(\beta)
+&= \mathbf{z}^T \mathbf{W} \mathbf{z} - 2\beta^T \mathbf{X}^T \mathbf{W} \mathbf{z} + \beta^T \mathbf{X}^T \mathbf{W} \mathbf{X} \beta, \tag*{\small （展开二次型，$\mathbf{z}^T \mathbf{W} \mathbf{X}\beta = \beta^T \mathbf{X}^T \mathbf{W}\mathbf{z}$）} \\
+\frac{\partial Q(\beta)}{\partial \beta}
+&= -2\mathbf{X}^T \mathbf{W} \mathbf{z} + 2\mathbf{X}^T \mathbf{W} \mathbf{X} \beta = 0, \tag*{\small （对 $\beta$ 求导置零）} \\
+\mathbf{X}^T \mathbf{W} \mathbf{X} \beta &= \mathbf{X}^T \mathbf{W} \mathbf{z}, \tag*{\small （加权正规方程）} \\
+\beta &= (\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1} \mathbf{X}^T \mathbf{W} \mathbf{z}. \tag*{\small （$\mathbf{X}^T \mathbf{W} \mathbf{X}$ 可逆，解得唯一驻点）}
+\end{align*}
+由于 $Q(\beta)$ 的 Hessian 矩阵为 $2\mathbf{X}^T \mathbf{W} \mathbf{X}$，严格正定，故该驻点是式 (4.28) 的唯一全局极小点，与式 (4.26) 的 $\beta^{\mathrm{new}}$ 完全一致。
+
+从近似角度看，若在 $\beta^{\mathrm{old}}$ 处对 $\ell(\beta)$ 作二阶 Taylor 展开，配方后恰得 $\ell(\beta) \approx \text{常数} - \frac{1}{2}(\mathbf{z} - \mathbf{X}\beta)^T \mathbf{W}(\mathbf{z} - \mathbf{X}\beta)$（其中 $\text{常数}$ 不含 $\beta$），因此每一步 Newton 更新等价于以 $\mathbf{z}$ 为响应、$\mathbf{W}$ 为权重做一次加权最小二乘。
+\end{supderiv}
+
+对于多类别情形（$K \ge 3$），Newton 算法同样可以表述为迭代加权最小二乘算法，但每个观测对应一个由 $K - 1$ 个响应组成的\emph{向量}以及一个非对角权重矩阵。后者使算法无法简化，此时在数值上直接处理展开后的向量 $\theta$ 更为方便（习题 4.4）。另一种做法是用坐标下降法（3.8.6 节）高效地最大化对数似然。R 包 \texttt{glmnet}（Friedman 等，2010）能够高效地拟合在 $N$ 和 $p$ 上规模都很大的 logistic 回归问题。尽管它是为拟合正则化模型而设计的，但其选项也支持非正则化拟合。
+
+logistic 回归模型大多用作数据分析与推断工具，目标是理解输入变量在\emph{解释}结局中的作用。通常会拟合多个模型，以寻找一个包含变量子集、并可能带有若干交互作用项的简约模型。下面的例子说明了其中涉及的一些问题。
+
+\subsubsection{例：南非心脏病}
+
+这里我们展示一项二分类数据分析，以说明 logistic 回归模型的传统统计用法。图 4.12 中的数据取自冠心病危险因素研究（CORIS）基线调查的一个子集，该调查在南非西开普的三个乡村地区开展（Rousseauw 等，1983）。研究旨在确定这一高发地区缺血性心脏病危险因素的强度。数据对象为 15 至 64 岁的白人男性，响应变量为调查时是否存在心肌梗死（MI）（该地区 MI 的总体患病率为 5.1\%）。我们的数据集包含 160 例病例以及抽取的 302 例对照。Hastie 与 Tibshirani（1987）对这组数据有更详细的描述。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-12.pdf}   % book: Figure 4.12
+  \caption{南非心脏病数据的散点图矩阵。每幅小图展示一对危险因素，病例与对照以不同颜色区分（红色为病例）。心脏病家族史变量（\texttt{famhist}）为二分类变量（是或否）。}
+\end{figure}
+
+我们用极大似然法拟合了一个 logistic 回归模型，得到表 4.2 所示的结果。该汇总表列出了模型中各个系数的 $Z$ 分数（系数除以其标准误）；不显著的 $Z$ 分数提示相应系数可以从模型中剔除。每一个 $Z$ 分数在形式上都对应一个原假设检验，即所考察的系数为零而其余系数均不为零（亦称为 Wald 检验）。绝对值大于约 2 的 $Z$ 分数在 5\% 水平下显著。
+
+\begin{table}[htbp]
+  \centering
+  \caption{南非心脏病数据的 logistic 回归拟合结果。} % book: Table 4.2
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    & 系数 & 标准误 & $Z$ 分数 \\
+    \midrule
+    截距             & $-4.130$ & $0.964$ & $-4.285$ \\
+    \texttt{sbp}     &  $0.006$ & $0.006$ &  $1.023$ \\
+    \texttt{tobacco} &  $0.080$ & $0.026$ &  $3.034$ \\
+    \texttt{ldl}     &  $0.185$ & $0.057$ &  $3.219$ \\
+    \texttt{famhist} &  $0.939$ & $0.225$ &  $4.178$ \\
+    \texttt{obesity} & $-0.035$ & $0.029$ & $-1.187$ \\
+    \texttt{alcohol} &  $0.001$ & $0.004$ &  $0.136$ \\
+    \texttt{age}     &  $0.043$ & $0.010$ &  $4.184$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+这张系数表中有一些出人意料的结果，必须谨慎解读。收缩压（\texttt{sbp}）竟然不显著！\texttt{obesity} 也不显著，而且符号为负。这种令人困惑的现象源于这组预测变量之间的相关性。单独来看，\texttt{sbp} 和 \texttt{obesity} 均显著且符号为正。然而，当存在许多其他相关变量时，它们便不再需要（甚至可能变为负号）。
+
+\needspace{16\baselineskip}
+\begin{supfig}{单独看与放在一起看：南非心脏病数据的比值比}
+\supgraphic[0.82]{S05-saheart-forest.pdf}
+浅蓝是每次只放一个变量的 logistic 回归，橙红是 7 个变量一起放（表 4.2）。为便于比较，连续变量都按“增加 1 个标准差”换算比值比；\texttt{famhist} 比较的是有与无。
+看 \texttt{sbp} 和 \texttt{obesity}：单独放时比值比分别约 1.49、1.23，置信区间都不含 1；与其他变量一起放后，降为约 1.13、0.86，区间跨过 1。原因是它们与 \texttt{age}、\texttt{ldl} 等相关，单独放时的效应里混进了这些变量的作用。所以多变量模型里“不显著”或“符号为负”，不能读成“血压无害”“肥胖有保护作用”。
+\end{supfig}
+
+在这一阶段，分析者可能会进行模型选择：寻找一个足以解释各变量对 \texttt{chd} 患病率联合效应的变量子集。一种做法是剔除最不显著的系数，然后重新拟合模型。如此反复，直至模型中再无可剔除的项。由此得到表 4.3 所示的模型。
+
+\begin{table}[htbp]
+  \centering
+  \caption{南非心脏病数据的逐步 logistic 回归拟合结果。} % book: Table 4.3
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    & 系数 & 标准误 & $Z$ 分数 \\
+    \midrule
+    截距             & $-4.204$ & $0.498$ & $-8.45$ \\
+    \texttt{tobacco} &  $0.081$ & $0.026$ &  $3.16$ \\
+    \texttt{ldl}     &  $0.168$ & $0.054$ &  $3.09$ \\
+    \texttt{famhist} &  $0.924$ & $0.223$ &  $4.14$ \\
+    \texttt{age}     &  $0.044$ & $0.010$ &  $4.52$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+一种更好但更耗时的策略是，从当前模型中分别剔除每一个变量、各自重新拟合，然后通过\term{偏差分析}{analysis of deviance}来决定排除哪一个变量。拟合模型的残差偏差为其对数似然的负两倍，而两个模型之间的偏差则是它们各自残差偏差之差（类似于平方和）。这一策略得到了与上述相同的最终模型。
+
+\begin{rcheck}[R 复现：表 4.2、表 4.3 与图 4.13]
+代码见 \texttt{code/S05\_tables.R}。
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{表 4.2}：用 \texttt{glm(chd \textasciitilde{} ., binomial)} 拟合 7 个预测变量，系数与标准误同表 4.2 完全一致，如 \texttt{famhist} 0.939（0.225）、\texttt{obesity} $-0.035$（0.029）。$Z$ 分数末位偶差 0.001--0.003，原书没有说明计算细节，这点差别不影响结论。
+  \item \textbf{表 4.3}：只留 \texttt{tobacco}、\texttt{ldl}、\texttt{famhist}、\texttt{age}，结果同表 4.3。用 \texttt{step()} 按 AIC 逐步删除，也得到这 4 个变量，与上文“同样的最终模型”相符。
+  \item \textbf{单变量模型}：单独放 \texttt{sbp} 时系数 0.020（$Z = 4.01$），单独放 \texttt{obesity} 时系数 0.049（$Z = 2.13$），都显著为正，与上文的说法一致。
+  \item \textbf{图 4.13}：在标准化输入上用 \texttt{glmnet} 拟合 $L_1$ 路径，变量进入的先后是 \texttt{age}、\texttt{tobacco}、\texttt{famhist}、\texttt{ldl}、\texttt{sbp}、\texttt{obesity}、\texttt{alcohol}，与图中一致。
+\end{itemize}
+\end{rcheck}
+
+例如，如何解释 \texttt{tobacco} 的系数 0.081（标准误 $= 0.026$）？烟草消耗量以终身累计千克数计量，对照的中位数为 1.0 kg，病例的中位数为 4.1 kg。因此，终身烟草消耗量每增加 1 kg，冠心病的比值便增至原来的 $\exp(0.081) = 1.084$ 倍，即增加 8.4\%。将标准误纳入考虑后，我们得到近似的 95\% 置信区间 $\exp(0.081 \pm 2 \times 0.026) = (1.03, 1.14)$。
+
+我们将在第 5 章回到这组数据，届时会看到其中部分变量具有非线性效应，只要建模得当，它们并不会被排除在模型之外。

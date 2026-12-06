@@ -1,0 +1,163 @@
+\subsection{Boosting 拟合加性模型}
+
+Boosting 的成功其实并不神秘。关键在于表达式 (10.1)。Boosting 是基于一组基本“基”函数拟合加性展开的方法。这里的基函数即单个分类器 $G_m(x) \in \{-1, 1\}$。更一般地，基函数展开具有如下形式：
+\begin{equation}
+  f(x) = \sum_{m=1}^{M} \beta_m b(x; \gamma_m), \tag{10.3}
+\end{equation}
+其中 $\beta_m, m = 1, 2, \ldots, M$ 是展开系数，$b(x; \gamma) \in \mathbb{R}$ 通常是多元自变量 $x$ 的简单函数，由一组参数 $\gamma$ 刻画。我们在第 5 章较为详细地讨论了基展开。
+
+这类加性展开是本书涵盖的许多学习技术的核心：
+\begin{itemize}
+  \item 在单隐层神经网络（第 11 章）中，$b(x; \gamma) = \sigma(\gamma_0 + \gamma_1^T x)$，其中 $\sigma(t) = 1/(1 + e^{-t})$ 是 sigmoid 函数，$\gamma$ 参数化输入变量的线性组合。
+  \item 在信号处理中，小波（5.9.1 节）是一种常用选择，其中 $\gamma$ 参数化“母”小波的位置与尺度平移。
+  \item 多元自适应回归样条（9.4 节）使用截断幂样条基函数，其中 $\gamma$ 参数化结点对应的变量与取值。
+  \item 对于树，$\gamma$ 参数化内部结点的切分变量与切分点，以及终端结点的预测值。
+\end{itemize}
+
+这类模型通常通过最小化训练数据上的平均损失函数来拟合，例如平方误差或基于似然的损失函数：
+\begin{equation}
+  \min_{\{\beta_m, \gamma_m\}_1^M} \sum_{i=1}^{N} L\left(y_i, \sum_{m=1}^{M} \beta_m b(x_i; \gamma_m)\right). \tag{10.4}
+\end{equation}
+对于许多损失函数 $L(y, f(x))$ 和／或基函数 $b(x; \gamma)$，这需要计算密集的数值优化技术。然而，当能够快速求解仅拟合单个基函数的如下子问题时，往往可以找到一种简便的替代方案：
+\begin{equation}
+  \min_{\beta, \gamma} \sum_{i=1}^{N} L(y_i, \beta b(x_i; \gamma)). \tag{10.5}
+\end{equation}
+
+\subsection{向前分步加性建模}
+
+向前分步建模依次向展开式中加入新的基函数，而不调整已加入基函数的参数与系数，以此近似求解式 (10.4)。算法 10.2 概括了这一过程。在每次迭代 $m$ 中，求解要加入当前展开式 $f_{m-1}(x)$ 的最优基函数 $b(x; \gamma_m)$ 及对应系数 $\beta_m$。由此得到 $f_m(x)$，并重复这一过程。先前加入的项不做修改。
+
+\begin{algobox}{算法 10.2}{向前分步加性建模}
+\begin{enumerate}
+  \item 初始化 $f_0(x) = 0$。
+  \item 对 $m = 1$ 到 $M$：
+  \begin{enumerate}[label=(\alph*)]
+    \item 计算
+    \[
+      (\beta_m, \gamma_m) = \arg\min_{\beta, \gamma} \sum_{i=1}^{N} L(y_i, f_{m-1}(x_i) + \beta b(x_i; \gamma)).
+    \]
+    \item 令 $f_m(x) = f_{m-1}(x) + \beta_m b(x; \gamma_m)$。
+  \end{enumerate}
+\end{enumerate}
+\end{algobox}
+
+对于平方误差损失
+\begin{equation}
+  L(y, f(x)) = (y - f(x))^2, \tag{10.6}
+\end{equation}
+有
+\begin{align}
+  L(y_i, f_{m-1}(x_i) + \beta b(x_i; \gamma)) &= (y_i - f_{m-1}(x_i) - \beta b(x_i; \gamma))^2 \notag \\
+  &= (r_{im} - \beta b(x_i; \gamma))^2, \tag{10.7}
+\end{align}
+其中 $r_{im} = y_i - f_{m-1}(x_i)$ 正是当前模型在第 $i$ 个观测上的残差。因此，对于平方误差损失，每一步都会将最能拟合当前残差的项 $\beta_m b(x; \gamma_m)$ 加入展开式。这一思想是 10.10.2 节讨论的“最小二乘”回归 boosting 的基础。然而，正如我们将在 10.6 节展示的那样，\footnote{译注：原书作“下一节末尾附近”，但 10.4、10.5 节都没有讨论这一点，讨论在 10.6 节（图 10.4 之后）。}平方误差损失通常不是分类问题的好选择；因此需要考虑其他损失准则。
+
+\subsection{指数损失与 AdaBoost}
+
+我们现在证明，AdaBoost.M1（算法 10.1）等价于使用如下损失函数的向前分步加性建模（算法 10.2）：
+\begin{equation}
+  L(y, f(x)) = \exp(-y\,f(x)). \tag{10.8}
+\end{equation}
+下一节将探讨这一准则的合理性。
+
+在 AdaBoost 中，基函数是单个分类器 $G_m(x) \in \{-1, 1\}$。采用指数损失函数时，每一步需通过求解
+\[
+  (\beta_m, G_m) = \arg\min_{\beta, G} \sum_{i=1}^{N} \exp[-y_i(f_{m-1}(x_i) + \beta\,G(x_i))]
+\]
+来确定要加入的分类器 $G_m$ 及对应系数 $\beta_m$。上式可写作
+\begin{equation}
+  (\beta_m, G_m) = \arg\min_{\beta, G} \sum_{i=1}^{N} w_i^{(m)} \exp(-\beta\,y_i\,G(x_i)) \tag{10.9}
+\end{equation}
+其中 $w_i^{(m)} = \exp(-y_i\,f_{m-1}(x_i))$。由于每个 $w_i^{(m)}$ 既不依赖 $\beta$ 也不依赖 $G(x)$，可将其视为施加于各观测的权重。这一权重取决于 $f_{m-1}(x_i)$，因此各观测的权重值随每次迭代 $m$ 而变化。
+
+式 (10.9) 的解可分两步求得。首先，对任意 $\beta > 0$，式 (10.9) 关于 $G_m(x)$ 的解为
+\begin{equation}
+  G_m = \arg\min_{G} \sum_{i=1}^{N} w_i^{(m)} I(y_i \neq G(x_i)), \tag{10.10}
+\end{equation}
+即预测 $y$ 时使加权错误率最小化的分类器。很容易看出这一点：可将式 (10.9) 中的准则表示为
+\[
+  e^{-\beta} \cdot \sum_{y_i = G(x_i)} w_i^{(m)} + e^{\beta} \cdot \sum_{y_i \neq G(x_i)} w_i^{(m)},
+\]
+进而可改写为
+\begin{equation}
+  (e^{\beta} - e^{-\beta}) \cdot \sum_{i=1}^{N} w_i^{(m)} I(y_i \neq G(x_i)) + e^{-\beta} \cdot \sum_{i=1}^{N} w_i^{(m)}. \tag{10.11}
+\end{equation}
+将这一 $G_m$ 代入式 (10.9) 并求解 $\beta$，可得
+\begin{equation}
+  \beta_m = \frac{1}{2} \log \frac{1 - \mathrm{err}_m}{\mathrm{err}_m}, \tag{10.12}
+\end{equation}
+其中 $\mathrm{err}_m$ 是最小化后的加权错误率
+\begin{equation}
+  \mathrm{err}_m = \frac{\sum_{i=1}^{N} w_i^{(m)} I(y_i \neq G_m(x_i))}{\sum_{i=1}^{N} w_i^{(m)}}. \tag{10.13}
+\end{equation}
+\begin{supderiv}[补充推导：从式 (10.11) 到式 (10.10)、(10.12)，以及更新后 $G_m$ 恰好“一半错”]
+记 $W = \sum_i w_i^{(m)}$，$\mathrm{err}(G) = \sum_i w_i^{(m)} I(y_i \neq G(x_i)) / W$。式 (10.11) 除以 $W$ 后为
+\[
+  (e^{\beta} - e^{-\beta})\,\mathrm{err}(G) + e^{-\beta}.
+\]
+$\beta > 0$ 时系数 $e^{\beta} - e^{-\beta} > 0$，第二项与 $G$ 无关，所以不论 $\beta$ 取多少，最优的 $G$ 都是加权误分类率最小的那个，即式 (10.10)。若某个 $G$ 的 $\mathrm{err} > 1/2$，把它的输出反号就得到 $\mathrm{err} < 1/2$ 的分类器，只要基分类器族对取反封闭（树桩即是），总有 $\mathrm{err}_m \le 1/2$、$\beta_m \ge 0$；$\mathrm{err}_m = 1/2$ 时 $\beta_m = 0$，这一步什么也不加，所以只看 $\beta > 0$ 不失一般性。固定 $G_m$，对 $\beta$ 求导并令其为零：
+\begin{align*}
+  (e^{\beta} + e^{-\beta})\,\mathrm{err}_m - e^{-\beta} = 0
+  \quad\Longrightarrow\quad e^{2\beta} = \frac{1 - \mathrm{err}_m}{\mathrm{err}_m},
+\end{align*}
+这就是式 (10.12)（习题 10.1）。
+
+再看新权重 (10.14) 下 $G_m$ 自己的加权误分类率。判错的观测权重乘 $e^{\beta_m}$，判对的乘 $e^{-\beta_m}$，于是
+\begin{align*}
+  \frac{\mathrm{err}_m e^{\beta_m}}{\mathrm{err}_m e^{\beta_m} + (1 - \mathrm{err}_m) e^{-\beta_m}} = \frac{1}{2}.
+  \tag*{\small （代入 $e^{2\beta_m} = (1 - \mathrm{err}_m)/\mathrm{err}_m$）}
+\end{align*}
+更新后的权重恰好让 $G_m$ 变成“抛硬币”，下一步不会再选出它，只能去找在重新加权的观测上有新判别力的切分。算法 10.1 的 $\alpha_m = 2\beta_m$ 只是把 $f$ 整体乘 2，符号不变，分类结果相同；换算成概率时却差这个 2，见 10.5 节的补充推导。
+\end{supderiv}
+随后更新近似函数：
+\[
+  f_m(x) = f_{m-1}(x) + \beta_m G_m(x),
+\]
+这使得下一次迭代的权重变为
+\begin{equation}
+  w_i^{(m+1)} = w_i^{(m)} \cdot e^{-\beta_m y_i G_m(x_i)}. \tag{10.14}
+\end{equation}
+利用 $-y_i G_m(x_i) = 2 \cdot I(y_i \neq G_m(x_i)) - 1$，式 (10.14) 化为
+\begin{equation}
+  w_i^{(m+1)} = w_i^{(m)} \cdot e^{\alpha_m I(y_i \neq G_m(x_i))} \cdot e^{-\beta_m}, \tag{10.15}
+\end{equation}
+其中 $\alpha_m = 2\beta_m$ 是 AdaBoost.M1（算法 10.1）第 2(c) 步定义的量。式 (10.15) 中的因子 $e^{-\beta_m}$ 将所有权重乘以同一数值，因此没有影响。于是，式 (10.15) 等价于算法 10.1 的第 2(d) 步。
+\begin{supfig}{权重怎样集中到难分的观测上}
+\supgraphic[0.98]{S14-weights.pdf}
+代码见 \texttt{code/supfig\_S14.py}。(a)--(c) 式 (10.2) 的二维版本：300 个点，真实边界为虚线圆 $x_1^2 + x_2^2 = \chi^2_2(0.5) = 1.39$，圆外（$Y = 1$）为圆圈、圆内为三角；按算法 10.1 用树桩做 boosting。点的面积正比于拟合第 $m$ 个分类器时的权重 $w_i$，实线为当时的 $f_{m-1}(x) = 0$。
+\begin{itemize}[leftmargin=1.5em]
+  \item 第 2 步，被第 1 个树桩判错的点权重统一乘 $e^{\alpha_1}$；到第 100 步，离边界 0.3 以内的点占 37\%，却分到 70\% 的权重，远处的点几乎不再起作用。轴平行的切分一刀刀叠起来，把圆形边界逼成阶梯状的多边形。
+  \item (d) 10 维例子（图 10.2 的数据）：每一步的加权误分类率 $\mathrm{err}_m$ 从 0.435 慢慢升到 0.48，始终小于 0.5 但越来越接近：权重不断向难分的观测集中之后，新选出的树桩也只能比瞎猜好一点点（上面的补充推导说的是上一步的 $G_m$ 在新权重下恰为 0.5，这里是新选出的树桩逐步逼近 0.5）。
+  \item 权重有多集中，可以借用逆概率加权里的有效样本量 $\mathrm{ESS} = (\sum_i w_i)^2 / \sum_i w_i^2$ 来量。算法 10.1 到第 400 步 $\mathrm{ESS}/N = 0.59$；叶子取实值的版本（10.9 节式 (10.32)）步子更大，第 100 步已降到 0.34。
+\end{itemize}
+\end{supfig}
+
+AdaBoost.M1 算法的第 2(a) 步可视为近似求解式 (10.11) 进而求解式 (10.10) 最小化问题的方法。因此，我们得出结论：AdaBoost.M1 通过向前分步加性建模来最小化指数损失准则 (10.8)。
+
+图 10.3 展示了图 10.2 中模拟数据问题 (10.2) 的训练集误分类率与平均指数损失。训练集误分类误差在约 250 次迭代时降至零（并保持为零），而指数损失仍在继续下降。同时注意，在图 10.2 中，测试集误分类误差在第 250 次迭代之后仍在持续改善。显然，AdaBoost 并非在优化训练集误分类误差；指数损失对估计类别概率的变化更为敏感。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-3.pdf}   % book: Figure 10.3
+  \caption{模拟数据，以树桩做 boosting：训练集上的误分类率与平均指数损失 $(1/N)\sum_{i=1}^{N} \exp(-y_i f(x_i))$。经过约 250 次迭代后，误分类误差为零，而指数损失继续下降。}
+\end{figure}
+
+\begin{rcheck}[复现：图 10.2 与图 10.3]
+代码 \texttt{code/S14\_boost.py} 第 (1) 部分（整个脚本约 9 分钟）与 \texttt{code/S14\_realboost.py}（约 2 分钟），数据按式 (10.2) 生成，训练 2000、测试 10000。
+\begin{itemize}[leftmargin=1.5em]
+  \item 单个树桩的测试错误率 0.459（原书 0.458），244 个终端结点的树 0.261（原书 0.247）。
+  \item 严格按算法 10.1，树桩取加权误分类率最小的切分、叶子只取 $\pm 1$：400 次后测试错误率 0.125，另取 10 组数据为 $0.124 \pm 0.004$；训练误分类率到第 400 次仍有 5.8\%，没有归零。树桩改按 Gini 指数选切分（与 sklearn 的 \texttt{AdaBoostClassifier} 逐次一致）为 0.116。原书的 0.058 和“约 250 次训练误分类率归零”都对不上。
+  \item 只把叶子值换成 10.9 节式 (10.32) 的加权对数比值之半，切分按式 (10.31)（与 10.1 节提到的 Real AdaBoost 是同一思路）：第 100/200/400 次测试错误率 0.087/0.068/0.061，原图约为 0.10/0.07/0.058；训练误分类率第 214 次起为 0；10 组数据为 $0.055 \pm 0.003$，训练误分类率在第 198--265 次归零。
+  \item 原书自己也给出了印证：10.11 节图 10.9 用同一模拟数据，图中标明为算法 10.1 的曲线在第 100/200/400 次约为 0.19/0.15/0.12，与上面的复现一致；同图用二项偏差、叶子取实值的树桩（算法 10.3）才降到约 0.058。可见图 10.2、10.3 画的是叶子取实值的版本，而不是正文所说的算法 10.1（正文照原书译）。“boosting 大幅降低树桩的错误率”“训练集上的指数损失一直在降”在两个版本里都成立。
+\end{itemize}
+\end{rcheck}
+
+\begin{supfig}{图 10.2、10.3 的复现：叶子只取 $\pm 1$ 与叶子取实值}
+\supgraphic[0.98]{S14-fig102.pdf}
+设定见上面的复现框，作图 \texttt{code/supfig\_S14.py}。蓝色为算法 10.1，朱红为叶子取式 (10.32) 的实值树桩。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 实值版本的测试错误率曲线与原书图 10.2 很接近；算法 10.1 慢得多，400 次时约为原书的两倍。(b) 训练误分类率归零的时点与原书图 10.3 相近，但平均指数损失只有原图的一半左右（第 400 次 0.032，原图约 0.06）：叶子精确取式 (10.32) 时每步走得更大，原书可能另加了平滑或收缩。
+  \item (b) 实值版本第 214 次起训练误分类率为 0，平均指数损失仍从 0.066（第 250 次）降到 0.032（第 400 次）：判对的点的间隔 $y_i f(x_i)$ 还在变大，同一段里测试错误率也还在下降。Schapire 等（1998）用训练集上（归一化）间隔分布的右移来解释这一现象；正文末句则是另一种说法：指数损失估计的是对数比值（10.5 节），误分类率为 0 之后概率估计仍在改进。
+  \item (c) 把切分变量为 $x_j$ 的树桩加起来，得到 $\hat{f}_j(x_j)$：树桩 boosting 拟合的是加性模型 $\sum_j \hat{f}_j(x_j)$（10.8 节说 $J = 2$ 时是纯主效应模型）。10 个分量都接近 $1.96(x_j^2 - 1)$，合起来正是式 (10.2) 的 $\sum_j X_j^2$（系数 1.96 随迭代次数增大，不是理论常数）。
+\end{itemize}
+\end{supfig}

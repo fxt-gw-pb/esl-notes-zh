@@ -1,0 +1,164 @@
+\subsection{分离超平面}
+
+我们已经看到，线性判别分析与 logistic 回归都以相似但略有不同的方式估计线性决策边界。在本章余下部分，我们介绍分离超平面分类器。这类方法构造线性决策边界，明确试图尽可能好地将数据分入不同类别。它们为第 12 章讨论的支持向量分类器奠定了基础。本节的数学难度略高于前几节。
+
+图 4.14 展示了 $\mathbb{R}^2$ 中分属两类的 20 个数据点。这些数据可由一条线性边界分开。图中（蓝色直线）给出了无穷多个可能的\term{分离超平面}{separating hyperplane}中的两个。橙色直线是该问题的最小二乘解，由 $-1/1$ 响应变量 $Y$ 对 $X$ 作回归（含截距）得到；该直线由下式给出
+\begin{equation}
+  \{x : \hat{\beta}_0 + \hat{\beta}_1 x_1 + \hat{\beta}_2 x_2 = 0\}. \tag{4.39}
+\end{equation}
+这一最小二乘解未能完美分离这些点，出现了一个错误。鉴于二分类情形下 LDA 与线性回归的等价性（4.3 节与习题 4.2），这也正是 LDA 所找到的边界。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-14.pdf}   % book: Figure 4.14
+  \caption{一个两类可由超平面分离的简单示例。橙色直线为最小二乘解，误分类了一个训练点。图中还展示了由感知机学习算法从不同随机起点出发找到的两条蓝色分离超平面。}
+\end{figure}
+
+像式 (4.39) 这样计算输入特征的线性组合并返回其符号的分类器，在 20 世纪 50 年代末的工程文献中称为感知机（Rosenblatt，1958）。感知机为 20 世纪 80 年代和 90 年代的神经网络模型奠定了基础。
+
+在继续之前，我们先稍微岔开一下，回顾一些向量代数知识。图 4.15 描绘了由方程 $f(x) = \beta_0 + \beta^T x = 0$ 定义的超平面或\term{仿射集}{affine set} $L$；由于我们身处 $\mathbb{R}^2$ 中，它是一条直线。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-15.pdf}   % book: Figure 4.15
+  \caption{超平面（仿射集）的线性代数。}
+\end{figure}
+
+下面我们列出若干性质：
+\begin{enumerate}
+  \item 对 $L$ 上的任意两点 $x_1$ 和 $x_2$，有 $\beta^T(x_1 - x_2) = 0$，因此 $\beta^* = \beta / \|\beta\|$ 是 $L$ 表面的法向量。
+  \item 对 $L$ 上的任意点 $x_0$，有 $\beta^T x_0 = -\beta_0$。
+  \item 任意点 $x$ 到 $L$ 的带符号距离由下式给出
+  \begin{align}
+    {\beta^*}^T(x - x_0) &= \frac{1}{\|\beta\|}(\beta^T x + \beta_0) \notag \\
+    &= \frac{1}{\|f'(x)\|} f(x). \tag{4.40}
+  \end{align}
+\end{enumerate}
+因此，$f(x)$ 与 $x$ 到由 $f(x) = 0$ 定义的超平面的带符号距离成比例。
+
+\subsubsection{Rosenblatt 感知机学习算法}
+
+\term{感知机学习算法}{perceptron learning algorithm}试图通过最小化误分类点到决策边界的距离来寻找分离超平面。若响应变量 $y_i = 1$ 被误分类，则 $x_i^T \beta + \beta_0 < 0$；对误分类的响应变量 $y_i = -1$ 则相反。目标是最小化
+\begin{equation}
+  D(\beta, \beta_0) = -\sum_{i \in \mathcal{M}} y_i (x_i^T \beta + \beta_0), \tag{4.41}
+\end{equation}
+其中 $\mathcal{M}$ 标引误分类点的集合。该量非负，且与误分类点到由 $\beta^T x + \beta_0 = 0$ 定义的决策边界的距离成比例。其梯度（假定 $\mathcal{M}$ 固定）由下式给出
+\begin{align}
+  \frac{\partial D(\beta, \beta_0)}{\partial \beta} &= -\sum_{i \in \mathcal{M}} y_i x_i, \tag{4.42} \\
+  \frac{\partial D(\beta, \beta_0)}{\partial \beta_0} &= -\sum_{i \in \mathcal{M}} y_i. \tag{4.43}
+\end{align}
+该算法实际上使用\term{随机梯度下降}{stochastic gradient descent}来最小化这一分段线性准则。也就是说，它并非先计算每个观测的梯度贡献之和再沿负梯度方向迈出一步，而是每访问一个观测就迈出一步。因此，算法按某种顺序访问误分类观测，并按下式更新参数 $\beta$
+\begin{equation}
+  \begin{pmatrix} \beta \\ \beta_0 \end{pmatrix} \leftarrow \begin{pmatrix} \beta \\ \beta_0 \end{pmatrix} + \rho \begin{pmatrix} y_i x_i \\ y_i \end{pmatrix}. \tag{4.44}
+\end{equation}
+这里 $\rho$ 为学习率，在本情形下不失一般性可取为 $1$。如果各类别线性可分，可以证明该算法会在有限步内收敛到一个分离超平面（习题 4.6）。图 4.14 展示了一个简单示例的两个解，各自从不同的随机初始猜测出发。
+
+这一算法存在若干问题，Ripley（1996）对此作了总结：
+\begin{itemize}
+  \item 当数据可分时，存在许多解，究竟找到哪一个取决于初始值。
+  \item “有限”步的步数可能非常大。间隙越小，找到它所需的时间就越长。
+  \item 当数据不可分时，算法不会收敛，并会出现循环。这些循环可能很长，因而难以检测。
+\end{itemize}
+
+第二个问题\footnote{译注：原书写“第二个问题”，从下文“把残差降为零”“完美分离并非总能做到”看，说的是第三个问题（数据不可分）。}通常可以通过以下方式消除：不在原始空间中寻找超平面，而是通过对原始变量构造大量基函数变换得到一个大幅扩张的空间，再在其中寻找超平面。这类似于在多项式回归问题中通过将次数取得足够高来使残差降为零。完美分离并非总能实现：例如，当来自两个不同类别的观测具有相同的输入时便无法做到。而且完美分离也未必可取，因为所得模型很可能过拟合，泛化能力不佳。我们将在下一节末尾回到这一点。
+
+针对第一个问题，一个相当优雅的解决办法是对分离超平面施加额外的约束。
+
+\subsubsection{最优分离超平面\hardmark}
+
+最优分离超平面将两类分开，并使超平面到任意一类最近点的距离最大化（Vapnik，1996）。这不仅为分离超平面问题提供了唯一解，而且通过最大化训练数据上两类之间的间隔，在测试数据上也能带来更好的分类性能。
+
+我们需要推广准则 (4.41)。考虑如下优化问题
+\begin{equation}
+  \begin{gathered}
+    \max_{\beta, \beta_0, \|\beta\| = 1} M \\
+    \text{满足 } y_i (x_i^T \beta + \beta_0) \ge M,\ i = 1, \ldots, N.
+  \end{gathered} \tag{4.45}
+\end{equation}
+
+这组条件保证了所有点到决策边界（由 $\beta$ 和 $\beta_0$ 定义）的带符号距离至少为 $M$，我们则寻找最大的此类 $M$ 及相应参数。我们可以去掉 $\|\beta\| = 1$ 的约束，将这些条件替换为
+\begin{equation}
+  \frac{1}{\|\beta\|} y_i (x_i^T \beta + \beta_0) \ge M, \tag{4.46}
+\end{equation}
+（这重新定义了 $\beta_0$），或等价地写为
+\begin{equation}
+  y_i (x_i^T \beta + \beta_0) \ge M \|\beta\|. \tag{4.47}
+\end{equation}
+由于对任意满足这些不等式的 $\beta$ 和 $\beta_0$，其任意正数倍同样满足这些不等式，我们可以任意令 $\|\beta\| = 1/M$。因此，式 (4.45) 等价于
+\begin{equation}
+  \begin{gathered}
+    \min_{\beta, \beta_0} \frac{1}{2} \|\beta\|^2 \\
+    \text{满足 } y_i (x_i^T \beta + \beta_0) \ge 1,\ i = 1, \ldots, N.
+  \end{gathered} \tag{4.48}
+\end{equation}
+根据式 (4.40)，这些约束在线性决策边界周围定义了一个厚度为 $1/\|\beta\|$ 的空白平板或间隔。\footnote{译注：$1/\|\beta\|$ 是决策边界到平板每一侧的距离 $M$，整个平板宽 $2/\|\beta\|$（见图 4.16）。}因此，我们选取 $\beta$ 和 $\beta_0$ 以最大化该厚度。这是一个凸优化问题（带线性不等式约束的二次准则）。需要关于 $\beta$ 和 $\beta_0$ 最小化的 Lagrange（原问题）函数为
+\begin{equation}
+  L_P = \frac{1}{2} \|\beta\|^2 - \sum_{i=1}^{N} \alpha_i [y_i (x_i^T \beta + \beta_0) - 1]. \tag{4.49}
+\end{equation}
+令导数为零，我们得到：
+\begin{align}
+  \beta &= \sum_{i=1}^{N} \alpha_i y_i x_i, \tag{4.50} \\
+  0 &= \sum_{i=1}^{N} \alpha_i y_i, \tag{4.51}
+\end{align}
+将它们代入式 (4.49)，我们得到所谓的 Wolfe 对偶
+\begin{align}
+  L_D &= \sum_{i=1}^{N} \alpha_i - \frac{1}{2} \sum_{i=1}^{N} \sum_{k=1}^{N} \alpha_i \alpha_k y_i y_k x_i^T x_k \notag \\
+  &\qquad \text{满足 } \alpha_i \ge 0 \text{ 且 } \sum_{i=1}^{N} \alpha_i y_i = 0. \tag{4.52}
+\end{align}
+
+
+\begin{supderiv}[补充推导：由 Lagrange 原问题 (4.49) 推出 Wolfe 对偶 (4.52)]
+将式 (4.48) 的不等式约束改写为 $1 - y_i(x_i^T \beta + \beta_0) \le 0$，引入非负 Lagrange 乘子 $\alpha_i \ge 0$（$i = 1, \dots, N$），即得 Lagrange 原问题函数 (4.49)：
+\[
+L_P = \frac{1}{2}\|\beta\|^2 - \sum_{i=1}^{N} \alpha_i \bigl[y_i(x_i^T \beta + \beta_0) - 1\bigr].
+\]
+
+第一步，固定 $\alpha_i \ge 0$，对 $\beta$ 与 $\beta_0$ 求偏导并置零（用到 $\frac{\partial (\frac{1}{2}\|\beta\|^2)}{\partial \beta} = \beta$ 与 $\frac{\partial (x_i^T \beta)}{\partial \beta} = x_i$）：
+\begin{align*}
+\frac{\partial L_P}{\partial \beta} &= \beta - \sum_{i=1}^{N} \alpha_i y_i x_i = 0, \tag*{\small （对 $\beta$ 求梯度置零）} \\
+\beta &= \sum_{i=1}^{N} \alpha_i y_i x_i, \tag*{\small （移项，即式 (4.50)）} \\
+\frac{\partial L_P}{\partial \beta_0} &= -\sum_{i=1}^{N} \alpha_i y_i = 0, \tag*{\small （对 $\beta_0$ 求偏导置零）} \\
+0 &= \sum_{i=1}^{N} \alpha_i y_i. \tag*{\small （消去负号，即式 (4.51)）}
+\end{align*}
+
+第二步，在式 (4.50)--(4.51) 成立的条件下，将其代回式 (4.49) 消去原变量 $(\beta, \beta_0)$，所得关于 $\alpha$ 的函数即为 Wolfe 对偶 $L_D$：
+\begin{align*}
+L_D = L_P
+&= \frac{1}{2}\beta^T \beta - \sum_{i=1}^{N} \alpha_i y_i x_i^T \beta - \beta_0 \sum_{i=1}^{N} \alpha_i y_i + \sum_{i=1}^{N} \alpha_i \tag*{\small （展开式 (4.49) 中的方括号）} \\
+&= \frac{1}{2}\beta^T \beta - \left(\sum_{i=1}^{N} \alpha_i y_i x_i\right)^T \beta - 0 + \sum_{i=1}^{N} \alpha_i \tag*{\small （代入式 (4.51)：$\sum_{i=1}^{N} \alpha_i y_i = 0$，消去 $\beta_0$ 项）} \\
+&= \frac{1}{2}\beta^T \beta - \beta^T \beta + \sum_{i=1}^{N} \alpha_i \tag*{\small （代入式 (4.50)：$\sum_{i=1}^{N} \alpha_i y_i x_i = \beta$）} \\
+&= \sum_{i=1}^{N} \alpha_i - \frac{1}{2}\beta^T \beta \tag*{\small （合并 $\frac{1}{2}\beta^T \beta - \beta^T \beta$）} \\
+&= \sum_{i=1}^{N} \alpha_i - \frac{1}{2}\left(\sum_{i=1}^{N} \alpha_i y_i x_i\right)^T \left(\sum_{k=1}^{N} \alpha_k y_k x_k\right) \tag*{\small （再次代入式 (4.50)，以 $i, k$ 区分两重求和）} \\
+&= \sum_{i=1}^{N} \alpha_i - \frac{1}{2}\sum_{i=1}^{N}\sum_{k=1}^{N} \alpha_i \alpha_k y_i y_k x_i^T x_k. \tag*{\small （展开双线性内积，即式 (4.52)）}
+\end{align*}
+式 (4.52) 的约束条件同时包含 $\alpha_i \ge 0$（来自不等式约束的非负乘子要求）与 $\sum_{i=1}^{N} \alpha_i y_i = 0$（来自式 (4.51)；若不满足该等式，则令 $\beta_0 \to \pm\infty$ 可使 $L_P \to -\infty$，对偶函数取 $-\infty$，这样的 $\alpha$ 不必考虑）。
+\end{supderiv}
+通过在正象限中最大化 $L_D$ 即可求得解；这是一个更简单的凸优化问题，可用标准软件求解。此外，解还必须满足 Karush--Kuhn--Tucker 条件，其中包括式 (4.50)、(4.51)、(4.52) 以及
+\begin{equation}
+  \alpha_i [y_i (x_i^T \beta + \beta_0) - 1] = 0\ \forall i. \tag{4.53}
+\end{equation}
+由此我们可以看出：
+\begin{itemize}
+  \item 若 $\alpha_i > 0$，则 $y_i(x_i^T \beta + \beta_0) = 1$，即 $x_i$ 位于平板的边界上；
+  \item 若 $y_i(x_i^T \beta + \beta_0) > 1$，则 $x_i$ 不在平板的边界上，且 $\alpha_i = 0$。
+\end{itemize}
+由式 (4.50) 我们可以看出，解向量 $\beta$ 表示为\term{支持点}{support point} $x_i$ 的线性组合——即通过 $\alpha_i > 0$ 界定在平板边界上的那些点。图 4.16 展示了我们这一简单示例的最优分离超平面；其中有三个支持点。同样，$\beta_0$ 可通过对任意一个支持点求解式 (4.53) 得到。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-16.pdf}   % book: Figure 4.16
+  \caption{与图 4.14 相同的数据。阴影区域界定了分离两类的最大间隔。图中标出了三个支持点，它们位于间隔的边界上，而最优分离超平面（蓝色直线）平分该平板。图中还给出了使用 logistic 回归找到的边界（红色直线），它与最优分离超平面非常接近（见 12.3.3 节）。}
+\end{figure}
+
+最优分离超平面给出用于对新观测分类的函数 $\hat{f}(x) = x^T\hat{\beta} + \hat{\beta}_0$：
+\begin{equation}
+  \hat{G}(x) = \operatorname{sign}\hat{f}(x). \tag{4.54}
+\end{equation}
+
+尽管按构造不会有任何训练观测落入间隔之内，但对测试观测而言却未必如此。直观想法是，训练数据上的大间隔会在测试数据上带来良好的分离。
+
+用支持点来刻画解的方式似乎表明，最优超平面更关注起关键作用的点，且对模型误设更为稳健。另一方面，LDA 的解依赖于全部数据，甚至包括远离决策边界的点。不过应当注意，识别这些支持点仍需使用全部数据。当然，如果各类别确实服从 Gaussian 分布，那么 LDA 是最优的，而分离超平面则会因关注类别边界处（噪声更大）的数据而付出代价。
+
+图 4.16 中还给出了该问题通过极大似然拟合得到的 logistic 回归解。在本例中，两个解十分相似。当分离超平面存在时，logistic 回归总能找到它，因为此时对数似然可被推向 $0$（习题 4.5）。logistic 回归解与分离超平面解还共有其他一些定性特征。其系数向量由零均值线性化响应对输入特征作加权最小二乘拟合确定，且靠近决策边界的点比远离边界的点具有更大的权重。
+
+当数据不可分时，该问题不存在可行解，因此需要另一种表述形式。同样，人们可以通过基变换来扩张空间，但这可能因过拟合而导致人为分离。在第 12 章中，我们将讨论一种更具吸引力的替代方法，称为\term{支持向量机}{support vector machine}，它允许重叠，但会最小化对这种重叠程度的某种度量。

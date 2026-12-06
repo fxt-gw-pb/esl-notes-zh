@@ -1,0 +1,9 @@
+% 第 6 章习题解答提要：只写标“推荐”的几道，每道几句思路（见 STYLE.md 第 6 节末）
+\subsection*{第 6 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[6.2] 关键一点：$k$ 次局部多项式回归能把任何次数不超过 $k$ 的多项式原样拟合出来。取 $y_i = (x_i - x_0)^j$（$j \le k$），加权最小二乘的残差为 0，在 $x_0$ 处的拟合值是 $(x_0 - x_0)^j$，即 $b_0(x_0) = 1$，$1 \le j \le k$ 时 $b_j(x_0) = 0$。代回类似式 (6.10) 的展开，偏倚只剩 $k + 1$ 阶及更高阶导数的项。
+  \item[6.5] 局部常数时每类只有一个参数 $\beta_{j0}$，(6.19) 是以 $K_\lambda(x_0, x_i)$ 为权重的多项分布对数似然。它的极大似然解给出的各类概率等于加权的类别比例 $\sum_i K_\lambda(x_0, x_i) I(g_i = j) / \sum_i K_\lambda(x_0, x_i)$，正是对指示变量 $I(g_i = j)$ 的 Nadaraya--Watson 平滑。
+  \item[6.7] 固定度量带宽下，在 $x_i$ 处删去第 $i$ 个点，等于在这一次局部加权最小二乘里把它的权重置 0。用加权最小二乘的删一公式（或仿照习题 5.13 的论证），得 $y_i - \hat{f}^{(-i)}(x_i) = (y_i - \hat{f}(x_i))/(1 - S_{ii})$，其中 $S_{ii} = l_i(x_i)$。自适应最近邻带宽下删点会改变窗口，这个公式只是近似。
+  \item[6.9] (a) 朴素贝叶斯假定类内各特征独立，由此推出对数比值可加；GAM 只假定对数比值可加，条件更弱。(b) 朴素贝叶斯分别估计每类每个特征的边际密度，$g_{\ell k}$ 由边际密度之比得到，不顾特征间的相关；GAM 最大化条件似然，各 $g$ 联合估计，会相互调整。全是离散变量时，GAM 就是各变量取哑变量主效应的 logistic 回归，形式与朴素贝叶斯相同，只是系数的估计方法不同。
+  \item[6.10] $y_i^*$ 与 $y_i$ 有相同的均值和方差、彼此独立，所以 $\mathrm{E}(y_i^* - \hat{f}_i)^2 = \mathrm{E}(y_i - \hat{f}_i)^2 + 2\,\mathrm{Cov}(y_i, \hat{f}_i)$。$\hat{\mathbf{f}} = \mathbf{S}_\lambda \mathbf{y}$ 给出 $\mathrm{Cov}(y_i, \hat{f}_i) = \sigma^2 (\mathbf{S}_\lambda)_{ii}$，对 $i$ 求平均即得 (6.35)。
+\end{description}

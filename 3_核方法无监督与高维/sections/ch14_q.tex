@@ -1,0 +1,62 @@
+\subsection{多维缩放}
+
+自组织映射以及主曲线与主曲面都将 $\mathbb{R}^p$ 中的数据点映射到低维流形上。\term{多维缩放}{multidimensional scaling}（MDS）的目标与此类似，但处理这一问题的方式略有不同。
+
+我们从观测 $x_1, x_2, \ldots, x_N \in \mathbb{R}^p$ 出发，记 $d_{ij}$ 为观测 $i$ 与 $j$ 之间的距离。我们通常选择欧氏距离 $d_{ij} = \|x_i - x_j\|$，但也可以使用其他距离。此外，在某些应用中，我们甚至可能没有数据点 $x_i$，而只有某种\emph{相异度}度量 $d_{ij}$（见 14.3.10 节）。例如，在一项品酒试验中，$d_{ij}$ 可以表示某位研究对象评判酒 $i$ 与酒 $j$ 差异大小的度量，且该研究对象对每一对酒 $i, j$ 都给出这样的度量。MDS 只需要相异度 $d_{ij}$；相比之下，SOM 以及主曲线与主曲面则需要数据点 $x_i$。
+
+多维缩放寻找取值 $z_1, z_2, \ldots, z_N \in \mathbb{R}^k$，以最小化所谓\term{应力函数}{stress function}\footnote{有些作者将应力定义为 $S_M$ 的平方根；由于这不影响优化，我们保留平方形式，以便更简便地与其他准则比较。}
+\begin{equation}
+  S_M(z_1, z_2, \ldots, z_N) = \sum_{i \neq i'} (d_{ii'} - \|z_i - z_{i'}\|)^2. \tag{14.98}
+\end{equation}
+这称为\term{最小二乘缩放}{least squares scaling}或\term{Kruskal--Shepard 缩放}{Kruskal--Shepard scaling}。\footnote{译注：原书这里和下文的“Shepard--Kruskal 非度量缩放”都把 Shepard 印作 Shephard。指的是心理学家 R.~N.~Shepard。}其思想是寻找数据的低维表示，尽可能好地保持两两距离。注意，这里近似的是距离本身，而非平方距离（因此代数运算会稍繁琐一些）。使用梯度下降算法最小化 $S_M$。
+
+最小二乘缩放的一种变体是所谓\term{Sammon 映射}{Sammon mapping}，它最小化
+\begin{equation}
+  S_{Sm}(z_1, z_2, \ldots, z_N) = \sum_{i \neq i'} \frac{(d_{ii'} - \|z_i - z_{i'}\|)^2}{d_{ii'}}. \tag{14.99}
+\end{equation}
+这里更侧重于保持较小的两两距离。
+
+在\term{经典缩放}{classical scaling}中，我们改从相似度 $s_{ii'}$ 出发：通常采用中心化内积 $s_{ii'} = \langle x_i - \bar{x}, x_{i'} - \bar{x} \rangle$。此时问题是在 $z_1, z_2, \ldots, z_N \in \mathbb{R}^k$ 上最小化
+\begin{equation}
+  S_C(z_1, z_2, \ldots, z_N) = \sum_{i, i'} (s_{ii'} - \langle z_i - \bar{z}, z_{i'} - \bar{z} \rangle)^2. \tag{14.100}
+\end{equation}
+这很有吸引力，因为它存在用特征向量表示的显式解：见习题 14.11。如果我们手头是距离而非内积，只要这些距离是\emph{欧氏}的\footnote{如果一个 $N \times N$ 距离矩阵的元素表示某个维数的空间中 $N$ 个点之间的两两欧氏距离，则称该距离矩阵是欧氏的。}，就可以将它们转换为中心化内积；见第 18 章的式 (18.31)（原书第 671 页）。如果相似度实际上就是中心化内积，经典缩放便与主成分完全等价，而主成分本质上是一种线性降维技术。经典缩放不等价于最小二乘缩放；二者的损失函数不同，而且映射可以是非线性的。
+
+\begin{supderiv}[补充推导：从距离到中心化内积（双重中心化）]
+记中心化内积 $s_{ii'} = \langle x_i - \bar{x}, x_{i'} - \bar{x} \rangle$（即式 (14.100) 中的 $s_{ii'}$），$T = \sum_i s_{ii}$。欧氏距离满足 $d_{ii'}^2 = s_{ii} + s_{i'i'} - 2s_{ii'}$，且 $\sum_{i'} s_{ii'} = 0$（因为 $\sum_{i'}(x_{i'} - \bar{x}) = 0$）。对 $i'$、对 $i$、对两者分别求平均：
+\[
+  \bar{d}^2_{i\cdot} = s_{ii} + T/N, \qquad \bar{d}^2_{\cdot i'} = s_{i'i'} + T/N, \qquad \bar{d}^2_{\cdot\cdot} = 2T/N .
+\]
+代回去消掉 $s_{ii}$、$s_{i'i'}$ 和 $T$，得
+\[
+  s_{ii'} = -\tfrac{1}{2}\bigl(d_{ii'}^2 - \bar{d}^2_{i\cdot} - \bar{d}^2_{\cdot i'} + \bar{d}^2_{\cdot\cdot}\bigr),
+  \qquad \text{即}\quad \mathbf{S} = -\tfrac{1}{2}(\mathbf{I} - \mathbf{M})\mathbf{D}^{(2)}(\mathbf{I} - \mathbf{M}), \quad \mathbf{M} = \mathbf{1}\mathbf{1}^T/N,
+\]
+$\mathbf{D}^{(2)}$ 的元素是 $d_{ii'}^2$。这就是第 18 章式 (18.31) 的做法（那里先乘 $-\tfrac{1}{2}$ 得到 $\mathbf{B}$，再对行、列各减去平均，即双重中心化，结果相同，记作 $\tilde{\mathbf{K}}$）。距离是欧氏的，当且仅当 $\mathbf{S}$ 半正定。对任意相异度照样可以算 $\mathbf{S}$，但它可能有负特征值，这时没有哪组点的距离恰好等于 $d_{ii'}$；常见的做法是只用正特征值（R 的 \texttt{cmdscale}），或给所有 $d_{ii'}$（$i \ne i'$）加一个常数使 $\mathbf{S}$ 半正定（\texttt{cmdscale(add = TRUE)}）。由 $\mathbf{S}$ 求坐标是习题 14.11。
+\end{supderiv}
+
+最小二乘缩放和经典缩放称为\term{度量缩放}{metric scaling}方法，因为它们近似的是实际的相异度或相似度。\term{Shepard--Kruskal 非度量缩放}{Shepard--Kruskal nonmetric scaling}实际上只用到秩。非度量缩放旨在对 $z_i$ 以及任意递增函数 $\theta$ 最小化应力函数
+\begin{equation}
+  S_{NM}(z_1, z_2, \ldots, z_N) = \frac{\sum_{i \neq i'} \bigl[ \|z_i - z_{i'}\| - \theta(d_{ii'}) \bigr]^2}{\sum_{i \neq i'} \|z_i - z_{i'}\|^2}. \tag{14.101}
+\end{equation}
+固定 $\theta$ 时，我们用梯度下降对 $z_i$ 最小化。固定 $z_i$ 时，采用保序回归方法寻找 $\|z_i - z_{i'}\|$ 的最佳单调近似 $\theta(d_{ii'})$。反复迭代这些步骤，直至解趋于稳定。
+
+与自组织映射和主曲面一样，多维缩放也在低维坐标系中表示高维数据。主曲面和 SOM 更进一步，用低维流形近似原始数据，并在这一低维坐标系下对其参数化。在主曲面和 SOM 中，原特征空间中相近的点应当映射到流形上相近的位置，但特征空间中相距很远的点也可能映射到相近的位置。这在多维缩放中不太可能发生，因为它明确试图保持所有两两距离。
+
+图 14.43 展示了半球数据例子经经典缩放得到的前两个 MDS 坐标。各个类明显分开，红色类更为紧凑的特点也清晰可见。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-43.pdf}   % book: Figure 14.43
+  \caption{半球数据经经典多维缩放得到的前两个坐标。}
+\end{figure}
+
+\begin{supfig}{同一张国家相异度表上的三种缩放}
+\supgraphic[0.98]{S19-mds.pdf}
+代码见 \texttt{code/supfig\_S19.py}（\texttt{mds}，约 5 秒）。数据是表 14.3 的 12 国相异度（14.3.10 节），颜色是图 14.10 的 3 个 $K$ 中心点类（中心为古巴、美国、扎伊尔）。(b)(c) 已用 Procrustes 变换（14.5.1 节，平移、旋转和缩放）对齐到 (a)，只为便于比较。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a)(d) 经典缩放：双重中心化矩阵有 3 个负特征值（最负的为 $-7.4$，最大的特征值为 72.5），这些相异度不完全是欧氏的；前两个特征值占正特征值之和的 62\%。经典缩放相当于投影，会把一些点压到一起：法国与以色列的相异度是 3.92，在 (a) 中挨得很近（二维距离 0.42）。
+  \item (b) Sammon 映射的式 (14.99) 除以 $d_{ii'}$，小相异度的误差权重更大，西方国家一组被拉开：相异度最小的 15 对，二维距离（按整体比例缩放后）的相对误差平均为 0.28，经典缩放为 0.62。
+  \item (c)(e) 非度量缩放只要求二维距离与相异度的次序一致。(e) 中绿色阶梯是式 (14.101) 里的单调函数 $\theta$；它在小相异度处几乎是平的：相异度在 2.2 到 3.9 之间的许多对国家，二维距离差不多。三种方法的大格局（三个类的相对位置）相同。
+\end{itemize}
+\end{supfig}

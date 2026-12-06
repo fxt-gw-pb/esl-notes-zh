@@ -1,0 +1,71 @@
+\subsection{文献注记}
+
+交叉验证的主要参考文献是 Stone（1974）、Stone（1977）和 Allen（1974）。AIC 由 Akaike（1973）提出，而 BIC 由 Schwarz（1978）引入。Madigan 与 Raftery（1994）概述了贝叶斯模型选择。MDL 准则源自 Rissanen（1983）。Cover 与 Thomas（1991）对编码理论与复杂度作了很好的阐述。Vapnik（1996）介绍了 VC 维。Stone（1977）证明了 AIC 与留一交叉验证渐近等价。Golub 等（1979）与 Wahba（1980）介绍了广义交叉验证；关于这一主题的进一步讨论可参见 Wahba（1990）的专著。另见 Hastie 与 Tibshirani（1990）第 3 章。自助法由 Efron（1979）提出；概述可参见 Efron 与 Tibshirani（1993）。Efron（1983）提出了若干预测误差的自助法估计，包括乐观度估计与 0.632 估计。Efron（1986）比较了错误率的 CV、GCV 与自助法估计。Breiman 与 Spector（1992）、Breiman（1992）、Shao（1996）、Zhang（1993）和 Kohavi（1995）研究了交叉验证与自助法在模型选择中的应用。0.632+ 估计量由 Efron 与 Tibshirani（1997）提出。
+
+Cherkassky 与 Ma（2003）发表了一项关于回归中 SRM 模型选择性能的研究，以回应我们在 7.9.1 节中的研究。他们抱怨我们对 SRM 不公平，因为我们未能正确应用它。我们的回应见于该期刊的同一期（Hastie 等，2003）。
+
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{7.\arabic*}, leftmargin=*]
+  \item 推导样本内误差的估计式 (7.24)。
+
+  \item 对于 $Y \in \{0, 1\}$ 且 $\Pr(Y = 1 \mid x_0) = f(x_0)$ 的 0--1 损失，证明
+  \begin{align}
+    \mathrm{Err}(x_0) &= \Pr(Y \neq \hat{G}(x_0) \mid X = x_0) \notag \\
+                      &= \mathrm{Err}_{\mathrm{B}}(x_0) + |2f(x_0) - 1|\Pr(\hat{G}(x_0) \neq G(x_0) \mid X = x_0), \tag{7.62}
+  \end{align}
+  其中 $\hat{G}(x) = I(\hat{f}(x) > \frac{1}{2})$，$G(x) = I(f(x) > \frac{1}{2})$ 为贝叶斯分类器，$\mathrm{Err}_{\mathrm{B}}(x_0) = \Pr(Y \neq G(x_0) \mid X = x_0)$ 为 $x_0$ 处不可约的\term{贝叶斯错误率}{Bayes error}。利用近似 $\hat{f}(x_0) \sim N(\mathrm{E}\hat{f}(x_0), \mathrm{Var}(\hat{f}(x_0)))$，证明
+  \begin{equation}
+    \Pr(\hat{G}(x_0) \neq G(x_0) \mid X = x_0) \approx \Phi\left(\frac{\mathrm{sign}(\frac{1}{2} - f(x_0))(\mathrm{E}\hat{f}(x_0) - \frac{1}{2})}{\sqrt{\mathrm{Var}(\hat{f}(x_0))}}\right). \tag{7.63}
+  \end{equation}
+  上式中，
+  \[
+    \Phi(t) = \frac{1}{\sqrt{2\pi}} \int_{-\infty}^{t} \exp(-t^2/2)\,dt,
+  \]
+  为 Gaussian 累积分布函数。这是一个递增函数，在 $t = -\infty$ 处取值为 $0$，在 $t = +\infty$ 处取值为 $1$。
+
+  我们可以把 $\mathrm{sign}(\frac{1}{2} - f(x_0))(\mathrm{E}\hat{f}(x_0) - \frac{1}{2})$ 视为一种\term{边界偏倚}{boundary-bias}项，因为它对真实 $f(x_0)$ 的依赖仅在于 $f(x_0)$ 落在边界（$\frac{1}{2}$）的哪一侧。另请注意，偏倚与方差是以乘性而非加性方式结合的。若 $\mathrm{E}\hat{f}(x_0)$ 与 $f(x_0)$ 位于 $\frac{1}{2}$ 的同一侧，则偏倚为负，减小方差将降低误分类误差。另一方面，若 $\mathrm{E}\hat{f}(x_0)$ 与 $f(x_0)$ 位于 $\frac{1}{2}$ 的异侧，则偏倚为正，增大方差反而有利！这种增大会提高 $\hat{f}(x_0)$ 落到 $\frac{1}{2}$ 正确一侧的概率（Friedman，1997）。
+
+  \item \recmark{} 设 $\hat{\mathbf{f}} = \mathbf{S}\mathbf{y}$ 为 $\mathbf{y}$ 的线性平滑。
+  \begin{enumerate}[label=(\alph*)]
+    \item 设 $S_{ii}$ 为 $\mathbf{S}$ 的第 $i$ 个对角元素。证明：对于由最小二乘投影和三次平滑样条得到的 $\mathbf{S}$，交叉验证残差可写作
+    \begin{equation}
+      y_i - \hat{f}^{-i}(x_i) = \frac{y_i - \hat{f}(x_i)}{1 - S_{ii}}. \tag{7.64}
+    \end{equation}
+
+    \item 利用这一结果证明 $|y_i - \hat{f}^{-i}(x_i)| \ge |y_i - \hat{f}(x_i)|$。
+
+    \item 对任意平滑器 $\mathbf{S}$，找出使式 (7.64) 成立的一般条件。
+  \end{enumerate}
+
+  \item \recmark{} 考虑平方误差损失下的样本内预测误差 (7.18) 与训练误差 $\overline{\mathrm{err}}$：
+  \begin{align*}
+    \mathrm{Err}_{\mathrm{in}} &= \frac{1}{N} \sum_{i=1}^{N} \mathrm{E}_{Y^0}(Y_i^0 - \hat{f}(x_i))^2 \\
+    \overline{\mathrm{err}} &= \frac{1}{N} \sum_{i=1}^{N} (y_i - \hat{f}(x_i))^2.
+  \end{align*}
+  在每个表达式中分别加减 $f(x_i)$ 与 $\mathrm{E}\hat{f}(x_i)$ 并展开，从而证明训练误差的平均乐观度为
+  \[
+    \frac{2}{N} \sum_{i=1}^{N} \mathrm{Cov}(\hat{y}_i, y_i),
+  \]
+  即式 (7.21) 所给出的结果。
+
+  \item \recmark{} 对于线性平滑器 $\hat{\mathbf{y}} = \mathbf{S}\mathbf{y}$，证明
+  \begin{equation}
+    \sum_{i=1}^{N} \mathrm{Cov}(\hat{y}_i, y_i) = \mathrm{trace}(\mathbf{S})\sigma_{\varepsilon}^2, \tag{7.65}
+  \end{equation}
+  这为将其用作有效参数个数提供了依据。
+
+  \item 证明：对于加性误差模型，$k$ 近邻回归拟合的有效自由度为 $N/k$。
+
+  \item 利用近似 $1/(1 - x)^2 \approx 1 + 2x$，揭示式 (7.26) 的 $C_p$/AIC 与式 (7.52) 的 GCV 之间的关系，二者的主要区别在于估计噪声方差 $\sigma_{\varepsilon}^2$ 所用的模型。
+
+  \item 证明：函数集 $\{I(\sin(\alpha x) > 0)\}$ 可以打散直线上的如下各点：
+  \begin{equation}
+    z^1 = 10^{-1}, \ldots, z^\ell = 10^{-\ell}, \tag{7.66}
+  \end{equation}
+  对任意 $\ell$ 均成立。因此，函数类 $\{I(\sin(\alpha x) > 0)\}$ 的 VC 维是无穷的。
+
+  \item \recmark{} 对第 3 章的前列腺癌数据执行最优子集线性回归分析，如表 3.3（左起第 3 列）所示。计算预测误差的 AIC、BIC、5 折与 10 折交叉验证以及 0.632 自助法估计。讨论所得结果。
+
+  \item \recmark{} 参考 7.10.3 节的例子，现改为假定全部 $p$ 个预测变量均为二分类变量，因而无须估计切分点。预测变量与类别标签同前文一样相互独立。那么当 $p$ 非常大时，我们很可能找到一个能将全部训练数据完美切分的预测变量，从而它也将完美切分验证数据（数据的五分之一）。该预测变量的交叉验证误差因此为零。这是否意味着在此情形下交叉验证无法给出测试误差的良好估计？［本题由 Li Ma 提出。］
+\end{enumerate}

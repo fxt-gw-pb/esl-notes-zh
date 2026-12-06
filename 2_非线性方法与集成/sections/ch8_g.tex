@@ -1,0 +1,43 @@
+\subsection{文献注记}
+
+关于经典统计推断的著作很多：Cox 与 Hinkley（1974）以及 Silvey（1975）给出了非技术性的阐述。自助法由 Efron（1979）提出，Efron 与 Tibshirani（1993）以及 Hall（1992）对此作了更全面的介绍。Gelman 等（1995）是一部优秀的现代贝叶斯推断著作。Neal（1996）对贝叶斯方法在神经网络中的应用作了清晰阐述。Gibbs 抽样在统计学中的应用归功于 Geman 与 Geman（1984）以及 Gelfand 与 Smith（1990），Tanner 与 Wong（1987）也有相关工作。Spiegelhalter 等（1996）讨论了马尔可夫链蒙特卡罗方法，包括 Gibbs 抽样与 Metropolis--Hastings 算法。EM 算法由 Dempster 等（1977）提出；正如该文讨论者所指出的，此前已有大量相关工作。Neal 与 Hinton（1998）阐明了将 EM 视为惩罚完整数据对数似然的联合最大化方案这一视角；他们将更早注意到这一联系的功劳归于 Csiszar 与 Tusnády（1984）以及 Hathaway（1986）。Breiman（1996a）提出了 bagging。堆叠由 Wolpert（1992）提出；Breiman（1996b）给出了面向统计学家的易懂讨论。Leblanc 与 Tibshirani（1996）描述了基于自助法的堆叠变体。贝叶斯框架下的模型平均近来由 Madigan 与 Raftery（1994）倡导。Tibshirani 与 Knight（1999）提出了 bumping。
+
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{8.\arabic*}, leftmargin=*]
+  \item \recmark{} 设 $r(y)$ 与 $q(y)$ 为概率密度函数。Jensen 不等式指出，对随机变量 $X$ 与凸函数 $\phi(x)$，有 $\mathrm{E}[\phi(X)] \ge \phi[\mathrm{E}(X)]$。利用 Jensen 不等式证明，
+  \begin{equation}
+    \mathrm{E}_q \log[r(Y)/q(Y)] \tag{8.61}
+  \end{equation}
+  作为 $r(y)$ 的函数在 $r(y) = q(y)$ 时取得最大值。由此证明如式 (8.46) 下方所述的 $R(\theta, \theta) \ge R(\theta', \theta)$。
+
+  \item \recmark{} 考虑在满足 $\tilde{P}(\mathbf{Z}^m) \ge 0$ 且 $\sum_{\mathbf{Z}^m} \tilde{P}(\mathbf{Z}^m) = 1$ 的分布 $\tilde{P}(\mathbf{Z}^m)$ 上最大化对数似然 (8.48)。利用 Lagrange 乘子法证明，其解为条件分布 $\tilde{P}(\mathbf{Z}^m) = \Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta')$，如式 (8.49) 所示。
+
+  \item \recmark{} 利用如下关系论证估计 (8.50) 的合理性：
+  \[
+    \Pr(A) = \int \Pr(A \mid B)\,d(\Pr(B)).
+  \]
+
+  \item \recmark{} 考虑 8.7 节的 bagging 方法。设我们的估计 $\hat{f}(x)$ 为 8.2.1 节的 B 样条平滑器 $\hat{\mu}(x)$。考虑将式 (8.6) 的参数自助法应用于该估计量。证明：若我们利用参数自助法生成自助样本，对 $\hat{f}(x)$ 应用 bagging，则当 $B \to \infty$ 时，bagging 估计 $\hat{f}_{\mathrm{bag}}(x)$ 收敛于原始估计 $\hat{f}(x)$。
+
+  \item 对图 10.4 中的每一种损失函数，提出将其推广到多于两个类别的方案，并设计恰当的图形对它们进行比较。
+
+  \item \recmark{} 考虑图 5.6 中的骨矿物质密度数据。
+  \begin{enumerate}[label=(\alph*)]
+    \item 以年龄为自变量，对脊柱 BMD 的相对变化量拟合一条三次平滑样条。用交叉验证估计最优平滑程度，并为潜在函数构造逐点 90\% 置信带。
+    \item 利用式 (8.28) 计算真实函数的后验均值与协方差，并将后验带与 (a) 中所得置信带进行比较。
+    \item 如图 8.2 左下图那样，计算拟合曲线的 100 次自助重复，并将结果与 (a) 和 (b) 中所得结果进行比较。
+  \end{enumerate}
+
+  \item \recmark{} \emph{作为下界化算法的 EM}（Hunter 与 Lange，2004；Wu 与 Lange，2007）。如果对定义域中的所有 $x, y$ 均有
+  \begin{equation}
+    g(x, y) \le f(x), \quad g(x, x) = f(x), \tag{8.62}
+  \end{equation}
+  则称函数 $g(x, y)$ 将函数 $f(x)$ \emph{下界化}（minorize）。这对最大化 $f(x)$ 很有用，因为容易证明 $f(x)$ 在如下更新下非递减：
+  \begin{equation}
+    x^{s+1} = \operatorname{argmax}_x g(x, x^s). \tag{8.63}
+  \end{equation}
+  最小化函数 $f(x)$ 时，也有相应的\term{上界化}{majorization}定义。由此得到的算法称为 \term{MM 算法}{MM algorithms}，意为“下界化-最大化（Minorize-Maximize）”或“上界化-最小化（Majorize-Minimize）”。
+
+  证明 EM 算法（8.5.2 节）是 MM 算法的一个例子，它用 $Q(\theta', \theta) + \log \Pr(\mathbf{Z} \mid \theta) - Q(\theta, \theta)$ 将观测数据对数似然 $\ell(\theta'; \mathbf{Z})$ 下界化。（注意到只有第一项涉及相关参数 $\theta'$。）
+\end{enumerate}

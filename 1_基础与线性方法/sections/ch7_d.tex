@@ -1,0 +1,173 @@
+\subsection{有效参数个数}
+
+“参数个数”的概念可以推广，尤其适用于拟合中使用正则化的模型。假设我们将结局 $y_1, y_2, \ldots, y_N$ 堆叠为向量 $\mathbf{y}$，对预测值 $\hat{\mathbf{y}}$ 也作同样处理。那么，线性拟合方法就是可以写成下式的方法：
+\begin{equation}
+  \hat{\mathbf{y}} = \mathbf{S}\mathbf{y}, \tag{7.31}
+\end{equation}
+其中 $\mathbf{S}$ 为 $N \times N$ 矩阵，依赖于输入向量 $x_i$，但不依赖于 $y_i$。线性拟合方法包括基于原始特征或派生基集的线性回归，以及采用二次收缩的平滑方法，如岭回归和三次平滑样条。于是，有效参数个数定义为
+\begin{equation}
+  \mathrm{df}(\mathbf{S}) = \mathrm{trace}(\mathbf{S}), \tag{7.32}
+\end{equation}
+即 $\mathbf{S}$ 的对角元素之和（也称\term{有效自由度}{effective degrees-of-freedom}）。注意到，若 $\mathbf{S}$ 是投影到由 $M$ 个特征张成的基集上的正交投影矩阵，则 $\mathrm{trace}(\mathbf{S}) = M$。事实证明，$\mathrm{trace}(\mathbf{S})$ 恰好是 $C_p$ 统计量 (7.26) 中用以替代参数个数 $d$ 的正确量。若 $\mathbf{y}$ 来自加性误差模型 $Y = f(X) + \varepsilon$ 且 $\mathrm{Var}(\varepsilon) = \sigma_\varepsilon^2$，则可以证明 $\sum_{i=1}^N \mathrm{Cov}(\hat{y}_i, y_i) = \mathrm{trace}(\mathbf{S})\sigma_\varepsilon^2$，这启发了更一般的定义
+\begin{equation}
+  \mathrm{df}(\hat{\mathbf{y}}) = \frac{\sum_{i=1}^N \mathrm{Cov}(\hat{y}_i, y_i)}{\sigma_\varepsilon^2} \tag{7.33}
+\end{equation}
+（习题 7.4 和 7.5）。5.4.1 节（原书第 153 页）在平滑样条的语境下，为 $\mathrm{df} = \mathrm{trace}(\mathbf{S})$ 这一定义提供了更多直观理解。
+
+对于神经网络这类模型，我们最小化带有权重衰减惩罚（正则化）$\alpha \sum_m w_m^2$ 的误差函数 $R(w)$，此时有效参数个数具有如下形式：
+\begin{equation}
+  \mathrm{df}(\alpha) = \sum_{m=1}^M \frac{\theta_m}{\theta_m + \alpha}, \tag{7.34}
+\end{equation}
+其中 $\theta_m$ 是 Hessian 矩阵 $\partial^2 R(w)/\partial w \partial w^T$ 的特征值。如果我们在解处对误差函数作二次近似，便可由式 (7.32) 推出式 (7.34)（Bishop，1995）。
+
+\begin{supderiv}[补充推导：由二次近似与特征分解推导权重衰减的有效参数个数 (7.34)]
+先说明原书此处相差的一个因子 $2$：设 $w = (w_1, \ldots, w_M)^T$ 为参数向量，$R(w)$ 在无惩罚局部极小点 $w^*$（满足 $\nabla R(w^*) = 0$）处的 Hessian 矩阵记为 $\mathbf{H} = \partial^2 R(w)/\partial w \partial w^T\big|_{w = w^*}$（对称半正定，特征值 $\theta_1, \ldots, \theta_M \ge 0$）。若按 Bishop（1995）将权重衰减惩罚写作 $\frac{\alpha}{2}\sum_{m=1}^{M} w_m^2 = \frac{\alpha}{2}w^T w$（其 Hessian 为 $\alpha\mathbf{I}$），则推导得出原书式 (7.34)；若严格按原书正文写作 $\alpha\sum_{m=1}^{M} w_m^2$，惩罚项的 Hessian 为 $2\alpha\mathbf{I}$，以下各步中的 $\alpha$ 均须替换为 $2\alpha$，有效参数个数应为 $\mathrm{df}(\alpha) = \sum_{m=1}^{M}\frac{\theta_m}{\theta_m + 2\alpha}$。下文按惩罚项 $\frac{\alpha}{2}w^T w$ 推导。
+
+第一步，二次近似与正则化解的收缩形式。在 $w^*$ 处对 $R(w)$ 作二阶 Taylor 展开并加上惩罚项，记为 $\tilde{R}(w)$，令其梯度为零求正则化解 $\hat{w}_\alpha$（$\alpha > 0$ 保证 $\mathbf{H} + \alpha\mathbf{I}$ 正定可逆）：
+\begin{align*}
+\tilde{R}(w)
+&= R(w^*) + \frac{1}{2}(w - w^*)^T\mathbf{H}(w - w^*) + \frac{\alpha}{2}w^T w, \tag*{\small （二阶 Taylor 近似，因 $\nabla R(w^*) = 0$ 无一次项）} \\
+\frac{\partial \tilde{R}(w)}{\partial w}\bigg|_{w = \hat{w}_\alpha}
+&= \mathbf{H}(\hat{w}_\alpha - w^*) + \alpha\hat{w}_\alpha = 0, \tag*{\small （关于 $w$ 求导置零）} \\
+(\mathbf{H} + \alpha\mathbf{I})\hat{w}_\alpha
+&= \mathbf{H}w^*, \tag*{\small （合并含 $\hat{w}_\alpha$ 的项）} \\
+\hat{w}_\alpha
+&= (\mathbf{H} + \alpha\mathbf{I})^{-1}\mathbf{H}w^*. \tag*{\small （左乘 $(\mathbf{H} + \alpha\mathbf{I})^{-1}$）}
+\end{align*}
+
+第二步，特征分解与逐方向的收缩因子。因 $\mathbf{H}$ 实对称，作特征分解 $\mathbf{H} = \mathbf{Q}\symbf{\Theta}\mathbf{Q}^T$，其中 $\mathbf{Q}$ 为 $M \times M$ 正交矩阵（$\mathbf{Q}^T\mathbf{Q} = \mathbf{Q}\mathbf{Q}^T = \mathbf{I}$），$\symbf{\Theta} = \mathrm{diag}(\theta_1, \ldots, \theta_M)$。令旋转坐标 $u = \mathbf{Q}^T w$（相应地 $u^* = \mathbf{Q}^T w^*$，$\hat{u}_\alpha = \mathbf{Q}^T\hat{w}_\alpha$）：
+\begin{align*}
+\hat{w}_\alpha
+&= \big(\mathbf{Q}\symbf{\Theta}\mathbf{Q}^T + \alpha\mathbf{Q}\mathbf{Q}^T\big)^{-1}\mathbf{Q}\symbf{\Theta}\mathbf{Q}^T w^* \tag*{\small （代入 $\mathbf{H} = \mathbf{Q}\symbf{\Theta}\mathbf{Q}^T$ 与 $\mathbf{I} = \mathbf{Q}\mathbf{Q}^T$）} \\
+&= \mathbf{Q}(\symbf{\Theta} + \alpha\mathbf{I})^{-1}\mathbf{Q}^T\mathbf{Q}\symbf{\Theta}\mathbf{Q}^T w^* \tag*{\small （正交相似矩阵求逆）} \\
+&= \mathbf{Q}(\symbf{\Theta} + \alpha\mathbf{I})^{-1}\symbf{\Theta}\mathbf{Q}^T w^*, \tag*{\small （$\mathbf{Q}^T\mathbf{Q} = \mathbf{I}$）} \\
+\hat{u}_\alpha
+&= (\symbf{\Theta} + \alpha\mathbf{I})^{-1}\symbf{\Theta}u^*. \tag*{\small （两侧左乘 $\mathbf{Q}^T$，代入 $u = \mathbf{Q}^T w$）}
+\end{align*}
+于是每个特征方向 $m = 1, \ldots, M$ 各自按收缩因子 $\gamma_m = \frac{\theta_m}{\theta_m + \alpha} \in [0, 1]$ 缩放：$\hat{u}_{\alpha,m} = \frac{\theta_m}{\theta_m + \alpha}u_m^*$。曲率 $\theta_m \gg \alpha$ 的方向受数据约束强，$\gamma_m \approx 1$（近似计为 $1$ 个自由参数）；$\theta_m \ll \alpha$ 的平坦方向由惩罚主导，$\gamma_m \approx 0$（近似被收缩掉）。
+
+第三步，由式 (7.32) 导出式 (7.34)。对平方误差 $R(w) = \frac{1}{2}\sum_{i=1}^{N}(y_i - f(x_i; w))^2$，将训练点上的预测向量 $\mathbf{f}(w) = (f(x_1; w), \ldots, f(x_N; w))^T$ 在 $w^*$ 处线性化为 $\mathbf{f}(w) \approx \mathbf{f}(w^*) + \mathbf{J}(w - w^*)$（$J_{im} = \partial f(x_i; w)/\partial w_m\big|_{w^*}$ 为 $N \times M$ Jacobian 矩阵），Gauss--Newton 近似给出 $\mathbf{H} \approx \mathbf{J}^T\mathbf{J}$，局部线性平滑矩阵为 $\mathbf{S}_\alpha = \mathbf{J}(\mathbf{J}^T\mathbf{J} + \alpha\mathbf{I})^{-1}\mathbf{J}^T$。代入式 (7.32)：
+\begin{align*}
+\mathrm{df}(\alpha)
+&= \mathrm{trace}(\mathbf{S}_\alpha) = \mathrm{trace}\big(\mathbf{J}(\mathbf{J}^T\mathbf{J} + \alpha\mathbf{I})^{-1}\mathbf{J}^T\big) \tag*{\small （由式 (7.32) 代入局部平滑矩阵 $\mathbf{S}_\alpha$）} \\
+&= \mathrm{trace}\big((\mathbf{J}^T\mathbf{J} + \alpha\mathbf{I})^{-1}\mathbf{J}^T\mathbf{J}\big) \tag*{\small （迹的循环不变性 $\mathrm{trace}(\mathbf{A}\mathbf{B}) = \mathrm{trace}(\mathbf{B}\mathbf{A})$）} \\
+&= \mathrm{trace}\big((\mathbf{H} + \alpha\mathbf{I})^{-1}\mathbf{H}\big) \tag*{\small （代入 $\mathbf{H} \approx \mathbf{J}^T\mathbf{J}$）} \\
+&= \mathrm{trace}\big(\mathbf{Q}(\symbf{\Theta} + \alpha\mathbf{I})^{-1}\symbf{\Theta}\mathbf{Q}^T\big) \tag*{\small （代入特征分解）} \\
+&= \mathrm{trace}\big((\symbf{\Theta} + \alpha\mathbf{I})^{-1}\symbf{\Theta}\big) = \sum_{m=1}^{M} \frac{\theta_m}{\theta_m + \alpha}. \tag*{\small （正交相似不改变迹；对角元求和，即式 (7.34)）}
+\end{align*}
+
+与第 3 章岭回归式 (3.50) 对照：在线性模型 $f(x; \beta) = x^T\beta$ 中 $\mathbf{J} = \mathbf{X}$，无须线性化近似。若目标函数取 $\frac{1}{2}\|\mathbf{y} - \mathbf{X}\beta\|^2 + \frac{\lambda}{2}\|\beta\|^2$，则 $\mathbf{H} = \mathbf{X}^T\mathbf{X} = \mathbf{V}\mathbf{D}^2\mathbf{V}^T$（式 (3.48)），特征值 $\theta_j = d_j^2$、惩罚系数 $\alpha = \lambda$，式 (7.34) 直接还原为式 (3.50) 的 $\mathrm{df}(\lambda) = \sum_{j=1}^{p} \frac{d_j^2}{d_j^2 + \lambda}$。若按式 (3.41) 不带 $\frac{1}{2}$ 写作 $\|\mathbf{y} - \mathbf{X}\beta\|^2 + \lambda\|\beta\|^2$，则 $\mathbf{H} = 2\mathbf{X}^T\mathbf{X}$（$\theta_j = 2d_j^2$），惩罚项 Hessian 为 $2\lambda\mathbf{I}$，按上述修正形式 $\frac{\theta_j}{\theta_j + 2\lambda} = \frac{2d_j^2}{2d_j^2 + 2\lambda} = \frac{d_j^2}{d_j^2 + \lambda}$，因子 $2$ 恰好约去，同样与式 (3.50) 一致。
+\end{supderiv}
+
+\subsection{贝叶斯方法与 BIC}
+
+与 AIC 类似，\term{贝叶斯信息准则}{Bayesian information criterion, BIC}适用于通过最大化对数似然来拟合的情形。BIC 的一般形式为
+\begin{equation}
+  \mathrm{BIC} = -2 \cdot \mathrm{loglik} + (\log N) \cdot d. \tag{7.35}
+\end{equation}
+BIC 统计量（乘以 $1/2$）也称为 Schwarz 准则（Schwarz，1978）。
+
+在 Gaussian 模型下，假定方差 $\sigma_\varepsilon^2$ 已知，$-2 \cdot \mathrm{loglik}$ 等于 $\sum_i (y_i - \hat{f}(x_i))^2 / \sigma_\varepsilon^2$（相差一个常数），对平方误差损失而言即为 $N \cdot \overline{\mathrm{err}} / \sigma_\varepsilon^2$。于是我们可以写成
+\begin{equation}
+  \mathrm{BIC} = \frac{N}{\sigma_\varepsilon^2}\left[\overline{\mathrm{err}} + (\log N) \cdot \frac{d}{N}\sigma_\varepsilon^2\right]. \tag{7.36}
+\end{equation}
+因此，BIC 与 AIC（$C_p$）成比例，只是将因子 $2$ 替换为 $\log N$。假定 $N > e^2 \approx 7.4$，BIC 往往对复杂模型施以更重的惩罚，在选择时更偏好较简单的模型。与 AIC 一样，$\sigma_\varepsilon^2$ 通常由低偏倚模型的均方误差来估计。对于分类问题，采用多项对数似然并以交叉熵作为误差度量，同样会得到与 AIC 类似的关系。然而需注意，在 BIC 的语境中不会出现误分类误差度量，因为它不对应于任何概率模型下数据的对数似然。
+
+尽管与 AIC 相似，BIC 的出发点却截然不同。它源自模型选择的贝叶斯方法，下面我们对此加以介绍。
+
+假设我们有一组候选模型 $\mathcal{M}_m$（$m = 1, \ldots, M$）及其对应的模型参数 $\theta_m$，并希望从中选出一个最优模型。假定对每个模型 $\mathcal{M}_m$ 的参数都给定了先验分布 $\Pr(\theta_m \mid \mathcal{M}_m)$，则给定模型的后验概率为
+\begin{align}
+  \Pr(\mathcal{M}_m \mid \mathbf{Z}) &\propto \Pr(\mathcal{M}_m) \cdot \Pr(\mathbf{Z} \mid \mathcal{M}_m) \tag{7.37} \\
+  &\propto \Pr(\mathcal{M}_m) \cdot \int \Pr(\mathbf{Z} \mid \theta_m, \mathcal{M}_m)\Pr(\theta_m \mid \mathcal{M}_m)\,d\theta_m, \notag
+\end{align}
+其中 $\mathbf{Z}$ 表示训练数据 $\{x_i, y_i\}_1^N$。为比较两个模型 $\mathcal{M}_m$ 与 $\mathcal{M}_\ell$，我们构造后验比值
+\begin{equation}
+  \frac{\Pr(\mathcal{M}_m \mid \mathbf{Z})}{\Pr(\mathcal{M}_\ell \mid \mathbf{Z})} = \frac{\Pr(\mathcal{M}_m)}{\Pr(\mathcal{M}_\ell)} \cdot \frac{\Pr(\mathbf{Z} \mid \mathcal{M}_m)}{\Pr(\mathbf{Z} \mid \mathcal{M}_\ell)}. \tag{7.38}
+\end{equation}
+若该比值大于 $1$，我们选择模型 $m$，否则选择模型 $\ell$。最右端的量
+\begin{equation}
+  \mathrm{BF}(\mathbf{Z}) = \frac{\Pr(\mathbf{Z} \mid \mathcal{M}_m)}{\Pr(\mathbf{Z} \mid \mathcal{M}_\ell)} \tag{7.39}
+\end{equation}
+称为\term{贝叶斯因子}{Bayes factor}，即数据对后验比值的贡献。
+
+通常我们假定模型上的先验是均匀的，从而 $\Pr(\mathcal{M}_m)$ 为常数。我们需要某种方法来近似 $\Pr(\mathbf{Z} \mid \mathcal{M}_m)$。对式 (7.37) 中的积分作所谓 Laplace 近似，再经若干简化（Ripley，1996，第 64 页），可得
+\begin{equation}
+  \log \Pr(\mathbf{Z} \mid \mathcal{M}_m) = \log \Pr(\mathbf{Z} \mid \hat{\theta}_m, \mathcal{M}_m) - \frac{d_m}{2} \cdot \log N + O(1). \tag{7.40}
+\end{equation}
+这里 $\hat{\theta}_m$ 是极大似然估计值，$d_m$ 是模型 $\mathcal{M}_m$ 中自由参数的个数。如果我们将损失函数定义为
+\[
+  -2 \log \Pr(\mathbf{Z} \mid \hat{\theta}_m, \mathcal{M}_m),
+\]
+这便等价于式 (7.35) 中的 BIC 准则。
+
+因此，选择 BIC 最小的模型等价于选择（近似）后验概率最大的模型。但这一框架带给我们的还不止于此。如果我们对一组 $M$ 个模型计算 BIC 准则，得到 $\mathrm{BIC}_m$（$m = 1, 2, \ldots, M$），就可以将每个模型 $\mathcal{M}_m$ 的后验概率估计为
+\begin{equation}
+  \frac{e^{-\frac{1}{2} \cdot \mathrm{BIC}_m}}{\sum_{\ell=1}^M e^{-\frac{1}{2} \cdot \mathrm{BIC}_\ell}}. \tag{7.41}
+\end{equation}
+由此，我们不仅能够估计出最优模型，还可以评估所考虑各模型的相对优劣。
+
+\begin{supderiv}[补充推导：由 Laplace 近似推导式 (7.40)、BIC (7.35) 与后验模型概率 (7.41)]
+考虑含 $d_m$ 个自由参数 $\theta_m \in \mathbb{R}^{d_m}$ 的候选模型 $\mathcal{M}_m$，记对数似然 $\ell(\theta_m) = \log \Pr(\mathbf{Z} \mid \theta_m, \mathcal{M}_m)$，其极大似然估计值 $\hat{\theta}_m$ 满足 $\nabla \ell(\hat{\theta}_m) = 0$。记观测信息矩阵（对数似然在 $\hat{\theta}_m$ 处的负 Hessian 矩阵）为
+\[
+\mathbf{H}_N = -\frac{\partial^2 \ell(\theta_m)}{\partial \theta_m \partial \theta_m^T}\bigg|_{\theta_m = \hat{\theta}_m}.
+\]
+在正则条件下，$\mathbf{H}_N$ 为 $d_m \times d_m$ 对称正定矩阵，且单样本平均信息 $\bar{\mathbf{H}}_N = \frac{1}{N}\mathbf{H}_N$ 当 $N \to \infty$ 时收敛于正定常矩阵（即 $\mathbf{H}_N = N\bar{\mathbf{H}}_N$ 随 $N$ 线性增长）；参数先验密度 $\Pr(\theta_m \mid \mathcal{M}_m)$ 在 $\hat{\theta}_m$ 附近光滑、严格为正且不依赖 $N$。
+
+第一步，对式 (7.37) 的边际似然积分作 Laplace 近似，推出式 (7.40)。在 $\hat{\theta}_m$ 处对 $\ell(\theta_m)$ 作二阶 Taylor 展开：
+\[
+\ell(\theta_m) \approx \ell(\hat{\theta}_m) - \frac{1}{2}(\theta_m - \hat{\theta}_m)^T \mathbf{H}_N (\theta_m - \hat{\theta}_m).
+\]
+因 $\mathbf{H}_N = O(N)$，被积函数 $e^{\ell(\theta_m)}$ 高度集中在 $\hat{\theta}_m$ 附近宽度为 $O(N^{-1/2})$ 的邻域内，在此窄邻域中先验近似为常数 $\Pr(\hat{\theta}_m \mid \mathcal{M}_m)$（若改为在后验众数处展开 $\ell(\theta_m) + \log \Pr(\theta_m \mid \mathcal{M}_m)$，两者相差 $O(N^{-1})$，同样并入下文的 $O(1)$ 余项）。于是
+\begin{align*}
+\Pr(\mathbf{Z} \mid \mathcal{M}_m)
+&= \int \exp\big\{\ell(\theta_m)\big\}\,\Pr(\theta_m \mid \mathcal{M}_m)\,d\theta_m \tag*{\small （式 (7.37) 的边际似然积分）} \\
+&\approx \Pr(\hat{\theta}_m \mid \mathcal{M}_m)\,e^{\ell(\hat{\theta}_m)} \\
+&\quad \times \int_{\mathbb{R}^{d_m}} \exp\!\left(-\frac{1}{2}(\theta_m - \hat{\theta}_m)^T \mathbf{H}_N (\theta_m - \hat{\theta}_m)\right) d\theta_m \tag*{\small （二阶 Taylor 展开并将先验在 $\hat{\theta}_m$ 处提至积分外）} \\
+&= \Pr(\hat{\theta}_m \mid \mathcal{M}_m)\,e^{\ell(\hat{\theta}_m)}\,(2\pi)^{d_m/2}|\mathbf{H}_N|^{-1/2}. \tag*{\small （多元 Gaussian 密度积分为 $1$，取协方差 $\symbf{\Sigma} = \mathbf{H}_N^{-1}$）}
+\end{align*}
+对两侧取自然对数，利用 $d_m \times d_m$ 矩阵的行列式性质 $|N\bar{\mathbf{H}}_N| = N^{d_m}|\bar{\mathbf{H}}_N|$：
+\begin{align*}
+\log \Pr(\mathbf{Z} \mid \mathcal{M}_m)
+&\approx \ell(\hat{\theta}_m) + \log \Pr(\hat{\theta}_m \mid \mathcal{M}_m) \\
+&\quad + \frac{d_m}{2}\log(2\pi) - \frac{1}{2}\log|\mathbf{H}_N| \tag*{\small （两侧取自然对数）} \\
+&= \ell(\hat{\theta}_m) - \frac{1}{2}\log\big(N^{d_m}|\bar{\mathbf{H}}_N|\big) \\
+&\quad + \log \Pr(\hat{\theta}_m \mid \mathcal{M}_m) + \frac{d_m}{2}\log(2\pi) \tag*{\small （代入 $\mathbf{H}_N = N\bar{\mathbf{H}}_N$ 与 $|N\bar{\mathbf{H}}_N| = N^{d_m}|\bar{\mathbf{H}}_N|$）} \\
+&= \log \Pr(\mathbf{Z} \mid \hat{\theta}_m, \mathcal{M}_m) - \frac{d_m}{2}\log N + O(1), \tag*{\small （将与 $N$ 无关的有界项合并为 $O(1)$，即式 (7.40)）}
+\end{align*}
+其中并入 $O(1)$ 的项为 $\log \Pr(\hat{\theta}_m \mid \mathcal{M}_m) + \frac{d_m}{2}\log(2\pi) - \frac{1}{2}\log|\bar{\mathbf{H}}_N|$，随 $N \to \infty$ 保持有界，而前两项的量级分别为 $O(N)$ 与 $O(\log N)$。
+
+第二步，由式 (7.40) 推出 BIC 式 (7.35) 与后验模型概率式 (7.41)。记 $\mathrm{loglik} = \log \Pr(\mathbf{Z} \mid \hat{\theta}_m, \mathcal{M}_m)$，将式 (7.40) 两侧同乘 $-2$ 并略去 $O(1)$ 项：
+\[
+-2\log \Pr(\mathbf{Z} \mid \mathcal{M}_m) \approx -2\cdot \mathrm{loglik} + (\log N)\cdot d_m = \mathrm{BIC}_m,
+\]
+即式 (7.35)，故最小化 $\mathrm{BIC}_m$ 等价于近似最大化边际对数似然 $\log \Pr(\mathbf{Z} \mid \mathcal{M}_m)$。上式改写为 $\Pr(\mathbf{Z} \mid \mathcal{M}_m) \approx e^{-\frac{1}{2}\cdot \mathrm{BIC}_m}$；在均匀模型先验 $\Pr(\mathcal{M}_m) = 1/M$ 下，对式 (7.37) 按全部 $M$ 个候选模型归一化：
+\begin{align*}
+\Pr(\mathcal{M}_m \mid \mathbf{Z})
+&= \frac{\Pr(\mathcal{M}_m)\,\Pr(\mathbf{Z} \mid \mathcal{M}_m)}{\sum_{\ell=1}^{M} \Pr(\mathcal{M}_\ell)\,\Pr(\mathbf{Z} \mid \mathcal{M}_\ell)} \tag*{\small （由式 (7.37) 按全部候选模型归一化）} \\
+&= \frac{\Pr(\mathbf{Z} \mid \mathcal{M}_m)}{\sum_{\ell=1}^{M} \Pr(\mathbf{Z} \mid \mathcal{M}_\ell)} \tag*{\small （均匀先验下 $\Pr(\mathcal{M}_m)$ 分子分母消去）} \\
+&\approx \frac{e^{-\frac{1}{2}\cdot \mathrm{BIC}_m}}{\sum_{\ell=1}^{M} e^{-\frac{1}{2}\cdot \mathrm{BIC}_\ell}}, \tag*{\small （代入 $\Pr(\mathbf{Z} \mid \mathcal{M}_m) \approx e^{-\frac{1}{2}\cdot \mathrm{BIC}_m}$，即式 (7.41)）}
+\end{align*}
+由此得到各候选模型后验概率的 BIC 近似式 (7.41)。
+\end{supderiv}
+
+\begin{supfig}{Laplace 近似：$\frac{d}{2}\log N$ 从哪里来}
+\supgraphic[0.98]{S06-laplace.pdf}
+二项模型（只有 1 个参数 $\theta$），均匀先验，观测到的事件比例为 0.6。
+\begin{itemize}[leftmargin=1.5em]
+  \item 左图：似然函数（以极大值为 1）。$N$ 每增大 10 倍，峰宽缩小为 $1/\sqrt{10}$；虚线是 Laplace 近似用的正态曲线，$N$ 越大越贴合。边际似然 $\int \Pr(\mathbf{Z} \mid \theta)\Pr(\theta)\,d\theta$ 约等于“峰高 × 峰宽 × 先验密度”，峰高就是似然的极大值，峰宽 $\propto N^{-1/2}$，取对数后就多出 $-\frac{1}{2}\log N$。
+  \item 右图：对数边际似然减去极大对数似然，点是精确值（beta 函数），线是 Laplace 近似 $-\frac{1}{2}\log N + \frac{1}{2}\log(2\pi \cdot 0.6 \cdot 0.4)$。$N = 10$ 时两者为 $-1.015$ 与 $-0.946$，$N = 10000$ 时都是 $-4.400$。
+\end{itemize}
+模型有 $d$ 个参数时，每个方向各贡献一个 $N^{-1/2}$ 的峰宽，合起来就是式 (7.40) 中的 $-\frac{d}{2}\log N$；乘以 $-2$ 即 BIC 的惩罚 $d \log N$。
+\end{supfig}
+
+就模型选择而言，AIC 与 BIC 之间并无明确的取舍。作为选择准则，BIC 是渐近相合的。这意味着，给定一个包含真实模型的模型族，随着样本量 $N \to \infty$，BIC 选出正确模型的概率趋近于 $1$。AIC 则不然：当 $N \to \infty$ 时，它往往会选出过于复杂的模型。另一方面，在有限样本下，由于对复杂度的惩罚很重，BIC 常常选出过于简单的模型。
+
+\begin{supfig}{AIC 与 BIC：样本量变大时各选出什么}
+\supgraphic[0.98]{S06-aic-bic.pdf}
+设定：设计正交，$\sigma^2 = 1$ 已知，8 个嵌套的候选模型（依次多加一个变量），每个 $N$ 模拟 20000 次。
+\begin{itemize}[leftmargin=1.5em]
+  \item 左图：真模型只含前 3 个变量（系数 0.5、0.3、0.15），另外 5 个系数为 0。BIC 选对的比例从 $N = 20$ 时的 0.08 升到 $N = 10000$ 时的 0.997，这就是“渐近相合”；AIC 停在约 0.74，约 26\% 的情形多选了变量，$N$ 再大也不变。小样本时两者都常常选少（$N = 20$ 时 BIC 选少的比例为 0.89，AIC 为 0.73），BIC 更严重。
+  \item 右图：系数为 $0.6/j^{1.5}$（$j = 1, \ldots, 8$），逐个变小但都不为 0，没有“真模型”可选。纵轴是所选模型的预测误差除以最好的固定模型。$N \le 80$ 时 BIC 略好；样本量大了以后 AIC 明显更好（$N = 10000$ 时 1.06 对 2.11），因为 BIC 把那些小而真实的效应都删掉了。
+\end{itemize}
+所以，目的是找出少数真正起作用的变量、且样本量大时，BIC 合适；目的是预测、效应又多又小时（临床预测模型常是这样），AIC 一般更合适。
+\end{supfig}

@@ -1,0 +1,9 @@
+% S13b 章末：自测（第 16 章）。不与习题 16.1–16.4 重复。
+\begin{selftest}[自测与动手（第 16 章）]
+先自己做，再看书末附录的提示。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item \textbf{理论}：设每个基分类器 $T_k(x) \in \{-1, +1\}$，$f(x) = \sum_{k} \alpha_k T_k(x)$，$L_1$ 间隔 $m(f)$ 按式 (16.7) 定义。(a) 证明 $m(f) \le 1$，并说明等号成立需要什么条件；(b) 把所有 $\alpha_k$ 同乘一个正数 $c$，$m(f)$ 怎样变化？由此说明：在可分数据上一直最小化指数损失 $\sum_i e^{-y_i f(x_i)}$ 时，$\sum_k |\alpha_k|$ 会怎样变化，真正“收敛”的是什么。
+  \item \textbf{动手}：仿照图 16.6，在 \texttt{SAheart} 数据上用 \texttt{randomForest} 生成 500 棵树，用 \texttt{predict(..., predict.all = TRUE)} 取出每棵树的预测作为 $T_m(x)$，再用 \texttt{cv.glmnet}（\texttt{family = "binomial"}）按式 (16.9) 做 lasso 后处理。用外层 5 折交叉验证比较三者的偏差或 AUC：原始森林、后处理后的森林、主效应 logistic 回归。再把每棵树的样本换成不放回的一小部分（\texttt{replace = FALSE, sampsize = 50}）并限制树的规模（\texttt{maxnodes = 6}），重做一遍。
+  \item \textbf{迁移到医学数据}：一个团队在 800 名住院老人中用规则集成（16.3.2 节）预测 30 天内再入院，lasso 留下 12 条规则和 3 个线性项。他们在论文里写：“规则 ‘年龄 $> 78$ 且 eGFR $< 41$’ 的系数为 0.8，说明这一亚组的再入院风险是其他患者的 $e^{0.8} = 2.2$ 倍；这些切点由数据自动发现，可作为临床分层标准。”指出这段表述的问题，并说明要支持“可作为分层标准”还需要做什么。
+\end{enumerate}
+\end{selftest}

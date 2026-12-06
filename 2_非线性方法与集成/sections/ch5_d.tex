@@ -1,0 +1,191 @@
+\subsection{平滑样条}
+
+此处我们讨论一种样条基方法：通过采用最大结点集，彻底避免了结点选择问题，并以正则化控制拟合的复杂度。考虑如下问题：在所有具有二阶连续导数的函数 $f(x)$ 中，求使如下惩罚残差平方和最小的函数
+\begin{equation}
+  \mathrm{RSS}(f, \lambda) = \sum_{i=1}^{N} \{y_i - f(x_i)\}^2 + \lambda \int \{f''(t)\}^2\,dt, \tag{5.9}
+\end{equation}
+其中 $\lambda$ 是固定的\term{平滑参数}{smoothing parameter}。第一项衡量函数与数据的接近程度，第二项惩罚函数的曲率，而 $\lambda$ 在两者之间建立权衡。两个特例为：
+\begin{description}
+  \item[$\lambda = 0$：] $f$ 可以是任意对数据作插值的函数。
+  \item[$\lambda = \infty$：] 简单最小二乘直线拟合，因为不能容忍任何二阶导数。
+\end{description}
+这两种情形从非常粗糙跨越到非常光滑，而我们期望 $\lambda \in (0, \infty)$ 能在两者之间索引出一类令人感兴趣的函数。
+
+准则 (5.9) 定义在一个无穷维函数空间上——确切地说，是使第二项有定义的 Sobolev 函数空间。令人惊奇的是，可以证明式 (5.9) 存在显式、有限维的唯一极小值点，它是一个以 $x_i$（$i = 1, \ldots, N$）的互异取值为结点的自然三次样条（习题 5.7）。表面上看，这一函数族似乎仍然过参数化，因为结点多达 $N$ 个，这意味着有 $N$ 个自由度。然而，惩罚项会转化为对样条系数的惩罚，使这些系数向线性拟合方向作一定程度的收缩。
+
+由于解为自然样条，我们可以将其写作
+\begin{equation}
+  f(x) = \sum_{j=1}^{N} N_j(x)\theta_j, \tag{5.10}
+\end{equation}
+其中 $N_j(x)$ 是表示这一自然样条族的 $N$ 维基函数集（5.2.1 节和习题 5.4）。于是准则化简为
+\begin{equation}
+  \mathrm{RSS}(\theta, \lambda) = (\mathbf{y} - \mathbf{N}\theta)^T (\mathbf{y} - \mathbf{N}\theta) + \lambda \theta^T \symbf{\Omega}_N \theta, \tag{5.11}
+\end{equation}
+其中 $\{\mathbf{N}\}_{ij} = N_j(x_i)$，$\{\symbf{\Omega}_N\}_{jk} = \int N_j''(t) N_k''(t)\,dt$。容易看出，其解为
+\begin{equation}
+  \hat{\theta} = (\mathbf{N}^T \mathbf{N} + \lambda \symbf{\Omega}_N)^{-1} \mathbf{N}^T \mathbf{y}, \tag{5.12}
+\end{equation}
+这是一种广义岭回归。拟合得到的平滑样条由下式给出：
+\begin{equation}
+  \hat{f}(x) = \sum_{j=1}^{N} N_j(x)\hat{\theta}_j. \tag{5.13}
+\end{equation}
+关于平滑样条的高效计算技术将在本章附录中讨论。
+
+\begin{supderiv}[补充推导：由式 (5.9)--(5.10) 化为矩阵形式 (5.11) 并求导得式 (5.12)]
+沿用正文设定，假定训练输入 $x_1, \ldots, x_N$ 互异（若有重复值则按互异结点个数缩减维数，推导相同），将自然三次样条解按式 (5.10) 写作 $f(x) = \sum_{j=1}^{N} N_j(x)\theta_j$。记参数向量 $\theta = (\theta_1, \ldots, \theta_N)^T$，响应向量 $\mathbf{y} = (y_1, \ldots, y_N)^T$，$N \times N$ 基矩阵 $\mathbf{N}$ 的第 $(i, j)$ 元素为 $\{\mathbf{N}\}_{ij} = N_j(x_i)$。
+
+第一步，残差平方和：$f(x_i) = \sum_j N_j(x_i)\theta_j = \{\mathbf{N}\theta\}_i$，所以 $\sum_i \{y_i - f(x_i)\}^2 = (\mathbf{y} - \mathbf{N}\theta)^T(\mathbf{y} - \mathbf{N}\theta)$。
+
+第二步，将式 (5.10) 代入式 (5.9) 的曲率惩罚项，导出 $\symbf{\Omega}_N$ 的元素。对式 (5.10) 逐项求二阶导数得 $f''(t) = \sum_{j=1}^{N} N_j''(t)\theta_j$，将和的平方展开为双重求和，再把与积分变量 $t$ 无关的 $\theta_j, \theta_k$ 提出积分号外：
+\begin{align*}
+\int \{f''(t)\}^2\,dt
+&= \int \left\{\sum_{j=1}^{N} N_j''(t)\theta_j\right\}^2 dt \tag*{\small （对式 (5.10) 逐项求二阶导数）} \\
+&= \int \left\{\sum_{j=1}^{N} \sum_{k=1}^{N} \theta_j \theta_k N_j''(t) N_k''(t)\right\} dt \tag*{\small （展开和的平方为双重求和）} \\
+&= \sum_{j=1}^{N} \sum_{k=1}^{N} \theta_j \theta_k \int N_j''(t) N_k''(t)\,dt \tag*{\small （积分线性性，$\theta_j, \theta_k$ 与 $t$ 无关）} \\
+&= \sum_{j=1}^{N} \sum_{k=1}^{N} \theta_j \{\symbf{\Omega}_N\}_{jk} \theta_k \tag*{\small （记 $\{\symbf{\Omega}_N\}_{jk} = \int N_j''(t) N_k''(t)\,dt$）} \\
+&= \theta^T \symbf{\Omega}_N \theta. \tag*{\small （二次型的矩阵写法）}
+\end{align*}
+合并上述两项即得式 (5.11)。由元素定义可知 $\symbf{\Omega}_N$ 对称（$\{\symbf{\Omega}_N\}_{jk} = \{\symbf{\Omega}_N\}_{kj}$），且对任意 $\theta \in \mathbb{R}^N$ 有 $\theta^T \symbf{\Omega}_N \theta = \int \{f''(t)\}^2\,dt \ge 0$，即 $\symbf{\Omega}_N$ 半正定。
+
+第三步，对式 (5.11) 关于 $\theta$ 求导得式 (5.12)。先利用标量等于自身转置（$\mathbf{y}^T \mathbf{N}\theta = \theta^T \mathbf{N}^T \mathbf{y}$）展开式 (5.11)，再对列向量 $\theta$ 求梯度置零（用到 $\frac{\partial (\theta^T \mathbf{b})}{\partial \theta} = \mathbf{b}$，以及对对称阵 $\mathbf{A}$ 有 $\frac{\partial (\theta^T \mathbf{A}\theta)}{\partial \theta} = 2\mathbf{A}\theta$）：
+\begin{align*}
+\mathrm{RSS}(\theta, \lambda)
+&= \mathbf{y}^T \mathbf{y} - 2\theta^T \mathbf{N}^T \mathbf{y} + \theta^T \mathbf{N}^T \mathbf{N}\theta + \lambda \theta^T \symbf{\Omega}_N \theta \tag*{\small （展开式 (5.11)，利用 $\mathbf{y}^T \mathbf{N}\theta = \theta^T \mathbf{N}^T \mathbf{y}$）} \\
+&= \mathbf{y}^T \mathbf{y} - 2\theta^T \mathbf{N}^T \mathbf{y} + \theta^T (\mathbf{N}^T \mathbf{N} + \lambda \symbf{\Omega}_N)\theta, \tag*{\small （合并关于 $\theta$ 的二次型）} \\
+\frac{\partial\,\mathrm{RSS}(\theta, \lambda)}{\partial \theta}
+&= -2\mathbf{N}^T \mathbf{y} + 2(\mathbf{N}^T \mathbf{N} + \lambda \symbf{\Omega}_N)\theta = 0, \tag*{\small （对 $\theta$ 求梯度置零；$\mathbf{N}^T \mathbf{N} + \lambda \symbf{\Omega}_N$ 对称）} \\
+(\mathbf{N}^T \mathbf{N} + \lambda \symbf{\Omega}_N)\hat{\theta}
+&= \mathbf{N}^T \mathbf{y}, \tag*{\small （移项并约去因子 $2$）} \\
+\hat{\theta}
+&= (\mathbf{N}^T \mathbf{N} + \lambda \symbf{\Omega}_N)^{-1} \mathbf{N}^T \mathbf{y}. \tag*{\small （左乘逆矩阵，即式 (5.12)）}
+\end{align*}
+当 $x_i$ 互异时，自然三次样条基矩阵 $\mathbf{N}$ 可逆，故 $\mathbf{N}^T \mathbf{N}$ 对称正定；加上半正定矩阵 $\lambda \symbf{\Omega}_N$（$\lambda \ge 0$）后，$\mathbf{N}^T \mathbf{N} + \lambda \symbf{\Omega}_N$ 仍对称正定可逆。由于 $\mathrm{RSS}(\theta, \lambda)$ 的 Hessian 矩阵 $2(\mathbf{N}^T \mathbf{N} + \lambda \symbf{\Omega}_N)$ 严格正定，式 (5.12) 给出的 $\hat{\theta}$ 是唯一全局极小点。
+\end{supderiv}
+
+图 5.6 展示了对一组青少年骨矿物质密度（BMD）数据的平滑样条拟合。响应变量是连续两次随访（通常相隔约一年）之间脊柱 BMD 的相对变化量。数据按性别用不同颜色标出，并分别拟合了两条曲线。这一简洁的汇总进一步印证了数据中的证据：女性的生长突增比男性早大约两年。两种情形下的平滑参数 $\lambda$ 均约为 $0.00022$；该参数的选择将在下一节中讨论。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-6.pdf}   % book: Figure 5.6
+  \caption{响应变量为青少年脊柱处测得的骨矿物质密度相对变化量，作为年龄的函数。对男性与女性分别拟合了一条平滑样条，其中 $\lambda \approx 0.00022$。这一选择对应约 12 个自由度。}
+\end{figure}
+
+\subsubsection{自由度与平滑矩阵}
+
+我们尚未说明如何为平滑样条选择 $\lambda$。本章后文将介绍利用交叉验证等技术的自动选择方法。本节讨论预先指定平滑程度的直观方式。
+
+预先选定 $\lambda$ 的平滑样条是\term{线性平滑器}{linear smoother}（线性算子意义上的线性）的一个例子，因为式 (5.12) 中的参数估计值是 $y_i$ 的线性组合。记 $\hat{\mathbf{f}}$ 为训练预测变量 $x_i$ 处拟合值 $\hat{f}(x_i)$ 构成的 $N$ 维向量，则
+\begin{align}
+  \hat{\mathbf{f}} &= \mathbf{N}(\mathbf{N}^T \mathbf{N} + \lambda \symbf{\Omega}_N)^{-1} \mathbf{N}^T \mathbf{y} \notag \\
+  &= \mathbf{S}_\lambda \mathbf{y}. \tag{5.14}
+\end{align}
+拟合结果关于 $\mathbf{y}$ 依然是线性的，有限线性算子 $\mathbf{S}_\lambda$ 称为\term{平滑矩阵}{smoother matrix}。这种线性性的一个后果是，由 $\mathbf{y}$ 得到 $\hat{\mathbf{f}}$ 的计算规则并不依赖于 $\mathbf{y}$ 本身；$\mathbf{S}_\lambda$ 仅依赖于 $x_i$ 和 $\lambda$。
+
+线性算子在更传统的最小二乘拟合中同样十分常见。设 $\mathbf{B}_\xi$ 为 $M$ 个三次样条基函数在 $N$ 个训练点 $x_i$ 处取值的 $N \times M$ 矩阵，其结点序列为 $\xi$，且 $M \ll N$。则样条拟合值向量为
+\begin{align}
+  \hat{\mathbf{f}} &= \mathbf{B}_\xi (\mathbf{B}_\xi^T \mathbf{B}_\xi)^{-1} \mathbf{B}_\xi^T \mathbf{y} \notag \\
+  &= \mathbf{H}_\xi \mathbf{y}. \tag{5.15}
+\end{align}
+这里的线性算子 $\mathbf{H}_\xi$ 是一个投影算子，在统计学中也称为\term{帽子矩阵}{hat matrix}。$\mathbf{H}_\xi$ 与 $\mathbf{S}_\lambda$ 之间有一些重要的异同：
+\begin{itemize}
+  \item 两者均为对称、半正定矩阵。
+  \item $\mathbf{H}_\xi \mathbf{H}_\xi = \mathbf{H}_\xi$（幂等），而 $\mathbf{S}_\lambda \mathbf{S}_\lambda \preceq \mathbf{S}_\lambda$，意即右侧减去左侧所得为半正定矩阵。这是 $\mathbf{S}_\lambda$ 具有\emph{收缩}性质的体现，下文将作进一步讨论。
+  \item $\mathbf{H}_\xi$ 的秩为 $M$，而 $\mathbf{S}_\lambda$ 的秩为 $N$。
+\end{itemize}
+
+表达式 $M = \mathrm{trace}(\mathbf{H}_\xi)$ 给出了投影空间的维数，也就是基函数的个数，从而也是拟合所涉及的参数个数。类似地，我们定义平滑样条的\term{有效自由度}{effective degrees of freedom}为
+\begin{equation}
+  \mathrm{df}_\lambda = \mathrm{trace}(\mathbf{S}_\lambda), \tag{5.16}
+\end{equation}
+即 $\mathbf{S}_\lambda$ 的对角元素之和。这一极为有用的定义使我们能够以更直观且统一的方式对平滑样条（乃至许多其他平滑器）进行参数化。例如，在图 5.6 中，我们为两条曲线分别指定 $\mathrm{df}_\lambda = 12$，对应的 $\lambda \approx 0.00022$ 则是通过数值求解 $\mathrm{trace}(\mathbf{S}_\lambda) = 12$ 得到的。支持这一自由度定义的论据有很多，我们在此介绍其中一部分。
+
+由于 $\mathbf{S}_\lambda$ 对称（且半正定），它具有实特征分解。在继续之前，先将 $\mathbf{S}_\lambda$ 改写为 \term{Reinsch 形式}{Reinsch form}会更为方便：
+\begin{equation}
+  \mathbf{S}_\lambda = (\mathbf{I} + \lambda \mathbf{K})^{-1}, \tag{5.17}
+\end{equation}
+其中 $\mathbf{K}$ 不依赖于 $\lambda$（习题 5.9）。因为 $\hat{\mathbf{f}} = \mathbf{S}_\lambda \mathbf{y}$ 求解
+\begin{equation}
+  \min_{\mathbf{f}} (\mathbf{y} - \mathbf{f})^T (\mathbf{y} - \mathbf{f}) + \lambda \mathbf{f}^T \mathbf{K} \mathbf{f}, \tag{5.18}
+\end{equation}
+故 $\mathbf{K}$ 称为\term{惩罚矩阵}{penalty matrix}；实际上，$\mathbf{K}$ 的二次型可以表示为二阶差分（差商）平方的加权和。$\mathbf{S}_\lambda$ 的特征分解为
+\begin{equation}
+  \mathbf{S}_\lambda = \sum_{k=1}^{N} \rho_k(\lambda) \mathbf{u}_k \mathbf{u}_k^T \tag{5.19}
+\end{equation}
+其中
+\begin{equation}
+  \rho_k(\lambda) = \frac{1}{1 + \lambda d_k}, \tag{5.20}
+\end{equation}
+$d_k$ 为 $\mathbf{K}$ 对应的特征值。图 5.7（上）展示了对一组空气污染数据（128 个观测）应用三次平滑样条的结果，图中给出了两个拟合：对应较大惩罚 $\lambda$ 的更\emph{光滑}拟合，以及对应较小惩罚的更\emph{粗糙}拟合。下方各子图分别展示了对应平滑矩阵的特征值（左下）与若干特征向量（右下）。这一特征表示的主要特点如下：
+\begin{itemize}
+  \item 特征向量不受 $\lambda$ 变化的影响，因此对于给定的序列 $\mathbf{x}$，由 $\lambda$ 索引的整个平滑样条族具有相同的特征向量。
+  \item $\mathbf{S}_\lambda \mathbf{y} = \sum_{k=1}^{N} \mathbf{u}_k \rho_k(\lambda) \langle \mathbf{u}_k, \mathbf{y} \rangle$，因此平滑样条的作用方式是先将 $\mathbf{y}$ 按（完备）基 $\{\mathbf{u}_k\}$ 分解，再利用 $\rho_k(\lambda)$ 对各分量的贡献作不同程度的收缩。这与基回归方法形成对比——在基回归方法中，各分量要么保持不变，要么直接收缩为零；也就是说，诸如上文 $\mathbf{H}_\xi$ 这样的投影矩阵有 $M$ 个特征值等于 $1$，其余均为 $0$。正因如此，平滑样条称为\term{收缩平滑器}{shrinking smoother}，而回归样条称为\term{投影平滑器}{projection smoother}（见原书第 80 页图 3.17）。
+  \item 按 $\rho_k(\lambda)$ 递减排序的序列 $\mathbf{u}_k$，其复杂度似乎逐渐递增；事实上，它们的过零行为与次数递增的多项式一致。由于 $\mathbf{S}_\lambda \mathbf{u}_k = \rho_k(\lambda) \mathbf{u}_k$，我们可以看出各个特征向量本身如何被平滑样条收缩：复杂度越高，收缩程度越大。如果 $X$ 的定义域是周期的，则 $\mathbf{u}_k$ 为不同频率的正弦与余弦函数。
+  \item 前两个特征值\emph{总是}为 $1$，对应 $x$ 的线性函数所构成的二维特征空间（习题 5.11），这些函数从不被收缩。
+  \item 特征值 $\rho_k(\lambda) = 1/(1 + \lambda d_k)$ 以倒数形式依赖于惩罚矩阵 $\mathbf{K}$ 的特征值 $d_k$，并受 $\lambda$ 调节；$\lambda$ 控制着 $\rho_k(\lambda)$ 衰减至零的速率。$d_1 = d_2 = 0$，这再次表明线性函数不受惩罚。
+  \item 可以利用基向量 $\mathbf{u}_k$（即 \term{Demmler--Reinsch 基}{Demmler--Reinsch basis}）对平滑样条重新参数化。此时平滑样条求解
+  \begin{equation}
+    \min_{\boldsymbol{\theta}} \|\mathbf{y} - \mathbf{U}\boldsymbol{\theta}\|^2 + \lambda \boldsymbol{\theta}^T \mathbf{D} \boldsymbol{\theta}, \tag{5.21}
+  \end{equation}
+  其中 $\mathbf{U}$ 以 $\mathbf{u}_k$ 为列，$\mathbf{D}$ 是以 $d_k$ 为元素的对角矩阵。
+  \item $\mathrm{df}_\lambda = \mathrm{trace}(\mathbf{S}_\lambda) = \sum_{k=1}^{N} \rho_k(\lambda)$。对于投影平滑器，所有特征值均为 $1$，每一个特征值对应投影子空间的一个维度。\footnote{译注：确切地说是所有非零特征值均为 1。投影矩阵的特征值只取 0 或 1，取 1 的个数等于投影子空间的维数，也就是迹。}
+\end{itemize}
+
+\begin{supderiv}[补充推导：由 Reinsch 形式 (5.17) 推出特征分解 (5.19)--(5.20) 与式 (5.21) 的逐方向收缩解]
+已知式 (5.17) 的 Reinsch 形式 $\mathbf{S}_\lambda = (\mathbf{I} + \lambda \mathbf{K})^{-1}$，其中 $N \times N$ 惩罚矩阵 $\mathbf{K}$ 对称半正定且不依赖于 $\lambda$（习题 5.9）。下文沿用式 (5.21) 记号，用粗斜体 $\boldsymbol{\theta}$ 表示 Demmler--Reinsch 基下的坐标向量（区别于式 (5.10) 的自然样条基系数 $\theta$）。
+
+（式 (5.18) 的目标函数对 $\mathbf{f}$ 求导置零，得 $(\mathbf{I} + \lambda\mathbf{K})\hat{\mathbf{f}} = \mathbf{y}$，与式 (5.17) 一致。）
+
+第一步，由 $\mathbf{K}$ 的特征分解导出式 (5.19)--(5.20)。因为 $\mathbf{K}$ 实对称半正定，存在实特征分解 $\mathbf{K} = \mathbf{U}\mathbf{D}\mathbf{U}^T$，其中 $\mathbf{U} = [\mathbf{u}_1, \ldots, \mathbf{u}_N]$ 为正交矩阵（$\mathbf{U}^T\mathbf{U} = \mathbf{U}\mathbf{U}^T = \mathbf{I}$，故 $\mathbf{U}^{-1} = \mathbf{U}^T$），$\mathbf{D} = \mathrm{diag}(d_1, \ldots, d_N)$ 且各特征值 $d_k \ge 0$。由于 $\mathbf{K}$ 不含 $\lambda$，$\mathbf{U}$ 与 $\mathbf{D}$ 均与 $\lambda$ 无关。将 $\mathbf{I} = \mathbf{U}\mathbf{U}^T$ 与 $\mathbf{K} = \mathbf{U}\mathbf{D}\mathbf{U}^T$ 代入式 (5.17)：
+\begin{align*}
+\mathbf{I} + \lambda \mathbf{K}
+&= \mathbf{U}\mathbf{U}^T + \lambda \mathbf{U}\mathbf{D}\mathbf{U}^T \tag*{\small （代入 $\mathbf{I} = \mathbf{U}\mathbf{U}^T$ 与 $\mathbf{K} = \mathbf{U}\mathbf{D}\mathbf{U}^T$）} \\
+&= \mathbf{U}(\mathbf{I} + \lambda \mathbf{D})\mathbf{U}^T, \tag*{\small （提取左右正交因子 $\mathbf{U}$ 与 $\mathbf{U}^T$）} \\
+\mathbf{S}_\lambda
+&= (\mathbf{I} + \lambda \mathbf{K})^{-1} = \big[\mathbf{U}(\mathbf{I} + \lambda \mathbf{D})\mathbf{U}^T\big]^{-1} \tag*{\small （代入式 (5.17)）} \\
+&= (\mathbf{U}^T)^{-1}(\mathbf{I} + \lambda \mathbf{D})^{-1}\mathbf{U}^{-1} \tag*{\small （乘积逆规则 $(\mathbf{A}\mathbf{B}\mathbf{C})^{-1} = \mathbf{C}^{-1}\mathbf{B}^{-1}\mathbf{A}^{-1}$）} \\
+&= \mathbf{U}(\mathbf{I} + \lambda \mathbf{D})^{-1}\mathbf{U}^T \tag*{\small （正交矩阵满足 $\mathbf{U}^{-1} = \mathbf{U}^T$、$(\mathbf{U}^T)^{-1} = \mathbf{U}$）} \\
+&= \sum_{k=1}^{N} \frac{1}{1 + \lambda d_k}\,\mathbf{u}_k \mathbf{u}_k^T = \sum_{k=1}^{N} \rho_k(\lambda)\,\mathbf{u}_k \mathbf{u}_k^T, \tag*{\small （对角阵求逆并按秩一外积展开，即式 (5.19)--(5.20)）}
+\end{align*}
+其中 $\rho_k(\lambda) = 1/(1 + \lambda d_k)$。这表明 $\mathbf{S}_\lambda$ 与 $\mathbf{K}$ 具有完全相同的特征向量 $\mathbf{u}_k$，不随 $\lambda$ 改变；调节 $\lambda$ 只改变特征值 $\rho_k(\lambda)$。
+
+第二步，说明式 (5.21) 等价于式 (5.18) 并求出逐方向收缩解。因为正交矩阵 $\mathbf{U}$ 可逆，令 $\mathbf{f} = \mathbf{U}\boldsymbol{\theta}$（一一对应 $\boldsymbol{\theta} = \mathbf{U}^T\mathbf{f}$）代入式 (5.18)：
+\begin{align*}
+(\mathbf{y} - \mathbf{f})^T (\mathbf{y} - \mathbf{f}) + \lambda \mathbf{f}^T \mathbf{K}\mathbf{f}
+&= \|\mathbf{y} - \mathbf{U}\boldsymbol{\theta}\|^2 + \lambda (\mathbf{U}\boldsymbol{\theta})^T (\mathbf{U}\mathbf{D}\mathbf{U}^T)(\mathbf{U}\boldsymbol{\theta}) \tag*{\small （代入 $\mathbf{f} = \mathbf{U}\boldsymbol{\theta}$ 与 $\mathbf{K} = \mathbf{U}\mathbf{D}\mathbf{U}^T$）} \\
+&= \|\mathbf{y} - \mathbf{U}\boldsymbol{\theta}\|^2 + \lambda \boldsymbol{\theta}^T (\mathbf{U}^T \mathbf{U})\mathbf{D}(\mathbf{U}^T \mathbf{U})\boldsymbol{\theta} \tag*{\small （乘积转置与矩阵乘法结合律）} \\
+&= \|\mathbf{y} - \mathbf{U}\boldsymbol{\theta}\|^2 + \lambda \boldsymbol{\theta}^T \mathbf{D}\boldsymbol{\theta}. \tag*{\small （$\mathbf{U}^T \mathbf{U} = \mathbf{I}$，即式 (5.21)）}
+\end{align*}
+再由正交变换保持欧氏范数（$\|\mathbf{v}\|^2 = \|\mathbf{U}^T\mathbf{v}\|^2$），记 $\mathbf{U}^T\mathbf{y}$ 的第 $k$ 个分量为 $\mathbf{u}_k^T\mathbf{y} = \langle \mathbf{u}_k, \mathbf{y} \rangle$，可将式 (5.21) 拆为 $N$ 个互相独立的标量二次项并逐个求导置零：
+\begin{align*}
+\|\mathbf{y} - \mathbf{U}\boldsymbol{\theta}\|^2 + \lambda \boldsymbol{\theta}^T \mathbf{D}\boldsymbol{\theta}
+&= \|\mathbf{U}^T(\mathbf{y} - \mathbf{U}\boldsymbol{\theta})\|^2 + \lambda \boldsymbol{\theta}^T \mathbf{D}\boldsymbol{\theta} \tag*{\small （左乘正交阵 $\mathbf{U}^T$ 不改变欧氏范数）} \\
+&= \|\mathbf{U}^T \mathbf{y} - \boldsymbol{\theta}\|^2 + \lambda \boldsymbol{\theta}^T \mathbf{D}\boldsymbol{\theta} \tag*{\small （$\mathbf{U}^T \mathbf{U} = \mathbf{I}$）} \\
+&= \sum_{k=1}^{N} \big[(\langle \mathbf{u}_k, \mathbf{y} \rangle - \theta_k)^2 + \lambda d_k \theta_k^2\big], \tag*{\small （按各分量展开，特征方向完全解耦）} \\
+-2(\langle \mathbf{u}_k, \mathbf{y} \rangle - \hat{\theta}_k) + 2\lambda d_k \hat{\theta}_k &= 0, \tag*{\small （对第 $k$ 个分量 $\theta_k$ 求导置零）} \\
+\hat{\theta}_k &= \frac{1}{1 + \lambda d_k}\langle \mathbf{u}_k, \mathbf{y} \rangle = \rho_k(\lambda)\langle \mathbf{u}_k, \mathbf{y} \rangle. \tag*{\small （解出 $\hat{\theta}_k$ 并代入式 (5.20)）}
+\end{align*}
+代回 $\hat{\mathbf{f}} = \mathbf{U}\hat{\boldsymbol{\theta}}$ 即得 $\hat{\mathbf{f}} = \sum_{k=1}^{N} \mathbf{u}_k \rho_k(\lambda)\langle \mathbf{u}_k, \mathbf{y} \rangle = \mathbf{S}_\lambda \mathbf{y}$：在每个特征方向 $\mathbf{u}_k$ 上，响应投影 $\langle \mathbf{u}_k, \mathbf{y} \rangle$ 独立乘以收缩因子 $\rho_k(\lambda) \in (0, 1]$；$d_k$ 越大（高复杂度方向）收缩越强，而线性方向满足 $d_1 = d_2 = 0$，故 $\rho_1(\lambda) = \rho_2(\lambda) = 1$，不受收缩。由 $\rho_k(\lambda) \in (0, 1]$ 还可直接读出 5.4.1 节列出的几条性质：$\mathbf{S}_\lambda$ 对称正定，$\mathbf{S}_\lambda\mathbf{S}_\lambda$ 的特征值 $\rho_k^2 \le \rho_k$，故 $\mathbf{S}_\lambda\mathbf{S}_\lambda \preceq \mathbf{S}_\lambda$；投影矩阵 $\mathbf{H}_\xi$ 幂等，特征值只能取 0 或 1。
+\end{supderiv}
+
+\begin{supfig}{投影与收缩：同样 6 个自由度，分配方式不同}
+\supgraphic[0.98]{S08-shrink-vs-project.pdf}
+用图 5.6 的男生骨密度数据（226 例，152 个不同年龄，年龄缩放到 $[0, 1]$），按 Reinsch 形式算出 $\mathbf{K}$ 及其特征值 $d_k$（重复的年龄按权重处理），代码见 \texttt{code/supfig\_S08.py}。
+\begin{itemize}[leftmargin=1.5em]
+  \item 左图取 $\lambda$ 使 $\mathrm{df}_\lambda = 6$。6 个基函数的回归样条，其投影矩阵 $\mathbf{H}_\xi$ 像一堵墙：6 个方向全部保留，其余全部丢掉。平滑样条的 $\rho_k(\lambda) = 1/(1 + \lambda d_k)$ 则逐渐下降：$\rho_1 = \rho_2 = 1$，$\rho_5 = 0.73$，$\rho_6 = 0.50$，$\rho_8 = 0.19$，$\rho_{12} = 0.035$。两条线下的面积（迹）都是 6，平滑样条把约 0.87 个自由度分给了第 7 个以后的方向。两组特征向量并不相同（$\mathbf{H}_\xi$ 保留的是 6 个样条基张成的空间），但都可以按从平缓到弯曲排列，所以能这样对照。
+  \item 右图：$d_k$ 大致按 $k$ 的 4 次方增长（$\log d_k$ 对 $\log(k - 1.5)$ 回归，$k = 10, \ldots, 60$，斜率 4.2）。对照 3.4.1 节式 (3.47) 的岭回归：那里每个主成分方向受到同样的惩罚 $\lambda$，收缩多少取决于该方向的方差 $d_j^2$。平滑样条的惩罚则随方向的弯曲程度急剧加重，所以高频成分几乎被完全压掉。
+\end{itemize}
+\end{supfig}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-7.pdf}   % book: Figure 5.7
+  \caption{（上）臭氧浓度对 Daggot 气压梯度的平滑样条拟合。两条拟合曲线对应不同的平滑参数取值，经选取使有效自由度（定义为 $\mathrm{df}_\lambda = \mathrm{trace}(\mathbf{S}_\lambda)$）分别达到 5 和 11。（左下）两个平滑样条矩阵的前 25 个特征值。前两个特征值恰好为 1，且所有特征值均 $\ge 0$。（右下）样条平滑矩阵的第 3 至第 6 个特征向量。在每幅图中，均以 $\mathbf{u}_k$ 对 $\mathbf{x}$ 作图，从而将其视为 $x$ 的函数。图底部的轴须（\texttt{rug}）标示了数据点的出现位置。衰减后的函数表示这些函数经平滑后的版本（采用 5 自由度平滑器）。}
+\end{figure}
+
+图 5.8 刻画了一个平滑样条矩阵，其各行按 $x$ 排序。这种表示的带状特性表明，平滑样条是一种局部拟合方法，非常类似于第 6 章中的局部加权回归方法。右图详细展示了 $\mathbf{S}$ 中选定的若干行，我们称之为\term{等价核}{equivalent kernel}。当 $\lambda \to 0$ 时，$\mathrm{df}_\lambda \to N$，且 $\mathbf{S}_\lambda \to \mathbf{I}$（$N$ 维单位矩阵）。当 $\lambda \to \infty$ 时，$\mathrm{df}_\lambda \to 2$，且 $\mathbf{S}_\lambda \to \mathbf{H}$（对 $\mathbf{x}$ 作线性回归的帽子矩阵）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-8.pdf}   % book: Figure 5.8
+  \caption{平滑样条的平滑矩阵近似呈带状，表明其等价核具有局部支集。左图将 $\mathbf{S}$ 的元素以图像形式呈现。右图详细展示了所标示各行的等价核或加权函数。}
+\end{figure}

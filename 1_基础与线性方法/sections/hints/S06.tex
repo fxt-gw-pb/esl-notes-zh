@@ -1,0 +1,7 @@
+% S06 的自测提示（每题几句思路，见 STYLE.md 第 6 节末）
+\subsection*{第 7 章（7.1--7.9 节）}
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item 后验概率正比于 $e^{-\frac{1}{2}\mathrm{BIC}}$，所以 BIC 小 6 的模型的后验概率约是另一个的 $e^{3} \approx 20$ 倍。AIC 是对数似然损失下样本内误差的估计（式 (7.27)），没有这样的后验概率解释；它说的是哪个模型预期的预测误差更小。
+  \item \texttt{leaps::regsubsets} 的 \texttt{summary()} 直接给出各 $k$ 的 \texttt{cp} 和 \texttt{bic}。BIC 的惩罚 $\log 67 \approx 4.2$ 大于 AIC 的 2，通常选出最小的模型。注意这里的 $C_p$、AIC 都按 $k$ 计惩罚，没有计入“挑选”本身用掉的自由度（见 7.5 节的补充理解）。
+  \item 三个问题：在同一批数据上算的 $c$ 统计量是训练误差那一类的“表观”表现，偏乐观；逐步筛选用数据挑了变量，有效参数个数远多于 7；AIC 是用来比较模型的，它本身的大小不说明模型好不好。应当用自助法做乐观度校正，或用交叉验证（把筛选步骤放进每一次重抽样里），条件允许时做外部验证；见第 7 章章末 Steyerberg 第 5 章的配套译读。
+\end{enumerate}

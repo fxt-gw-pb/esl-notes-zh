@@ -1,0 +1,130 @@
+\subsection{基于梯度 boosting 的数值优化}
+
+类比数值优化，可以针对任意可微损失准则推导出求解式 (10.29) 的快速近似算法。在训练数据上用 $f(x)$ 预测 $y$ 的损失为
+\begin{equation}
+  L(f) = \sum_{i=1}^{N} L(y_i, f(x_i)). \tag{10.33}
+\end{equation}
+目标是关于 $f$ 最小化 $L(f)$，其中 $f(x)$ 约束为树之和 (10.28)。忽略这一约束，最小化式 (10.33) 可视为如下数值优化问题：
+\begin{equation}
+  \hat{\mathbf{f}} = \arg\min_{\mathbf{f}} L(\mathbf{f}), \tag{10.34}
+\end{equation}
+其中“参数”$\mathbf{f} \in \mathbb{R}^N$ 为近似函数 $f(x_i)$ 在 $N$ 个数据点 $x_i$ 处的取值：
+\[
+  \mathbf{f} = \{f(x_1), f(x_2), \ldots, f(x_N)\}^T.
+\]
+
+数值优化过程将式 (10.34) 的解表示为若干组成向量之和
+\[
+  \mathbf{f}_M = \sum_{m=0}^{M} \mathbf{h}_m, \quad \mathbf{h}_m \in \mathbb{R}^N,
+\]
+其中 $\mathbf{f}_0 = \mathbf{h}_0$ 为初始猜测，随后的每个 $\mathbf{f}_m$ 均基于当前参数向量 $\mathbf{f}_{m-1}$（即此前导出的各次更新之和）导出。不同数值优化方法的区别在于计算各增量向量 $\mathbf{h}_m$（“步”）的规则。
+
+\subsubsection{最速下降}
+
+最速下降取 $\mathbf{h}_m = -\rho_m \mathbf{g}_m$，其中 $\rho_m$ 为标量，$\mathbf{g}_m \in \mathbb{R}^N$ 为 $L(\mathbf{f})$ 在 $\mathbf{f} = \mathbf{f}_{m-1}$ 处的梯度。梯度 $\mathbf{g}_m$ 的各分量为
+\begin{equation}
+  g_{im} = \left[\frac{\partial L(y_i, f(x_i))}{\partial f(x_i)}\right]_{f(x_i) = f_{m-1}(x_i)}. \tag{10.35}
+\end{equation}
+\term{步长}{step length}$\rho_m$ 为下式的解：
+\begin{equation}
+  \rho_m = \arg\min_{\rho} L(\mathbf{f}_{m-1} - \rho \mathbf{g}_m). \tag{10.36}
+\end{equation}
+随后将当前解更新为
+\[
+  \mathbf{f}_m = \mathbf{f}_{m-1} - \rho_m \mathbf{g}_m,
+\]
+并在下一次迭代中重复这一过程。最速下降可视为一种极为贪心的策略，因为 $-\mathbf{g}_m$ 是 $\mathbb{R}^N$ 中使 $L(\mathbf{f})$ 在 $\mathbf{f} = \mathbf{f}_{m-1}$ 处下降最快的局部方向。
+
+\subsubsection{梯度 boosting}
+
+向前分步 boosting（算法 10.2）同样是一种极为贪心的策略。在每一步，给定当前模型 $f_{m-1}$ 及其拟合值 $f_{m-1}(x_i)$，所求得的树使式 (10.29) 下降最大。因此，树的预测值 $T(x_i; \Theta_m)$ 类似于负梯度 (10.35) 的各分量。二者的主要区别在于，树的分量 $\mathbf{t}_m = \{T(x_1; \Theta_m), \ldots, T(x_N; \Theta_m)\}^T$ 并非相互独立。它们约束为 $J_m$ 终端结点决策树的预测值，而负梯度则是无约束的最大下降方向。
+
+分步方法中式 (10.30) 的解类似于最速下降中的线搜索 (10.36)。不同之处在于，式 (10.30) 对 $\mathbf{t}_m$ 中对应于每个独立终端区域的分量 $\{T(x_i; \Theta_m)\}_{x_i \in R_{jm}}$ 分别执行一次线搜索。
+
+如果唯一目标是最小化训练数据上的损失 (10.33)，那么最速下降将是首选策略。对任意可微损失函数 $L(y, f(x))$，梯度 (10.35) 都极易计算；而对于 10.6 节讨论的稳健准则，求解式 (10.29) 却很困难。遗憾的是，梯度 (10.35) 仅在训练数据点 $x_i$ 处有定义，而最终目标是将 $f_M(x)$ 泛化到未出现在训练集中的新数据上。
+
+解决这一困境的一种可行办法，是在第 $m$ 次迭代归纳出一棵树 $T(x; \Theta_m)$，使其预测值 $\mathbf{t}_m$ 尽可能接近负梯度。用平方误差度量接近程度，可得
+\begin{equation}
+  \tilde{\Theta}_m = \arg\min_{\Theta} \sum_{i=1}^{N} (-g_{im} - T(x_i; \Theta))^2. \tag{10.37}
+\end{equation}
+也就是说，用最小二乘法将树 $T$ 拟合到负梯度值 (10.35) 上。如 10.9 节所述，最小二乘决策树归纳存在快速算法。尽管式 (10.37) 解得的区域 $\tilde{R}_{jm}$ 不会与求解式 (10.29) 所得的区域 $R_{jm}$ 完全相同，但通常已足够相似，足以达到同样的目的。无论如何，向前分步 boosting 过程以及自顶向下的决策树归纳本身都只是近似过程。构建出树 (10.37) 之后，各区域对应的常数由式 (10.30) 给出。
+
+表 10.2 汇总了常用损失函数的梯度。对于平方误差损失，负梯度恰好是普通残差 $-g_{im} = y_i - f_{m-1}(x_i)$，因此仅式 (10.37) 本身就等价于标准的最小二乘 boosting。对于绝对误差损失，负梯度是残差的\emph{符号}，因此在每次迭代中，式 (10.37) 用最小二乘法将树拟合到当前残差的符号上。对于 Huber M-回归，负梯度是这两者之间的折中（见该表）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{常用损失函数的梯度。} % book: Table 10.2
+  \begin{tabular}{lll}
+    \toprule
+    情形 & 损失函数 & $-\partial L(y_i, f(x_i)) / \partial f(x_i)$ \\
+    \midrule
+    回归 & $\frac{1}{2}[y_i - f(x_i)]^2$ & $y_i - f(x_i)$ \\
+    \addlinespace
+    回归 & $|y_i - f(x_i)|$ & $\mathrm{sign}[y_i - f(x_i)]$ \\
+    \addlinespace
+    回归 & Huber & $y_i - f(x_i)$，若 $|y_i - f(x_i)| \le \delta_m$ \\
+         &       & $\delta_m \mathrm{sign}[y_i - f(x_i)]$，若 $|y_i - f(x_i)| > \delta_m$ \\
+         &       & 其中 $\delta_m$ 为 $\{|y_i - f(x_i)|\}$ 的 $\alpha$ 分位数 \\
+    \addlinespace
+    分类 & 偏差 & 第 $k$ 个分量：$I(y_i = \mathcal{G}_k) - p_k(x_i)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+对于分类问题，损失函数为多项偏差 (10.22)，每次迭代构建 $K$ 棵最小二乘树。每棵树 $T_{km}$ 拟合其对应的负梯度向量 $-\mathbf{g}_{km}$，
+\begin{align}
+  -g_{ikm} &= -\left[\frac{\partial L(y_i, f_1(x_i), \ldots, f_K(x_i))}{\partial f_k(x_i)}\right]_{\mathbf{f}(x_i) = \mathbf{f}_{m-1}(x_i)} \notag \\
+  &= I(y_i = \mathcal{G}_k) - p_k(x_i), \tag{10.38}
+\end{align}
+其中 $p_k(x)$ 由式 (10.21) 给出。尽管每次迭代分别构建 $K$ 棵树，它们通过式 (10.21) 相互关联。对于二分类（$K = 2$），只需要一棵树（习题 10.10）。
+
+\subsubsection{梯度 boosting 的实现}
+
+算法 10.3 给出了用于回归的通用梯度树 boosting 算法。代入不同的损失准则 $L(y, f(x))$，即可得到具体的算法。算法的第 1 行初始化为最优常数模型，它恰好是一棵单终端结点树。第 2(a) 行计算的负梯度各分量称为\term{广义残差}{generalized residuals}或\term{伪残差}{pseudo residuals} $r$。常用损失函数的梯度汇总于表 10.2。
+
+\begin{algobox}{算法 10.3}{梯度树 boosting 算法}
+\begin{enumerate}
+  \item 初始化 $f_0(x) = \arg\min_{\gamma} \sum_{i=1}^{N} L(y_i, \gamma)$。
+  \item 对 $m = 1$ 到 $M$：
+  \begin{enumerate}[label=(\alph*)]
+    \item 对 $i = 1, 2, \ldots, N$，计算
+    \[
+      r_{im} = -\left[\frac{\partial L(y_i, f(x_i))}{\partial f(x_i)}\right]_{f = f_{m-1}}.
+    \]
+    \item 对目标 $r_{im}$ 拟合一棵回归树，得到终端区域 $R_{jm}$，$j = 1, 2, \ldots, J_m$。
+    \item 对 $j = 1, 2, \ldots, J_m$，计算
+    \[
+      \gamma_{jm} = \arg\min_{\gamma} \sum_{x_i \in R_{jm}} L\bigl(y_i, f_{m-1}(x_i) + \gamma\bigr).
+    \]
+    \item 更新 $f_m(x) = f_{m-1}(x) + \sum_{j=1}^{J_m} \gamma_{jm} I(x \in R_{jm})$。
+  \end{enumerate}
+  \item 输出 $\hat{f}(x) = f_M(x)$。
+\end{enumerate}
+\end{algobox}
+
+用于分类的算法与此类似。在每次迭代 $m$ 中，第 2(a)--(d) 行重复 $K$ 次，利用式 (10.38) 为每个类别各执行一次。第 3 行得到 $K$ 个不同（相互耦合）的树展开 $f_{kM}(x)$，$k = 1, 2, \ldots, K$。它们通过式 (10.21) 生成概率，或如式 (10.20) 那样作分类。细节见习题 10.9。两个基本的调节参数是迭代次数 $M$ 以及各棵组成树的规模 $J_m$，$m = 1, 2, \ldots, M$。
+
+该算法最初的实现称为 MART，即“多重加性回归树”（multiple additive regression trees），本书第一版介绍的就是它。本章中的许多图形都是用 MART 生成的。这里介绍的梯度 boosting 已在 R 的 \texttt{gbm} 包（Ridgeway，1999，“Gradient Boosted Models”）中实现，且免费提供。\texttt{gbm} 包用于 10.14.2 节，并在第 16 章和第 15 章中广泛使用。boosting 的另一个 R 实现是 \texttt{mboost}（Hothorn 与 Bühlmann，2006）。Salford Systems, Inc.\ 提供了一种称为 \emph{TreeNet}\textsuperscript{\textregistered} 的梯度 boosting/MART 商业实现。
+
+
+\begin{supfig}{算法 10.3 的一轮拆开看：伪残差只管分区域，第 2(c) 步定步长}
+\supgraphic[0.98]{S15-onestep.pdf}
+一维模拟数据：$y = 3\sin(2\pi x) + \varepsilon$，$\varepsilon \sim N(0, 0.9^2)$，$N = 150$，其中 8 个点向上偏 10（三角）。每棵树 4 个终端结点，收缩 $\nu = 0.1$（10.12 节），Huber 损失的 $\delta_m$ 取当前 $|y_i - f_{m-1}(x_i)|$ 的 90\% 分位数。代码见 \texttt{code/supfig\_S15.py}，算法照表 10.2 和算法 10.3 手写。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 200 轮之后：平方误差的拟合在每个离群值处都冒出尖峰，与真实函数的均方误差 1.60；Huber 和绝对误差几乎不受影响（0.33 和 0.35）。这就是 10.6 节说的稳健性，在梯度 boosting 里只需换表 10.2 中的一行。
+  \item (b) 平方误差的第 1 轮：伪残差就是残差，第 2(b) 步树的叶子均值与第 2(c) 步重新求的常数相同，所以第 2(c) 步对平方误差是多余的。
+  \item (c) 绝对误差的第 1 轮：伪残差只有 $\pm 1$，树的叶子均值（虚线）落在 $-1$ 到 1 之间，只表示“这一块残差多半为正还是为负”；第 2(c) 步在每个区域里取残差的中位数（粗线，$-1.98$ 到 2.43），才回到 $y$ 的尺度。树只负责划分区域（式 (10.37)），每块走多远由原来的损失决定（式 (10.30)）。
+\end{itemize}
+\end{supfig}
+
+\begin{extbox}[延伸：表 10.2 再加一行——Cox 模型（Ridgeway，1999；R 包 gbm）]
+算法 10.3 只要求损失可微，所以生存结局也能做梯度 boosting。令 $f(x_i)$ 为对数相对风险，损失取 Cox 对数偏似然的相反数
+$L = -\sum_i \delta_i \bigl[f(x_i) - \log \sum_{k \in \mathcal R(t_i)} e^{f(x_k)}\bigr]$（$\delta_i$ 为事件指示，$\mathcal R(t_i)$ 为 $t_i$ 时刻的风险集）。
+对 $f(x_i)$ 求负导数得
+\[
+  r_i = \delta_i - e^{f(x_i)} \sum_{j:\, t_j \le t_i} \frac{\delta_j}{\sum_{k \in \mathcal R(t_j)} e^{f(x_k)}} = \delta_i - \hat\Lambda_0(t_i)\, e^{f(x_i)},
+\]
+其中 $\hat\Lambda_0$ 是 Breslow 基线累积风险估计。也就是说，伪残差正好是 Cox 模型的\textbf{鞅残差}：每一轮都是用一棵树去拟合当前模型的鞅残差。R 包 \texttt{gbm} 的 \texttt{distribution = "coxph"} 就是这种做法；第 2(c) 步没有闭式解，要数值求解或近似。
+
+{\small 文献：Ridgeway (1999), The state of boosting, \emph{Computing Science and Statistics} 31: 172--181。\par}
+\end{extbox}

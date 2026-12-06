@@ -1,0 +1,60 @@
+\subsubsection{非对称切点与 SAM 过程}
+
+在上述检验方法中，我们使用了检验统计量 $t_j$ 的绝对值，因而对其正、负取值采用了相同的切点。在一些实验中，大多数或全部差异表达基因可能都朝正方向变化（或全部朝负方向变化）。在这种情况下，为这两种情形分别导出切点是有利的。
+
+\term{微阵列显著性分析}{significance analysis of microarrays}（SAM）方法提供了一种实现途径。图 18.20 展示了 SAM 方法的基本原理。我们在纵轴上绘制了排序后的检验统计量 $t_{(1)} \le t_{(2)} \le \cdots \le t_{(M)}$，横轴则显示由数据置换得到的期望次序统计量：$\tilde{t}_{(j)} = (1/K) \sum_{k=1}^K t_{(j)}^k$，其中 $t_{(1)}^k \le t_{(2)}^k \le \cdots \le t_{(M)}^k$ 是第 $k$ 次置换中排序后的检验统计量。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig18-20.pdf}   % book: Figure 18.20
+  \caption{辐射敏感性微阵列数据的 SAM 图。我们在纵轴上绘制了排序后的检验统计量，横轴则显示数据置换下检验统计量的期望次序统计量。图中绘有两条直线，与 $45^\circ$ 直线平行且相距 $\Delta$ 个单位。从原点出发向右移动，我们找到基因首次离开该带状区域的位置。这定义了上切点 $C_{\mathrm{hi}}$，超过该点的所有基因均判定为显著（以红色标出）。类似地，我们定义下切点 $C_{\mathrm{low}}$。对于图中所取的特定值 $\Delta = 0.71$，左下角没有基因判定为显著。}
+\end{figure}
+
+图中绘出两条直线，与 $45^\circ$ 直线平行且相距 $\Delta$ 个单位。从原点出发向右移动，我们找到基因首次离开该带状区域的位置。这定义了上切点 $C_{\mathrm{hi}}$，超过该点的所有基因均判定为显著（标为红色）。类似地，我们为左下角的基因找到下切点 $C_{\mathrm{low}}$。因此，调节参数 $\Delta$ 的每个取值都定义了上、下切点，针对这些切点的代入估计 $\widehat{\mathrm{FDR}}$ 仍按前文方式求得。通常会计算一系列 $\Delta$ 值及其相应的 $\widehat{\mathrm{FDR}}$ 值，再凭主观判断从中选定一对。
+
+SAM 方法的优势在于切点可以是非对称的。在图 18.20 的例子中，取 $\Delta = 0.71$ 时我们得到 11 个显著基因；它们全部位于右上方。左下方的数据点从未离开带状区域，因此 $C_{\mathrm{low}} = -\infty$。于是对于这一 $\Delta$ 值，左侧（负侧）没有基因判定为显著。我们并未像 18.7.1 节那样对切点强加对称性，因为没有理由假定两端具有相似的表现。
+
+这种方法与似然比检验中可能出现的非对称性有一定相似之处。假设在无效应的原假设下对数似然为 $\ell_0(t_j)$，在备择假设下对数似然为 $\ell(t_j)$。那么，似然比检验相当于：若对某个 $\Delta$ 有
+\begin{equation}
+  \ell(t_j) - \ell_0(t_j) > \Delta, \tag{18.48}
+\end{equation}
+则拒绝原假设。视这两个似然——特别是它们的相对大小——而定，这可能使 $t_j$ 与 $-t_j$ 对应不同的阈值。SAM 过程在满足
+\begin{equation}
+  |t_{(j)} - \tilde{t}_{(j)}| > \Delta \tag{18.49}
+\end{equation}
+时拒绝原假设。同样，每个 $t_{(j)}$ 的阈值都取决于对应的原假设取值 $\tilde{t}_{(j)}$。
+
+\subsubsection{FDR 的贝叶斯解释\hardmark}
+
+FDR 有一种有趣的贝叶斯视角，由 Storey（2002）以及 Efron 与 Tibshirani（2002）发展而来。首先，我们需要将\term{正错误发现率}{positive false discovery rate}（pFDR）定义为
+\begin{equation}
+  \mathrm{pFDR} = \mathrm{E}\left[\frac{V}{R} \,\middle|\, R > 0\right]. \tag{18.50}
+\end{equation}
+额外加上的\emph{正}（positive）一词指的是，我们只关心在出现阳性发现时估计错误率。正是这一稍作修改的 FDR 版本具有简洁的贝叶斯解释。注意，若 $\Pr(R = 0) > 0$，通常的 FDR［式 (18.43)］并无定义。\footnote{译注：照原书。这是就式 (18.43) 的字面写法而言。Benjamini 与 Hochberg（1995）约定 $R = 0$ 时 $V/R = 0$，这样 FDR 总有定义，且 $\mathrm{FDR} = \mathrm{pFDR} \cdot \Pr(R > 0)$。}
+
+设 $\Gamma$ 为单次检验的拒绝域；在上面的例子中，我们使用了 $\Gamma = (-\infty, -4.10) \cup (4.10, \infty)$。假设利用独立同分布的统计量 $t_1, \ldots, t_M$ 与拒绝域 $\Gamma$ 执行 $M$ 次相同的简单假设检验。我们定义一个随机变量 $Z_j$：若第 $j$ 个原假设为真，则取 0，否则取 1。我们假定每一对 $(t_j, Z_j)$ 都是独立同分布的随机变量，满足
+\begin{equation}
+  t_j \mid Z_j \sim (1 - Z_j) \cdot F_0 + Z_j \cdot F_1 \tag{18.51}
+\end{equation}
+其中 $F_0$ 与 $F_1$ 为某些分布。这意味着每个检验统计量 $t_j$ 来自两个分布之一：若原假设为真则来自 $F_0$，否则来自 $F_1$。令 $\Pr(Z_j = 0) = \pi_0$，边际上我们有：
+\begin{equation}
+  t_j \sim \pi_0 \cdot F_0 + (1 - \pi_0) \cdot F_1. \tag{18.52}
+\end{equation}
+
+于是可以证明（Efron 等，2001；Storey，2002）
+\begin{equation}
+  \mathrm{pFDR}(\Gamma) = \Pr(Z_j = 0 \mid t_j \in \Gamma). \tag{18.53}
+\end{equation}
+因此，在混合模型 (18.51) 下，pFDR 是在给定检验统计量落入该检验拒绝域时——即给定我们拒绝原假设时——原假设为真的后验概率（习题 18.20）。
+
+错误发现率为基于整个拒绝域（例如 $|t_j| \ge 2$）的检验提供了准确度度量。但如果这类检验的 FDR 比方说为 10\%，那么例如 $t_j = 5$ 的基因会比 $t_j = 2$ 的基因更为显著。因此，导出 FDR 的局部（基因特异性）版本是很有意义的。检验统计量 $t_j$ 的\term{$q$ 值}{$q$-value}（Storey，2003）定义为所有拒绝 $t_j$ 的拒绝域中最小的 FDR。也就是说，对于对称拒绝域，$t_j = 2$ 的 $q$ 值定义为拒绝域 $\Gamma = (-\infty, -2) \cup (2, \infty)$ 所对应的 FDR。\footnote{译注：原书作 $\Gamma = \{-(\infty, -2) \cup (2, \infty)\}$。}因此，$t_j = 5$ 的 $q$ 值将小于 $t_j = 2$ 的 $q$ 值，反映出 $t_j = 5$ 比 $t_j = 2$ 更为显著。在 $t = t_0$ 处的\term{局部错误发现率}{local false discovery rate}（Efron 与 Tibshirani，2002）定义为
+\begin{equation}
+  \Pr(Z_j = 0 \mid t_j = t_0). \tag{18.54}
+\end{equation}
+这是围绕取值 $t_j = t_0$ 的无穷小拒绝域对应的（正）FDR。
+
+\begin{supnote}[补充理解：SAM 统计量里的 $s_0$，以及局部错误发现率往后读什么]
+SAM 软件实际用的统计量是 $d_j = (\bar{x}_{2j} - \bar{x}_{1j})/(\mathrm{se}_j + s_0)$（Tusher、Tibshirani 与 Chu，2001），比式 (18.38) 的 $t_j$ 多一个常数 $s_0$。它与 18.2 节最近收缩质心中的 $s_0$ 是同一个考虑：芯片上有些基因的表达几乎不变，$\mathrm{se}_j$ 偶然很小，$t_j$ 会因此很大；加上 $s_0$ 后，这些基因不会仅凭分母小就排到前面。Tusher 等按 $d_j$ 的离散程度在 $\mathrm{se}_j$ 的各分位段中尽量一致来选 $s_0$。
+
+式 (18.54) 就是局部错误发现率：它回答“统计量恰好等于 $t_0$ 的这个基因是假阳性的概率”，而 pFDR 回答的是整个拒绝域的平均。怎样从数据估计它，以及原假设分布本身是否也要从数据估计（经验原假设分布），见本章末所附 CASI 第 15 章的译读。
+\end{supnote}

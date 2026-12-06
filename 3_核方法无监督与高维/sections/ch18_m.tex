@@ -1,0 +1,91 @@
+\subsubsection{错误发现率}
+
+另一种多重检验方法不试图控制 FWER，而是转而关注被误判为显著的基因所占比例。正如我们将看到的，这种方法在实际中很有吸引力。
+
+表 18.5 总结了 $M$ 个假设检验的理论结果。注意到族错误率为 $\Pr(V \ge 1)$。这里我们转而关注\term{错误发现率}{false discovery rate}
+\begin{equation}
+  \mathrm{FDR} = \mathrm{E}(V/R). \tag{18.43}
+\end{equation}
+在微阵列背景下，这是在所有判为显著的 $R$ 个基因中，被误判为显著的基因所占的期望比例。该期望是对生成数据的总体求取的。Benjamini 与 Hochberg（1995）首次提出了错误发现率的概念，并给出了一种检验过程（算法 18.2），使其 FDR 不超过用户设定的水平 $\alpha$。Benjamini--Hochberg（BH）方法基于 P 值；这些 P 值既可由检验统计量的渐近近似（例如正态分布）得到，也可像此处这样由置换分布得到。
+
+\begin{table}[htbp]
+  \centering
+  \caption{$M$ 个假设检验的可能结果。注意到 $V$ 是假阳性检验的个数；第一类错误率为 $\mathrm{E}(V)/M_0$。第二类错误率为 $\mathrm{E}(T)/M_1$，效能为 $1 - \mathrm{E}(T)/M_1$。} % book: Table 18.5
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+     & 判为不显著 & 判为显著 & 合计 \\
+    \midrule
+    $H_0$ 为真 & $U$ & $V$ & $M_0$ \\
+    $H_0$ 为假 & $T$ & $S$ & $M_1$ \\
+    \midrule
+    合计 & $M - R$ & $R$ & $M$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{algobox}{算法 18.2}{Benjamini--Hochberg（BH）方法}
+\begin{enumerate}
+  \item 固定错误发现率 $\alpha$，并记 $p_{(1)} \le p_{(2)} \le \cdots \le p_{(M)}$ 为排序后的 P 值。
+  \item 定义
+  \begin{equation}
+    L = \max\left\{ j : p_{(j)} < \alpha \cdot \frac{j}{M} \right\}. \tag{18.44}
+  \end{equation}
+  \item 拒绝所有满足 $p_j \le p_{(L)}$ 的假设 $H_{0j}$，其中 $p_{(L)}$ 为 BH 拒绝阈值。
+\end{enumerate}
+\end{algobox}
+
+若各假设相互独立，Benjamini 与 Hochberg（1995）证明，无论有多少个原假设为真，也无论原假设为假时 P 值服从何种分布，该过程均具有如下性质：
+\begin{equation}
+  \mathrm{FDR} \le \frac{M_0}{M}\alpha \le \alpha. \tag{18.45}
+\end{equation}
+
+为作说明，我们取 $\alpha = 0.15$。图 18.19 绘出了排序后的 P 值 $p_{(j)}$ 以及斜率为 $0.15/12625$ 的直线。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig18-19.pdf}   % book: Figure 18.19
+  \caption{微阵列例子（续）。图中绘出了 Benjamini--Hochberg 方法中排序后的 P 值 $p_{(j)}$ 与直线 $0.15 \cdot (j/12{,}625)$。使 P 值 $p_{(j)}$ 落在该直线下方的最大 $j$ 给出了 BH 阈值。此处该位置出现在 $j = 11$，以竖线标出。因此，BH 方法将 P 值最小的 11 个基因（红色）判为显著。}
+\end{figure}
+
+从左向右移动，BH 方法寻找 P 值最后一次落在直线下方的位置。此处该位置为 $j = 11$，因此我们拒绝 P 值最小的 11 个基因。注意到切点位于第 11 小的 P 值 0.00012 处，而第 11 大的 $|t_j|$ 值为 4.101。因此，我们拒绝满足 $|t_j| \ge 4.101$ 的 11 个基因。
+
+仅从我们的简短描述中，还不清楚 BH 方法为何奏效，即为什么相应的 FDR 至多为 $\alpha$ 所取的值 0.15。事实上，这一结论的证明相当复杂（Benjamini 与 Hochberg，1995）。
+
+一种更直接的做法是\term{代入}{plug-in}方法。我们不先选定 $\alpha$ 的值，而是为 $t$ 统计量固定一个切点，例如前文出现的 4.101。大于等于 4.101 的观测值 $|t_j|$ 有 11 个；大于等于 4.101 的置换值 $|t_j^k|$ 共有 1518 个，平均每次置换为 $1518/1000 = 1.518$ 个。因此，错误发现率的一个直接估计为 $\widehat{\mathrm{FDR}} = 1.518/11 \approx 14\%$。注意到 14\% 近似等于前文所用的 $\alpha = 0.15$（差异源于离散性）。这一过程总结于算法 18.3。小结如下：
+\begin{quote}
+  \emph{算法 18.3 给出的 FDR 代入估计，等价于使用置换 P 值 (18.41) 的算法 18.2（BH 方法）。}\footnote{译注：原书作 (18.40)。算法 18.3 把全部 $M \times K$ 个置换统计量合在一起，对应的是合并的置换 P 值 (18.41)；本例 $K = 1000$，按 (18.40) 算出的 P 值只能是 0.001 的整数倍，上文的 0.00012 正是按 (18.41) 算的 $1518/(12{,}625 \times 1000)$。}
+\end{quote}
+
+\begin{algobox}{算法 18.3}{错误发现率的代入估计}
+\begin{enumerate}
+  \item 对数据作 $K$ 次置换，得到特征 $j = 1, 2, \ldots, M$ 与置换 $k = 1, 2, \ldots, K$ 下的 $t$ 统计量 $t_j^k$。
+  \item 对切点 $C$ 的一系列取值，令
+  \begin{equation}
+    R_{\mathrm{obs}} = \sum_{j=1}^M I(|t_j| > C), \qquad \widehat{\mathrm{E}(V)} = \frac{1}{K} \sum_{j=1}^M \sum_{k=1}^K I(|t_j^k| > C). \tag{18.46}
+  \end{equation}
+  \item 以 $\widehat{\mathrm{FDR}} = \widehat{\mathrm{E}(V)}/R_{\mathrm{obs}}$ 估计 FDR。
+\end{enumerate}
+\end{algobox}
+
+BH 方法与代入估计之间的这一对应关系并非巧合。习题 18.17 表明，二者在一般情形下等价。注意到这一过程完全不涉及 P 值，而是直接使用检验统计量。
+
+代入估计基于如下近似：
+\begin{equation}
+  \mathrm{E}(V/R) \approx \frac{\mathrm{E}(V)}{\mathrm{E}(R)}, \tag{18.47}
+\end{equation}
+且一般而言，$\widehat{\mathrm{FDR}}$ 是 FDR 的相合估计（Storey，2002；Storey 等，2004）。注意到分子 $\widehat{\mathrm{E}(V)}$ 实际估计的是 $(M/M_0)\mathrm{E}(V)$，因为置换分布使用的是 $M$ 个而非 $M_0$ 个原假设。因此，若能获得 $M_0$ 的估计，便可由 $(\hat{M}_0/M) \cdot \widehat{\mathrm{FDR}}$ 得到更好的 FDR 估计。习题 18.19 给出了估计 $M_0$ 的一种方法。最保守（向上偏倚）的 FDR 估计取 $M_0 = M$。等价地，也可通过关系式 (18.45)，利用 $M_0$ 的估计来改进 BH 方法。
+
+读者或许会感到惊讶，我们竟为 FDR 的上界 $\alpha$ 选择了高达 0.15 的值。我们必须记住，FDR 不同于第一类错误，后者通常选取 0.05。对科学家而言，错误发现率是在统计学家告知其显著的基因列表中，假阳性基因所占的期望比例。即便微阵列实验的 FDR 高达 0.15，它仍然可能是有用的，尤其是在实验具有探索性质时。
+
+\begin{supnote}[补充理解：FDR 是平均值，单次研究的错误发现比例可能高得多]
+记单次研究的错误发现比例为 $\mathrm{FDP} = V/\max(R, 1)$，FDR 是它的期望。BH 方法在检验相互独立时保证 $\mathrm{FDR} \le \alpha M_0/M \le \alpha$，在一类正相依下也成立（Benjamini 与 Yekutieli，2001），但它不控制单次研究的 FDP。补充图 (a) 模拟了 2000 个基因，其中 100 个有效应（$z$ 尺度上均值 3），BH 取 $\alpha = 0.1$：基因相互独立时，平均 FDP 为 0.095（即 $\alpha M_0/M$），标准差 0.042，FDP 超过 0.2 的研究占 1.1\%；每 100 个基因一块、块内相关 0.5 时，平均 FDP 仍为 0.089，但标准差翻倍（0.085），FDP 超过 0.2 的占 9.9\%，同时有 12\% 的研究 FDP 为 0。原假设为真的基因彼此相关时会一起越过阈值，所以一次研究要么假阳性很少，要么一下子很多。基因表达数据中这种相关很常见，“FDR 控制在 10\%”不等于这次的基因列表里假阳性一定不超过 10\%。
+
+(b)、(c) 比较三种做法（基因独立）。不校正时检出率最高，但列表中约一半是假阳性（效应均值为 4.5 时 49\%，效应较弱时超过六成）；Bonferroni 几乎没有假阳性，效应均值为 3 时只检出 11\%；BH（$\alpha = 0.05$）的平均 FDP 稳定在 0.05 附近，检出率为 39\%。这就是 18.7 节说 Bonferroni 方法在 $M$ 较大时“过于保守，判为显著的基因太少”的含义。
+\end{supnote}
+
+\begin{supfig}{BH 方法的错误发现比例与检出率}
+\supgraphic[0.98]{S21-fdp.pdf}
+代码见 \texttt{code/supfig\_S21.py}（\texttt{S21-fdp}）。
+$M = 2000$ 个双侧 $z$ 检验，其中 100 个非零效应。(a) 效应均值 3，BH 取 $\alpha = 0.1$，2000 次模拟中单次研究的 FDP；虚线为 $\alpha M_0/M = 0.095$。(b)、(c) 基因相互独立，每个效应均值下 300 次模拟的平均；(c) 中点线为 0.05。
+\end{supfig}

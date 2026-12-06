@@ -1,0 +1,80 @@
+\section{模型推断与平均}
+
+\subsection{引言}
+
+在本书的大部分内容中，模型的拟合（学习）在回归中通过最小化平方和实现，在分类中则通过最小化交叉熵实现。事实上，这两种最小化都是极大似然拟合方法的实例。
+
+本章中，我们对极大似然方法以及用于推断的贝叶斯方法作一般性阐述。在此背景下讨论第 7 章引入的自助法，并说明它与极大似然及贝叶斯方法之间的关系。最后，我们介绍若干用于模型平均与改进的相关技术，包括委员会方法、bagging、堆叠与 bumping。
+
+\subsection{自助法与极大似然方法}
+
+\subsubsection{平滑的例子}
+
+自助法通过从训练数据中抽样，为评估不确定性提供了一种直接的计算方法。这里我们通过一个简单的一维平滑问题来说明自助法，并展示它与极大似然的联系。
+
+记训练数据为 $\mathbf{Z} = \{z_1, z_2, \ldots, z_N\}$，其中 $z_i = (x_i, y_i)$，$i = 1, 2, \ldots, N$。这里 $x_i$ 是一维输入，$y_i$ 是结局，可以是连续的，也可以是分类的。作为示例，考虑图 8.1 左图所示的 $N = 50$ 个数据点。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig8-1.pdf}   % book: Figure 8.1
+  \caption{（左图）平滑例子的数据。（右图）一组七个 B 样条基函数。竖直虚线标出了三个结点的位置。}
+\end{figure}
+
+假设我们决定用三次样条拟合这些数据，并将三个结点放在 $X$ 取值的四分位数处。这是一个七维线性函数空间，例如可以用 B 样条基函数的线性展开来表示（见第 5 章附录）\footnote{译注：原书作“见 5.9.2 节”。第 2 版的 5.9.2 节讲小波，B 样条在第 5 章附录。}：
+\begin{equation}
+  \mu(x) = \sum_{j=1}^{7} \beta_j h_j(x). \tag{8.1}
+\end{equation}
+这里的 $h_j(x)$（$j = 1, 2, \ldots, 7$）即为图 8.1 右图所示的七个函数。我们可以认为 $\mu(x)$ 表示条件均值 $\mathrm{E}(Y \mid X = x)$。
+
+设 $\mathbf{H}$ 为 $N \times 7$ 矩阵，其第 $ij$ 个元素为 $h_j(x_i)$。在训练集上最小化平方误差，可得 $\beta$ 的常规估计值为
+\begin{equation}
+  \hat{\beta} = (\mathbf{H}^T \mathbf{H})^{-1} \mathbf{H}^T \mathbf{y}. \tag{8.2}
+\end{equation}
+相应的拟合 $\hat{\mu}(x) = \sum_{j=1}^{7} \hat{\beta}_j h_j(x)$ 如图 8.2 左上图所示。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig8-2.pdf}   % book: Figure 8.2
+  \caption{（左上图）数据的 B 样条平滑。（右上图）B 样条平滑及加减 1.96 倍标准误带。（左下图）B 样条平滑的十次自助重复。（右下图）B 样条平滑及由自助法分布计算得到的 95\% 标准误带。}
+\end{figure}
+
+$\hat{\beta}$ 的协方差矩阵估计为
+\begin{equation}
+  \widehat{\mathrm{Var}}(\hat{\beta}) = (\mathbf{H}^T \mathbf{H})^{-1} \hat{\sigma}^2, \tag{8.3}
+\end{equation}
+其中我们用 $\hat{\sigma}^2 = \sum_{i=1}^{N} (y_i - \hat{\mu}(x_i))^2 / N$ 估计噪声方差。令 $h(x)^T = (h_1(x), h_2(x), \ldots, h_7(x))$，则预测值 $\hat{\mu}(x) = h(x)^T \hat{\beta}$ 的标准误为
+\begin{equation}
+  \widehat{\mathrm{se}}[\hat{\mu}(x)] = [h(x)^T (\mathbf{H}^T \mathbf{H})^{-1} h(x)]^{\frac{1}{2}} \hat{\sigma}. \tag{8.4}
+\end{equation}
+
+在图 8.2 的右上图中，我们绘制了 $\hat{\mu}(x) \pm 1.96 \cdot \widehat{\mathrm{se}}[\hat{\mu}(x)]$。由于 1.96 是标准正态分布的 97.5\% 分位点，它们表示 $\mu(x)$ 的近似 $100 - 2 \times 2.5\% = 95\%$ 逐点置信带。
+
+下面说明如何在这个例子中应用自助法。我们从训练数据中有放回地抽取 $B$ 个大小均为 $N = 50$ 的数据集，抽样单位为数据对 $z_i = (x_i, y_i)$。对每个自助数据集 $\mathbf{Z}^*$，我们拟合一条三次样条 $\hat{\mu}^*(x)$；十个此类样本的拟合结果如图 8.2 左下图所示。使用 $B = 200$ 个自助样本，我们可以在每个 $x$ 处利用百分位数构造 95\% 逐点置信带：在每个 $x$ 处找出第 $2.5\% \times 200 = 5$ 大和第 5 小的值。这些值绘于图 8.2 的右下图。该置信带与右上图的相似，只是在端点处略宽一些。
+
+事实上，最小二乘估计值 (8.2) 和 (8.3)、自助法与极大似然之间存在密切联系。若我们进一步假定模型误差服从 Gaussian 分布：
+\begin{align}
+  Y &= \mu(X) + \varepsilon; \quad \varepsilon \sim N(0, \sigma^2), \notag \\
+  \mu(x) &= \sum_{j=1}^{7} \beta_j h_j(x). \tag{8.5}
+\end{align}
+
+上文介绍的自助法从训练数据中有放回地抽样，称为\term{非参数自助法}{nonparametric bootstrap}。这实际上意味着该方法是“无模型”的，因为它利用原始数据而非特定的参数模型来生成新数据集。考虑自助法的一种变体，称为\term{参数自助法}{parametric bootstrap}，其做法是向预测值加入 Gaussian 噪声来模拟新的响应：
+\begin{equation}
+  y_i^* = \hat{\mu}(x_i) + \varepsilon_i^*; \quad \varepsilon_i^* \sim N(0, \hat{\sigma}^2); \quad i = 1, 2, \ldots, N. \tag{8.6}
+\end{equation}
+这一过程重复 $B$ 次（例如取 $B = 200$）。得到的自助数据集形如 $(x_1, y_1^*), \ldots, (x_N, y_N^*)$，我们在每个数据集上重新计算 B 样条平滑。当自助样本数趋于无穷时，该方法得到的置信带将与右上图中的最小二乘置信带完全相等。由自助样本 $\mathbf{y}^*$ 估计出的函数为 $\hat{\mu}^*(x) = h(x)^T (\mathbf{H}^T \mathbf{H})^{-1} \mathbf{H}^T \mathbf{y}^*$，其服从分布
+\begin{equation}
+  \hat{\mu}^*(x) \sim N(\hat{\mu}(x), h(x)^T (\mathbf{H}^T \mathbf{H})^{-1} h(x)\hat{\sigma}^2). \tag{8.7}
+\end{equation}
+注意到该分布的均值正是最小二乘估计值，而标准差与近似公式 (8.4) 相同。
+
+\begin{supderiv}[补充推导：参数自助法的分布 (8.7)]
+先交代两个数。三个内结点的三次样条是 $3 + 4 = 7$ 维的函数空间（第 5 章：$K$ 个内结点的三次样条有 $K + 4$ 个基函数），所以 $\mathbf{H}$ 有 7 列。$\hat{\sigma}^2$ 的分母用 $N$ 而不是 $N - 7$，这是极大似然估计（见下文式 (8.21)），$N = 50$ 时比无偏估计小 14\%。
+
+固定输入 $x_1, \ldots, x_N$ 后，拟合值是 $\mathbf{y}^*$ 的线性函数。记 $a(x)^T = h(x)^T(\mathbf{H}^T\mathbf{H})^{-1}\mathbf{H}^T$，则
+\begin{align*}
+  \hat{\mu}^*(x) &= a(x)^T \mathbf{y}^*, \quad \mathbf{y}^* = \mathbf{H}\hat{\beta} + \varepsilon^*, \ \varepsilon^* \sim N(\mathbf{0}, \hat{\sigma}^2\mathbf{I}) \tag*{\small （式 (8.6) 写成向量）} \\
+  \mathrm{E}^*\hat{\mu}^*(x) &= h(x)^T(\mathbf{H}^T\mathbf{H})^{-1}\mathbf{H}^T\mathbf{H}\hat{\beta} = h(x)^T\hat{\beta} = \hat{\mu}(x) \tag*{\small （$\mathrm{E}^*\varepsilon^* = \mathbf{0}$）} \\
+  \mathrm{Var}^*\hat{\mu}^*(x) &= a(x)^T a(x)\,\hat{\sigma}^2 = h(x)^T(\mathbf{H}^T\mathbf{H})^{-1}h(x)\,\hat{\sigma}^2. \tag*{\small （$\mathbf{H}^T\mathbf{H}$ 与其逆相消）}
+\end{align*}
+正态向量的线性组合仍是正态，于是得到式 (8.7)。这里的“分布”是给定观测数据 $\mathbf{Z}$、只对自助噪声 $\varepsilon^*$ 而言的。非参数自助法抽的是数据对，矩阵 $\mathbf{H}$ 也随样本变化（端点附近数据少，变化更大），$\hat{\mu}^*(x)$ 也不再恰好服从正态，所以图 8.2 右下图的带子只是近似等于右上图，端点处略宽。
+\end{supderiv}

@@ -1,0 +1,99 @@
+\subsection{非负矩阵分解}
+
+\term{非负矩阵分解}{non-negative matrix factorization}（Lee 与 Seung，1999）是主成分分析的一种较新替代方法，其中假定数据与成分均为非负。它适用于对图像等非负数据建模。
+
+$N \times p$ 数据矩阵 $\mathbf{X}$ 近似为
+\begin{equation}
+  \mathbf{X} \approx \mathbf{W}\mathbf{H} \tag{14.72}
+\end{equation}
+其中 $\mathbf{W}$ 为 $N \times r$ 矩阵，$\mathbf{H}$ 为 $r \times p$ 矩阵，且 $r \le \max(N, p)$。\footnote{译注：取 $r \le \min(N, p)$ 就够了：$\mathbf{X} = \mathbf{X}\mathbf{I}_p$ 和 $\mathbf{X} = \mathbf{I}_N\mathbf{X}$ 已经是成分数分别为 $p$ 和 $N$ 的精确非负分解。}我们假定 $x_{ij}, w_{ik}, h_{kj} \ge 0$。
+
+矩阵 $\mathbf{W}$ 与 $\mathbf{H}$ 通过最大化下式求得
+\begin{equation}
+  L(\mathbf{W}, \mathbf{H}) = \sum_{i=1}^N \sum_{j=1}^p [x_{ij} \log(\mathbf{W}\mathbf{H})_{ij} - (\mathbf{W}\mathbf{H})_{ij}]. \tag{14.73}
+\end{equation}
+
+这是某一模型的对数似然，其中 $x_{ij}$ 服从均值为 $(\mathbf{W}\mathbf{H})_{ij}$ 的 Poisson 分布——这对正值数据而言相当合理。
+
+\begin{supnote}[补充理解：式 (14.73) 与 Kullback--Leibler 散度]
+记 $\mu_{ij} = (\mathbf{W}\mathbf{H})_{ij}$。Poisson 对数似然是 $\sum_{ij}[x_{ij}\log\mu_{ij} - \mu_{ij} - \log(x_{ij}!)]$，最后一项与 $\mathbf{W}$、$\mathbf{H}$ 无关，略去就是 (14.73)。再看广义 Kullback--Leibler 散度
+\begin{equation*}
+  D(\mathbf{X}\,\|\,\mathbf{W}\mathbf{H}) = \sum_{ij}\Bigl[x_{ij}\log\frac{x_{ij}}{\mu_{ij}} - x_{ij} + \mu_{ij}\Bigr] = -L(\mathbf{W},\mathbf{H}) + \sum_{ij}(x_{ij}\log x_{ij} - x_{ij}),
+\end{equation*}
+后一项也与 $\mathbf{W}$、$\mathbf{H}$ 无关，所以最大化 (14.73) 就是最小化 $\mathbf{X}$ 与 $\mathbf{W}\mathbf{H}$ 之间的广义 KL 散度。NMF 的另一种常用目标是平方误差 $\|\mathbf{X} - \mathbf{W}\mathbf{H}\|_F^2$（Lee 与 Seung 对两种目标都给了乘法更新），scikit-learn 的 \texttt{NMF} 默认用的是平方误差。
+\end{supnote}
+
+以下交替算法（Lee 与 Seung，2001）会收敛到 $L(\mathbf{W}, \mathbf{H})$ 的局部极大值：
+\begin{equation}
+\begin{aligned}
+  w_{ik} &\leftarrow w_{ik} \frac{\sum_{j=1}^p h_{kj} x_{ij}/(\mathbf{W}\mathbf{H})_{ij}}{\sum_{j=1}^p h_{kj}} \\[6pt]
+  h_{kj} &\leftarrow h_{kj} \frac{\sum_{i=1}^N w_{ik} x_{ij}/(\mathbf{W}\mathbf{H})_{ij}}{\sum_{i=1}^N w_{ik}}
+\end{aligned} \tag{14.74}
+\end{equation}
+该算法可以作为最大化 $L(\mathbf{W}, \mathbf{H})$ 的下界化过程推导得出（习题 14.23），并且与对数线性模型的迭代比例缩放算法有关（习题 14.24）。
+
+图 14.33 展示了取自 Lee 与 Seung（1999）\footnote{我们感谢 Sebastian Seung 提供该图像。}的一个例子，比较了非负矩阵分解（NMF）、向量量化（VQ，等价于 $k$ 均值聚类）以及主成分分析（PCA）。将这三种学习方法应用于包含 $N = 2{,}429$ 幅人脸图像的数据库，每幅图像由 $19 \times 19$ 个像素组成，从而得到一个 $2{,}429 \times 361$ 矩阵 $\mathbf{X}$。\footnote{译注：原书作 $2{,}429 \times 381$；每幅图有 $19 \times 19 = 361$ 个像素。}如 $7 \times 7$ 拼图阵列（每幅为 $19 \times 19$ 图像）所示，每种方法都学到了一组 $r = 49$ 幅基图像。正值用黑色像素表示，负值用红色像素表示。右上方所示的某一特定人脸实例，由基图像的线性叠加来近似。线性叠加的系数以 $7 \times 7$ 阵列\footnote{这些 $7 \times 7$ 排列用于紧凑展示，并无结构含义。}显示在每组拼图旁边，所得的叠加结果则显示在等号右侧。作者指出，与 VQ 和 PCA 不同，NMF 学会了用一组形似人脸各部位的基图像来表示人脸。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-33.pdf}   % book: Figure 14.33
+  \caption{将非负矩阵分解（NMF）、向量量化（VQ，等价于 $k$ 均值聚类）以及主成分分析（PCA）应用于人脸图像数据库的结果。细节见正文。与 VQ 和 PCA 不同，NMF 学会了用一组形似人脸各部位的基图像来表示人脸。}
+\end{figure}
+
+Donoho 与 Stodden（2004）指出了非负矩阵分解的一个潜在严重问题：即便在 $\mathbf{X} = \mathbf{W}\mathbf{H}$ 精确成立的情形下，分解也可能并不唯一。图 14.34 说明了这一问题。数据点位于 $p = 2$ 维空间中，数据与坐标轴之间存在“空白区域”。我们可以在这片空白区域内任意选取基向量 $h_1$ 和 $h_2$，并用这两个向量的非负线性组合精确表示每一个数据点。这种不唯一性意味着上述算法求得的解依赖于初始值，而且似乎会妨碍分解的可解释性。尽管在解释性上存在这一缺陷，非负矩阵分解及其应用仍吸引了浓厚兴趣。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-34.pdf}   % book: Figure 14.34
+  \caption{非负矩阵分解的不唯一性。二维空间中有 11 个数据点。在坐标轴与数据之间的空白区域内任意选取基向量 $h_1$ 和 $h_2$，均可给出数据的精确重构。}
+\end{figure}
+
+\subsubsection{原型分析}
+
+该方法由 Cutler 与 Breiman（1994）提出，它用若干原型（prototype）来近似数据点，而这些原型本身又是数据点的线性组合。从这一意义上看，它与 $K$ 均值聚类有相似之处。然而，与用单个邻近原型近似每个数据点不同，\term{原型分析}{archetypal analysis}用一组原型的凸组合来近似每个数据点。采用凸组合会迫使这些原型落在数据云的凸包上。从这一意义上说，这些原型是“纯粹的”，或者说是“原型式的”（archetypal）。
+
+与式 (14.72) 一样，将 $N \times p$ 数据矩阵 $\mathbf{X}$ 建模为
+\begin{equation}
+  \mathbf{X} \approx \mathbf{W}\mathbf{H} \tag{14.75}
+\end{equation}
+其中 $\mathbf{W}$ 为 $N \times r$ 矩阵，$\mathbf{H}$ 为 $r \times p$ 矩阵。我们假定 $w_{ik} \ge 0$，且 $\sum_{k=1}^r w_{ik} = 1\ \forall i$。因此，$p$ 维空间中的 $N$ 个数据点（$\mathbf{X}$ 的行）表示为 $r$ 个原型（$\mathbf{H}$ 的行）的凸组合。我们还假定
+\begin{equation}
+  \mathbf{H} = \mathbf{B}\mathbf{X} \tag{14.76}
+\end{equation}
+其中 $\mathbf{B}$ 为 $r \times N$ 矩阵，满足 $b_{ki} \ge 0$，且 $\sum_{i=1}^N b_{ki} = 1\ \forall k$。由此，这些原型本身也是数据点的凸组合。结合式 (14.75) 与式 (14.76)，我们关于权重 $\mathbf{W}$ 和 $\mathbf{B}$ 最小化
+\begin{align}
+  J(\mathbf{W}, \mathbf{B}) &= \|\mathbf{X} - \mathbf{W}\mathbf{H}\|^2 \notag \\
+                            &= \|\mathbf{X} - \mathbf{W}\mathbf{B}\mathbf{X}\|^2 \tag{14.77}
+\end{align}
+这一函数以交替方式最小化，其中每次单独的最小化都涉及一个凸优化问题。然而，整体问题并非凸问题，因此该算法收敛到该准则的一个局部极小值。
+
+图 14.35 展示了二维模拟数据的一个例子。上排图展示原型分析的结果，下排图展示 $K$ 均值聚类的结果。为了通过原型的\emph{凸}组合尽可能好地重构数据，将原型置于数据的凸包上是有利的。图 14.35 的上排各图正体现了这一点，而且正如 Cutler 与 Breiman（1994）所证明的，一般情形下亦是如此。如下排各图所示，$K$ 均值聚类则在数据云的中央选取原型。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-35.pdf}   % book: Figure 14.35
+  \caption{将原型分析（上排各图）与 $K$ 均值聚类（下排各图）应用于从二元 Gaussian 分布抽取的 50 个数据点的结果。彩色点标出了各种情形下原型的位置。}
+\end{figure}
+
+我们可以把 $K$ 均值聚类看作原型模型的一个特例，其中 $\mathbf{W}$ 的每一行仅有一个元素为 1，其余元素均为 0。
+
+还要注意到，原型模型 (14.75) 与非负矩阵分解模型 (14.72) 具有相同的一般形式。然而，这两种模型适用于不同的场景，目标也有所不同。非负矩阵分解旨在近似数据矩阵 $\mathbf{X}$ 的各列，最受关注的输出是 $\mathbf{W}$ 的各列，它们表示数据中主要的非负成分。而原型分析则着眼于用 $\mathbf{H}$ 的各行来近似 $\mathbf{X}$ 的各行，其中 $\mathbf{H}$ 的各行代表原型数据点。非负矩阵分解还假定 $r \le p$。当 $r = p$ 时，只需将 $\mathbf{W}$ 取为数据矩阵 $\mathbf{X}$（并将其各列缩放使列和为 1），即可得到精确重构。相比之下，原型分析要求 $r \le N$，但允许 $r > p$。例如，在图 14.35 中，$p = 2, N = 50$，而 $r = 2, 4$ 或 $8$。附加约束 (14.76) 意味着，即便 $r > p$，原型近似也不会完全精确。
+
+图 14.36 展示了将原型分析应用于图 14.22 所示数字“3”数据库的结果。图 14.36 中的三行是三次运行所得的原型，分别指定了两个、三个和四个原型。正如预期的那样，该算法在大小和形状上都生成了\emph{极端}的“3”。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-36.pdf}   % book: Figure 14.36
+  \caption{将原型分析应用于数字化“3”数据库的结果。图中各行展示了三次运行所得的原型，分别指定了两个、三个和四个原型。}
+\end{figure}
+
+\begin{supfig}{同一份构成比例数据上的四种分解}
+\supgraphic[0.98]{S18-nmfgeom.pdf}
+代码见 \texttt{code/supfig\_S18.py}（\texttt{nmfgeom}，约 10 秒）。模拟 150 个样本，每个样本有三个非负的量，按行和为 1 化成比例（可以想成组织样本里三种细胞类型的比例）。这样每个样本是等边三角形里的一个点，三个顶点代表只含一种成分。数据由三种“纯”类型按随机比例混合，再加一点噪声，所以落在一个较小的三角形里，与外面的大三角形之间留有空隙。四种方法都写成 $\mathbf{X} \approx \mathbf{W}\mathbf{H}$ 的形式（$r = 3$），区别只在对 $\mathbf{W}$、$\mathbf{H}$ 的约束。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) $K$ 均值：$\mathbf{W}$ 的每一行只有一个 1，每个样本只归一类；三个中心（$\times$）是各类的平均，落在数据内部。
+  \item (b) PCA：两个主成分方向（箭头为均值 $\pm 3$ 个标准差）。三个比例和为 1，数据在一个平面上，两个主成分就解释了全部方差（0.618 与 0.382）。主成分方向的三个分量之和都是 0，必然有正有负，例如第一个是 $(+0.76, -0.13, -0.63)$，它表示的是“成分 1 多、成分 3 少”的对比，不是某种成分的“一部分”。沿主成分方向走远一点就出了三角形，比例变成负的。
+  \item (c) NMF：两个随机起点各拟合一次，把 $\mathbf{H}$ 的每一行化成比例画出来。两次的相对重构误差都在 $10^{-9}$ 以下，几乎是精确分解（scikit-learn 默认用平方误差，不是 (14.73) 的 Poisson 似然；这里能做到精确分解，两种目标的最优解是同一批，不唯一的结论不变），但三角形不同：实线的一个顶点 $(0.71, 0.16, 0.12)$ 贴着数据，另两个往外伸；虚线的三个顶点都在大三角形的边上（有一个分量是 0 或接近 0）。任何一个把数据全包住、又不超出大三角形的三角形，都给出一个精确的分解。这就是图 14.34 说的不唯一，换到三维的样子。
+  \item (d) 原型分析：原型 $\mathbf{H} = \mathbf{B}\mathbf{X}$ 必须是数据点的凸组合，所以三个原型（菱形）落在数据凸包的顶点上（每个原型只用到 2 个样本），与生成数据用的三种纯类型几乎重合，例如 $(0.70, 0.17, 0.13)$ 对 $(0.72, 0.16, 0.12)$。代价是重构不再精确（相对误差 0.006），因为加了噪声以后，数据的凸包不再是一个三角形。
+\end{itemize}
+\end{supfig}

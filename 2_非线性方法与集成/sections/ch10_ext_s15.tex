@@ -1,0 +1,9 @@
+% S15 章末：自测（第 10 章 10.10–10.14 节）。10.1–10.9 节的自测见 ch10_ext_s14.tex。
+\begin{selftest}[自测与动手（10.10--10.14 节）]
+先自己做，再看书末附录的提示。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item \textbf{理论}：给表 10.2 加一行计数结局。取 $f(x) = \log \mathrm E(Y \mid x)$，损失为 Poisson 负对数似然 $L(y, f) = e^{f} - y f$（与 Poisson 偏差只差常数和因子 2）。写出算法 10.3 第 2(a) 步的伪残差 $r_{im}$；第 2(c) 步在区域 $R_{jm}$ 内的 $\gamma_{jm}$ 有没有闭式解？若有，写出来。
+  \item \textbf{动手}：在卷一的 \texttt{SAheart} 数据上用 \texttt{gbm}（\texttt{distribution = "bernoulli"}，$\nu = 0.01$，\texttt{bag.fraction = 0.5}，\texttt{cv.folds = 5}）分别拟合 $J = 2$、4、8（\texttt{interaction.depth} 取 1、3、7），比较交叉验证偏差的最小值和各自选出的 $M$。再对 $J = 4$ 的模型画 \texttt{age} 与 \texttt{tobacco} 的双变量偏依赖图（\texttt{plot(fit, i.var = c("age", "tobacco"))}）。允许交互作用值得吗？图里能看出交互作用吗？
+  \item \textbf{迁移到医学数据}：一个团队分析 3000 名患者的年度门诊费用，其中 35\% 当年费用为零。他们照 10.14.2 节的做法：先用梯度 boosting 的 logistic 模型估计“费用大于零”的概率，再对费用为正的患者以 $\log(\text{费用})$ 为结局拟合平方误差的梯度 boosting，预测值取指数还原，两者相乘作为每位患者的期望费用。之后画出年龄的偏依赖图，报告“年龄从 50 岁增至 70 岁，年度费用增加 2100 元”，并解释为年龄对费用的影响。指出这些做法和表述中的问题。
+\end{enumerate}
+\end{selftest}

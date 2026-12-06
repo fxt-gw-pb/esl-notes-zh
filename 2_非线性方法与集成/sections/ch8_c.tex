@@ -1,0 +1,202 @@
+\subsection{自助法与贝叶斯推断的关系\hardmark}
+
+我们先看一个非常简单的例子：从正态分布中获得单个观测值 $z$，
+\begin{equation}
+  z \sim N(\theta, 1). \tag{8.29}
+\end{equation}
+
+要对 $\theta$ 进行贝叶斯分析，需先指定一个先验分布。最简便且常见的选择是 $\theta \sim N(0, \tau)$，由此得到的后验分布为
+\begin{equation}
+  \theta \mid z \sim N\!\left(\frac{z}{1 + 1/\tau}, \frac{1}{1 + 1/\tau}\right). \tag{8.30}
+\end{equation}
+
+现在，$\tau$ 取值越大，后验分布在极大似然估计 $\hat{\theta} = z$ 附近就越集中。\footnote{译注：严格说，$\tau$ 越大，后验均值 $z/(1 + 1/\tau)$ 越靠近 $\hat{\theta} = z$，但后验方差 $1/(1 + 1/\tau)$ 随之增大（趋于 1），分布反而变宽。这里的“集中在 $\hat{\theta}$ 附近”只能理解为后验的中心越来越靠近极大似然估计。}当 $\tau \to \infty$ 时，取极限可得无信息（常数）先验，此时后验分布为
+\begin{equation}
+  \theta \mid z \sim N(z, 1). \tag{8.31}
+\end{equation}
+
+这与参数自助法分布一致：后者从抽样密度的极大似然估计 $N(z, 1)$ 中生成自助样本值 $z^*$。
+
+这一对应关系得以成立，依赖三个要素：
+\begin{enumerate}
+  \item 为 $\theta$ 选取无信息先验。
+  \item 对数似然 $\ell(\theta; \mathbf{Z})$ 仅通过极大似然估计 $\hat{\theta}$ 依赖于数据 $\mathbf{Z}$，因此可将对数似然写作 $\ell(\theta; \hat{\theta})$。
+  \item 对数似然关于 $\theta$ 与 $\hat{\theta}$ 对称，即 $\ell(\theta; \hat{\theta}) = \ell(\hat{\theta}; \theta) + \text{常数}$。
+\end{enumerate}
+
+性质 (2) 和 (3) 实质上仅对 Gaussian 分布成立。不过，它们对多项分布也近似成立，从而引出非参数自助法与贝叶斯推断之间的对应关系，下面我们概述这一联系。
+
+假定样本空间离散，共有 $L$ 个类别。设 $w_j$ 为样本点落入第 $j$ 类的概率，$\hat{w}_j$ 为第 $j$ 类的观测比例，并记 $w = (w_1, w_2, \ldots, w_L)$、$\hat{w} = (\hat{w}_1, \hat{w}_2, \ldots, \hat{w}_L)$。记我们的估计量为 $S(\hat{w})$；取参数为 $a$ 的对称 Dirichlet 分布作为 $w$ 的先验分布：
+\begin{equation}
+  w \sim \mathrm{Di}_L(a1), \tag{8.32}
+\end{equation}
+即先验密度\footnote{译注：原书作“prior probability mass function”。Dirichlet 分布是单纯形上的连续分布，应为密度，下一句原书也写作 posterior density。}正比于 $\prod_{\ell=1}^L w_\ell^{a-1}$。于是 $w$ 的后验密度为
+\begin{equation}
+  w \sim \mathrm{Di}_L(a1 + N\hat{w}), \tag{8.33}
+\end{equation}
+其中 $N$ 为样本量。令 $a \to 0$ 得到无信息先验，从而有
+\begin{equation}
+  w \sim \mathrm{Di}_L(N\hat{w}). \tag{8.34}
+\end{equation}
+
+另一方面，从数据中有放回抽样所得的自助法分布，可表示为从多项分布中抽取各类别比例。具体而言，
+\begin{equation}
+  N\hat{w}^* \sim \mathrm{Mult}(N, \hat{w}), \tag{8.35}
+\end{equation}
+其中 $\mathrm{Mult}(N, \hat{w})$ 表示多项分布，其概率质量函数为 $\binom{N}{N\hat{w}_1^*, \ldots, N\hat{w}_L^*} \prod \hat{w}_\ell^{N\hat{w}_\ell^*}$。该分布与上述后验分布相近：两者支集相同、均值相同，协方差矩阵也几乎相同。因此，$S(\hat{w}^*)$ 的自助法分布能够很好地近似 $S(w)$ 的后验分布。
+
+从这一意义上讲，自助法分布代表了参数的（近似）非参数、无信息后验分布。然而这一自助法分布获取起来毫不费力——既不必正式设定先验，也无需从后验分布中抽样。因此，我们不妨将自助法分布视为“穷人的”贝叶斯后验。自助法通过对数据进行扰动，近似实现了贝叶斯方法扰动参数的效果，且实施起来通常简单得多。
+
+\begin{supfig}{“穷人的贝叶斯后验”：多项自助法与 Dirichlet 后验}
+\supgraphic[0.98]{S11-bootbayes.pdf}
+代码见 \texttt{code/supfig\_S11.py}。
+\begin{itemize}[leftmargin=1.5em]
+  \item 左图：3 个类别、观测计数 $(7, 5, 3)$，$N = 15$。多项自助法的 $\hat{w}^*$ 只能落在间隔 $1/15$ 的格点上（点的面积是概率，黑色 + 号是 $\hat{w}$），$a \to 0$ 时的后验 $\mathrm{Di}_3(7, 5, 3)$ 是连续分布。两者的均值都是 $\hat{w}$；协方差分别为 $(\mathrm{diag}(\hat{w}) - \hat{w}\hat{w}^T)/N$ 与 $(\mathrm{diag}(\hat{w}) - \hat{w}\hat{w}^T)/(N + 1)$，只差一个因子 $N/(N + 1) = 0.94$。某个类别若一次也没观测到，两者给它的概率都永远是 0（支集相同）。这就是正文说的“支集相同、均值相同、协方差几乎相同”。
+  \item 右图：把表 8.1 的 20 个数据各当作一个类别（$L = N$，$\hat{w}_j = 1/N$），$a \to 0$ 的后验就是 $\mathrm{Di}_N(1, \ldots, 1)$ 的权重，即 Rubin（1981）的贝叶斯自助法。样本均值的标准差：非参数自助法 0.446，贝叶斯自助法 0.435（比值 0.976，即 $\sqrt{N/(N + 1)}$），正态近似 0.445。
+\end{itemize}
+\end{supfig}
+
+\subsection{EM 算法}
+
+EM 算法是一种广受欢迎的工具，用于简化求解困难的极大似然问题。我们首先结合一个简单的混合模型来介绍它。
+
+\subsubsection{两成分混合模型}
+
+本节介绍一个用于密度估计的简单混合模型，以及配套用于执行极大似然估计的 EM 算法。这一方法与贝叶斯推断中的 Gibbs 抽样方法有着天然联系。本书其他多处也讨论并展示了混合模型，尤其是 6.8、12.7 和 13.2.3 节。
+
+图 8.5 的左图给出了表 8.1 中 20 个虚构数据点的直方图。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig8-5.pdf}   % book: Figure 8.5
+  \caption{混合模型示例。（左图：）数据的直方图。（右图：）Gaussian 密度的极大似然拟合（红色实线），以及左侧成分密度对观测 $y$ 的响应度（绿色点线），均表示为 $y$ 的函数。}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{图 8.5 的两成分混合模型示例所使用的 20 个虚构数据点。} % book: Table 8.1
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{rrrrrrrrrr}
+    \toprule
+    $-0.39$ & $0.12$ & $0.94$ & $1.67$ & $1.76$ & $2.44$ & $3.72$ & $4.28$ & $4.92$ & $5.53$ \\
+    $0.06$  & $0.48$ & $1.01$ & $1.68$ & $1.80$ & $3.25$ & $4.12$ & $4.60$ & $5.28$ & $6.22$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+我们希望为这些数据点的密度建模；由于数据呈现明显的双峰特征，单个 Gaussian 分布并不适用。数据背后似乎存在两种彼此分离的潜在机制，因此我们改将 $Y$ 建模为两个正态分布的混合：
+\begin{equation}
+\begin{aligned}
+  Y_1 &\sim N(\mu_1, \sigma_1^2), \\
+  Y_2 &\sim N(\mu_2, \sigma_2^2), \\
+  Y &= (1 - \Delta) \cdot Y_1 + \Delta \cdot Y_2,
+\end{aligned}
+\tag{8.36}
+\end{equation}
+其中 $\Delta \in \{0, 1\}$，且 $\Pr(\Delta = 1) = \pi$。这一\emph{生成式}表示非常明确：以概率 $\pi$ 生成 $\Delta \in \{0, 1\}$，再根据结果输出 $Y_1$ 或 $Y_2$。设 $\phi_\theta(x)$ 表示参数为 $\theta = (\mu, \sigma^2)$ 的正态密度函数，则 $Y$ 的密度为
+\begin{equation}
+  g_Y(y) = (1 - \pi)\phi_{\theta_1}(y) + \pi\phi_{\theta_2}(y). \tag{8.37}
+\end{equation}
+现在假定我们希望用极大似然法将该模型拟合到图 8.5 中的数据。模型参数为
+\begin{equation}
+  \theta = (\pi, \theta_1, \theta_2) = (\pi, \mu_1, \sigma_1^2, \mu_2, \sigma_2^2). \tag{8.38}
+\end{equation}
+
+基于 $N$ 个训练样本的对数似然函数为
+\begin{equation}
+  \ell(\theta; \mathbf{Z}) = \sum_{i=1}^N \log[(1 - \pi)\phi_{\theta_1}(y_i) + \pi\phi_{\theta_2}(y_i)]. \tag{8.39}
+\end{equation}
+
+由于对数内部包含多项之和，在数值上直接最大化 $\ell(\theta; \mathbf{Z})$ 相当困难。不过，存在一种更简便的做法：引入未观测到的潜变量 $\Delta_i$，按式 (8.36) 取值 $0$ 或 $1$——若 $\Delta_i = 1$，则 $Y_i$ 来自模型 2；否则来自模型 1。假定已知各 $\Delta_i$ 的取值，那么对数似然函数就成为
+\begin{align}
+  \ell_0(\theta; \mathbf{Z}, \symbf{\Delta})
+    &= \sum_{i=1}^N [(1 - \Delta_i)\log\phi_{\theta_1}(y_i) + \Delta_i\log\phi_{\theta_2}(y_i)] \notag \\
+    &\quad + \sum_{i=1}^N [(1 - \Delta_i)\log(1 - \pi) + \Delta_i\log\pi], \tag{8.40}
+\end{align}
+此时，$\mu_1$ 和 $\sigma_1^2$ 的极大似然估计就是满足 $\Delta_i = 0$ 那部分数据的样本均值与样本方差；类似地，$\mu_2$ 和 $\sigma_2^2$ 的极大似然估计就是满足 $\Delta_i = 1$ 数据的样本均值与样本方差；$\pi$ 的估计则是 $\Delta_i = 1$ 所占的比例。
+
+由于 $\Delta_i$ 的取值实际上未知，我们以迭代方式推进，将式 (8.40) 中的每个 $\Delta_i$ 替换为其期望值
+\begin{equation}
+  \gamma_i(\theta) = \mathrm{E}(\Delta_i \mid \theta, \mathbf{Z}) = \Pr(\Delta_i = 1 \mid \theta, \mathbf{Z}), \tag{8.41}
+\end{equation}
+这也称为模型 2 对观测 $i$ 的\term{响应度}{responsibility}。我们使用称为 EM 算法的过程（针对 Gaussian 混合这一特例，具体步骤见算法 8.1）。在\term{期望步}{expectation step}中，我们对每个观测在各个模型之间作软分配：利用当前的参数估计，根据训练点在各模型下的相对密度来赋予响应度。在\term{最大化步}{maximization step}中，再将这些响应度用于加权极大似然拟合，以更新参数估计。
+
+\begin{supderiv}[补充推导：算法 8.1 的期望步与最大化步从哪里来]
+\textbf{期望步。}由贝叶斯定理，$\Delta_i = 1$ 的先验概率是 $\pi$，两个成分下 $y_i$ 的密度分别是 $\phi_{\theta_1}(y_i)$ 与 $\phi_{\theta_2}(y_i)$，所以
+\[
+  \gamma_i(\theta) = \Pr(\Delta_i = 1 \mid y_i, \theta) = \frac{\pi\phi_{\theta_2}(y_i)}{(1 - \pi)\phi_{\theta_1}(y_i) + \pi\phi_{\theta_2}(y_i)},
+\]
+这就是式 (8.42)。式 (8.40) 对每个 $\Delta_i$ 是线性的，所以对 $\Delta_i$ 取条件期望，只需把 $\Delta_i$ 换成 $\gamma_i$。
+
+\textbf{最大化步。}把上一轮算出的 $\gamma_i$ 当作已知常数，换完之后的式 (8.40) 分成三块，各自只含一组参数，可以分开求极大：
+记 $L_1(\mu_1, \sigma_1^2) = \sum_i (1 - \gamma_i)\log\phi_{\theta_1}(y_i)$，$L_\pi(\pi) = \sum_i \left[(1 - \gamma_i)\log(1 - \pi) + \gamma_i\log\pi\right]$。
+\begin{align*}
+  \frac{\partial L_1}{\partial\mu_1} &= \sum_i (1 - \gamma_i)\frac{y_i - \mu_1}{\sigma_1^2} = 0 &&\Rightarrow\ \hat{\mu}_1 = \frac{\sum_i (1 - \gamma_i)y_i}{\sum_i (1 - \gamma_i)}, \\
+  \frac{\partial L_1}{\partial\sigma_1^2} &= \sum_i (1 - \gamma_i)\left[-\frac{1}{2\sigma_1^2} + \frac{(y_i - \mu_1)^2}{2\sigma_1^4}\right] = 0 &&\Rightarrow\ \hat{\sigma}_1^2 = \frac{\sum_i (1 - \gamma_i)(y_i - \hat{\mu}_1)^2}{\sum_i (1 - \gamma_i)}, \\
+  \frac{\mathrm{d}L_\pi}{\mathrm{d}\pi} &= -\frac{\sum_i (1 - \gamma_i)}{1 - \pi} + \frac{\sum_i \gamma_i}{\pi} = 0 &&\Rightarrow\ \hat{\pi} = \frac{1}{N}\sum_i \gamma_i.
+\end{align*}
+成分 2 同理，权重换成 $\gamma_i$。若 $\gamma_i$ 只取 0 或 1，这些就是正文说的“$\Delta_i = 0$ 那部分数据的样本均值与样本方差”；现在每个观测按响应度分给两个成分，所以是加权的。
+\end{supderiv}
+
+构造 $\hat{\mu}_1$ 和 $\hat{\mu}_2$ 初始猜测值的一个好办法，就是直接从 $y_i$ 中随机选取两个值。$\hat{\sigma}_1^2$ 和 $\hat{\sigma}_2^2$ 均可设为整体样本方差 $\sum_{i=1}^N (y_i - \bar{y})^2 / N$。混合比例 $\hat{\pi}$ 可以从 $0.5$ 开始。
+
+注意到，似然函数真正的最大值点出现在某个数据点处放置无限高尖峰的情形，即对某个 $i$ 取 $\hat{\mu}_1 = y_i$ 且 $\hat{\sigma}_1^2 = 0$。这会给出无穷大的似然，但并非有用的解。因此，我们实际上寻找的是似然函数的一个良好局部极大值，它需满足 $\hat{\sigma}_1^2, \hat{\sigma}_2^2 > 0$。使问题更复杂的是，满足 $\hat{\sigma}_1^2, \hat{\sigma}_2^2 > 0$ 的局部极大值可能不止一个。在我们的例子中，我们用多组不同的参数初值运行了 EM 算法，所有初值均满足 $\hat{\sigma}_k^2 > 0.5$，然后选取使最大化后的似然最高的那次运行。图 8.6 展示了 EM 算法在最大化对数似然方面的进展。表 8.2 列出了 EM 过程在若干选定迭代步时的 $\hat{\pi} = \sum_i \hat{\gamma}_i / N$，即属于类别 2 的观测比例的极大似然估计。
+
+\begin{algobox}{算法 8.1}{两成分 Gaussian 混合的 EM 算法}
+\begin{enumerate}
+  \item 取参数 $\hat{\mu}_1, \hat{\sigma}_1^2, \hat{\mu}_2, \hat{\sigma}_2^2, \hat{\pi}$ 的初始猜测值（见正文）。
+  \item \emph{期望步}：计算响应度
+  \begin{equation}
+    \hat{\gamma}_i = \frac{\hat{\pi}\phi_{\hat{\theta}_2}(y_i)}{(1 - \hat{\pi})\phi_{\hat{\theta}_1}(y_i) + \hat{\pi}\phi_{\hat{\theta}_2}(y_i)}, \quad i = 1, 2, \ldots, N. \tag{8.42}
+  \end{equation}
+  \item \emph{最大化步}：计算加权均值与加权方差
+  \begin{align*}
+    \hat{\mu}_1 &= \frac{\sum_{i=1}^N (1 - \hat{\gamma}_i) y_i}{\sum_{i=1}^N (1 - \hat{\gamma}_i)}, &
+    \hat{\sigma}_1^2 &= \frac{\sum_{i=1}^N (1 - \hat{\gamma}_i)(y_i - \hat{\mu}_1)^2}{\sum_{i=1}^N (1 - \hat{\gamma}_i)}, \\
+    \hat{\mu}_2 &= \frac{\sum_{i=1}^N \hat{\gamma}_i y_i}{\sum_{i=1}^N \hat{\gamma}_i}, &
+    \hat{\sigma}_2^2 &= \frac{\sum_{i=1}^N \hat{\gamma}_i (y_i - \hat{\mu}_2)^2}{\sum_{i=1}^N \hat{\gamma}_i},
+  \end{align*}
+  以及混合概率 $\hat{\pi} = \sum_{i=1}^N \hat{\gamma}_i / N$。
+  \item 重复第 2、3 步直至收敛。
+\end{enumerate}
+\end{algobox}
+
+\begin{table}[htbp]
+  \centering
+  \caption{混合例子中 EM 算法若干选定迭代步的结果。} % book: Table 8.2
+  \small
+  \begin{tabular}{cc}
+    \toprule
+    迭代 & $\hat{\pi}$ \\
+    \midrule
+    1 & 0.485 \\
+    5 & 0.493 \\
+    10 & 0.523 \\
+    15 & 0.544 \\
+    20 & 0.546 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+最终的极大似然估计为
+\[
+  \hat{\mu}_1 = 4.62, \quad \hat{\sigma}_1^2 = 0.87, \quad \hat{\mu}_2 = 1.06, \quad \hat{\sigma}_2^2 = 0.77, \quad \hat{\pi} = 0.546.
+\]
+图 8.5 的右图给出了这一过程估计出的 Gaussian 混合密度（红色实线）以及响应度（绿色点线）。注意，混合模型在监督学习中也有用处：我们在 6.7 节说明了 Gaussian 混合模型如何引出一种径向基函数。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig8-6.pdf}   % book: Figure 8.6
+  \caption{EM 算法：观测数据对数似然随迭代次数的变化。}
+\end{figure}
+
+\begin{rcheck}[R 复现：表 8.1 例子的 EM]
+代码 \texttt{code/S11\_em.R}（几秒）。起点按原书：任取两个不同的 $y_i$ 作初始均值，两个方差都取全体样本方差，$\hat{\pi} = 0.5$；所有 380 种取法都试了。
+\begin{itemize}[leftmargin=1.5em]
+  \item 按 $\hat{\mu}_1 > \hat{\mu}_2$ 统一标号后（380 个起点中有一半的终点两成分标号互换，是同一个解），全部收敛到 $\hat{\mu}_1 = 4.66$，$\hat{\sigma}_1^2 = 0.82$，$\hat{\mu}_2 = 1.08$，$\hat{\sigma}_2^2 = 0.81$，$\hat{\pi} = 0.555$，对数似然 $-38.91$。原书的 $4.62, 0.87, 1.06, 0.77, 0.546$ 处对数似然为 $-38.92$，只低 0.01：极大值附近似然很平，原书的值应是还没完全收敛（表 8.2 中 $\hat{\pi}$ 到第 20 次仍在上升）。
+  \item 其中 62 个起点到第 30 次迭代时还停在对数似然约 $-42.14$ 的平台上，到第 32--238 次才爬升到 $-39$ 以上。这个平台在鞍点附近，不是局部极大；图 8.6 的第 2--5 次迭代也停在 $-42$ 附近。所以判断收敛不能只看相邻两次对数似然的差。
+  \item 在这些起点中挑与原书轨迹最接近的一个（$\hat{\mu}_1 = y_7 = 3.72$，$\hat{\mu}_2 = y_4 = 1.67$），第 1/5/10/15/20 次迭代的 $\hat{\pi}$ 为 0.505/0.493/0.521/0.550/0.554（原书 0.485/0.493/0.523/0.544/0.546），对数似然逐次不降。
+  \item 似然无界：成分 2 取全体数据的均值和方差、比例 0.9，成分 1 放在 $y_1 = -0.39$ 上，$\sigma_1^2 = 10^{-8}$ 时对数似然为 $-35.38$，$10^{-16}$ 时为 $-26.17$，都超过上面那个“好”解。
+\end{itemize}
+\end{rcheck}

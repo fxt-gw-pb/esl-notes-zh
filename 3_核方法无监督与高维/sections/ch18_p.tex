@@ -1,0 +1,42 @@
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{18.\arabic*}, leftmargin=*]
+  \item 对于系数估计值 $\hat{\beta}_j$，设 $\hat{\beta}_j / \|\hat{\beta}_j\|_2$ 为其归一化版本。\footnote{译注：照原书。这里的 $\hat{\beta}_j$ 应理解为整个系数向量；若指第 $j$ 个分量，除以自身的范数只剩正负号。}证明：当 $\lambda \to \infty$ 时，归一化岭回归估计值收敛于重归一化的单成分偏最小二乘估计值。
+
+  \item \recmark{}\emph{最近收缩质心与 lasso。}考虑用于分类的（朴素贝叶斯）正态模型，其中假定特征 $j = 1, 2, \ldots, p$ 在每个类别 $k = 1, 2, \ldots, K$ 内相互独立。设有观测 $i = 1, 2, \ldots, N$，记 $C_k$ 为类别 $k$ 中 $N_k$ 个观测的指标集；对 $i \in C_k$，我们观测到 $x_{ij} \sim N(\mu_j + \mu_{jk}, \sigma_j^2)$，且满足 $\sum_{k=1}^{K} \mu_{jk} = 0$。令 $\hat{\sigma}_j^2 = s_j^2$ 为特征 $j$ 的合并类内方差，考虑如下 lasso 风格的最小化问题
+  \begin{equation}
+    \min_{\{\mu_j, \mu_{jk}\}} \left\{ \frac{1}{2} \sum_{j=1}^{p} \sum_{k=1}^{K} \sum_{i \in C_k} \frac{(x_{ij} - \mu_j - \mu_{jk})^2}{s_j^2} + \lambda \sum_{j=1}^{p} \sum_{k=1}^{K} \sqrt{N_k}\,\frac{|\mu_{jk}|}{s_j} \right\}. \tag{18.55}
+  \end{equation}
+  证明该解等价于最近收缩质心估计量 (18.7)，其中将 $s_0$ 设为零，且 $m_k^2$ 取 $1/N_k$ 而非此前的 $1/N_k - 1/N$。\footnote{译注：式 (18.55) 中，原书把 $\sqrt{N_k}$ 写在两个求和号的外面。}
+
+  \item 证明正则化多类 logistic 回归问题 (18.11)\footnote{译注：原书作 (18.10)；(18.10) 是未加惩罚的模型，加二次惩罚的问题是 (18.11)。}的拟合系数满足 $\sum_{k=1}^{K} \hat{\beta}_{kj} = 0$，$j = 1, \ldots, p$。那么 $\hat{\beta}_{k0}$ 呢？讨论这些常数参数存在的问题及其解决方法。
+
+  \item 推导岭回归的计算公式 (18.15)。［\emph{提示：}利用惩罚平方和准则的一阶导数证明，若 $\lambda > 0$，则存在某个 $s \in \mathbb{R}^N$，使得 $\hat{\beta} = \mathbf{X}^T s$。］
+
+  \item \recmark{}证明 18.3.5 节中的定理 (18.16)--(18.17)：将 $\beta$ 与 $\mathbf{X}$ 的各行分解为它们在 $\mathbf{V}$ 的列空间及其在 $\mathbb{R}^p$ 中补空间上的投影。
+
+  \item 说明如何将 18.3.5 节中的定理应用于正则化判别分析［式 (4.14) 与式 (18.9)］。
+
+  \item 考虑 $p \gg N$ 的线性回归问题，并假定 $\mathbf{X}$ 的秩为 $N$。设 $\mathbf{X}$ 的 SVD 为 $\mathbf{X} = \mathbf{U}\mathbf{D}\mathbf{V}^T = \mathbf{R}\mathbf{V}^T$，其中 $\mathbf{R}$ 是 $N \times N$ 非奇异矩阵，$\mathbf{V}$ 是具有标准正交列的 $p \times N$ 矩阵。
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明存在无穷多个残差全为零的最小二乘解。
+    \item 证明 $\beta$ 的岭回归估计值可写作
+    \begin{equation}
+      \hat{\beta}_\lambda = \mathbf{V}(\mathbf{R}^T \mathbf{R} + \lambda \mathbf{I})^{-1} \mathbf{R}^T \mathbf{y} \tag{18.56}
+    \end{equation}
+    \item 证明当 $\lambda = 0$ 时，解 $\hat{\beta}_0 = \mathbf{V}\mathbf{D}^{-1}\mathbf{U}^T \mathbf{y}$ 的残差全为零，且在所有零残差解中，它是唯一具有最小欧氏范数的解。
+  \end{enumerate}
+
+  \item \recmark{}\emph{数据堆积。}习题 4.2 表明，两类 LDA 的解可通过对由 $-1$ 与 $+1$ 组成的二分类响应向量 $\mathbf{y}$ 作线性回归得到。对任意 $x$，预测值 $\hat{\beta}^T x$ 与 LDA 得分 $\delta(x)$ 仅相差一个尺度缩放与平移。现假设 $p \gg N$。
+  \begin{enumerate}[label=(\alph*)]
+    \item 考虑对二分类响应 $Y \in \{-1, +1\}$ 拟合线性回归模型 $f(x) = \alpha + \beta^T x$。利用习题 18.7 证明：$\mathbb{R}^p$ 中存在无穷多个由 $\hat{\beta}$ 定义的方向，数据投影到这些方向上时落于\emph{恰好两个}点，每个类别各占一点。这些方向称为\term{数据堆积}{data piling}方向（Ahn 与 Marron，2005）。
+    \item 证明投影点之间的距离为 $2/\|\hat{\beta}\|$，从而这些方向定义了具有该间隔的分离超平面。
+    \item 论证存在唯一的\term{最大数据堆积}{maximal data piling}方向使该距离最大，该方向由 $\hat{\beta}_0 = \mathbf{V}\mathbf{D}^{-1}\mathbf{U}^T \mathbf{y} = \mathbf{X}^- \mathbf{y}$ 定义，其中 $\mathbf{X} = \mathbf{U}\mathbf{D}\mathbf{V}^T$ 为 $\mathbf{X}$ 的 SVD。
+  \end{enumerate}
+
+  \item 定性地比较习题 18.8 中的数据堆积方向与最优分离超平面（4.5.2 节）的方向。哪一个能得到更宽的间隔，为什么？用一个小规模模拟来展示二者的差异。
+
+  \item 当 $p \gg N$ 时，由于类内协方差矩阵 $\mathbf{W}$ 奇异，线性判别分析（见 4.3 节）发生退化。正则化判别分析 (4.14) 的一个版本将 $\mathbf{W}$ 替换为加岭版本 $\mathbf{W} + \lambda \mathbf{I}$，从而得到正则化判别函数 $\delta_\lambda(x) = x^T(\mathbf{W} + \lambda \mathbf{I})^{-1}(\bar{x}_1 - \bar{x}_{-1})$。证明 $\delta_0(x) = \lim_{\lambda \downarrow 0} \delta_\lambda(x)$ 对应于习题 18.8 中定义的最大数据堆积方向。
+
+  \item 假设你有一个由 $N$ 对 $(x_i, y_i)$ 组成的样本，其中 $y_i$ 为二分类变量且 $x_i \in \mathbb{R}^1$。再假设两类是可分的；例如，存在某个 $C > 0$，使得对每一对满足 $y_i = 0$ 与 $y_{i'} = 1$ 的 $i, i'$，均有 $x_{i'} - x_i \ge C$。你希望用极大似然法拟合线性 logistic 回归模型 $\mathrm{logit}\,\Pr(Y = 1 \mid X) = \alpha + \beta X$。证明 $\hat{\beta}$ 无定义。
+\end{enumerate}

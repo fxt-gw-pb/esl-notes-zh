@@ -1,0 +1,108 @@
+\begin{enumerate}[label=\textbf{14.\arabic*}, leftmargin=*, start=13]
+  \item 生成 200 个具有三个特征、靠近一条\emph{螺旋线}的数据点。具体而言，定义 $X_1 = \cos(s) + 0.1 \cdot Z_1$，$X_2 = \sin(s) + 0.1 \cdot Z_2$，$X_3 = s + 0.1 \cdot Z_3$，其中 $s$ 在 $0$ 与 $2\pi$ 之间取 200 个等间距的值，$Z_1, Z_2, Z_3$ 相互独立且服从标准正态分布。
+  \begin{enumerate}[label=(\alph*)]
+    \item 对该数据拟合主曲线，并绘制估计得到的坐标函数。将它们与真实函数 $\cos(s)$、$\sin(s)$ 和 $s$ 作比较。
+    \item 对同一数据拟合自组织映射，看看能否发现原始点云的螺旋形状。
+  \end{enumerate}
+
+  \item 用一个以 $X_j$ 标准差倒数为对角元素的对角矩阵分别左乘和右乘方程 (14.81)。\footnote{译注：原书作“方差的倒数”。要得到相关矩阵，左右乘的应是标准差的倒数 $\mathrm{diag}(1/\sigma_j)$。}由此得到相关矩阵的一个等价分解，即对矩阵 $\mathbf{A}$ 作简单的缩放。
+
+  \item \recmark{}按如下方式生成三个变量 $X_1, X_2, X_3$ 的 200 个观测：
+  \begin{align}
+    X_1 &\sim Z_1 \notag \\
+    X_2 &= X_1 + 0.001 \cdot Z_2 \notag \\
+    X_3 &= 10 \cdot Z_3 \tag{14.117}
+  \end{align}
+  其中 $Z_1, Z_2, Z_3$ 为独立标准正态变量。计算第一主成分方向和第一因子方向。由此证明：第一主成分与最大方差方向 $X_3$ 对齐，而第一因子基本上忽略了不相关成分 $X_3$，捕捉到的是相关成分 $X_2 + X_1$（Geoffrey Hinton，私人通信）。
+
+  \item 考虑 14.5.4 节概述的核主成分过程。论证主成分的个数 $M$ 等于 $\mathbf{K}$ 的秩，即 $\mathbf{D}$ 中非零元素的个数。证明第 $m$ 个成分 $\mathbf{z}_m$（$\mathbf{Z}$ 的第 $m$ 列）可以写作（不计中心化）$z_{im} = \sum_{j=1}^N \alpha_{jm} K(x_i, x_j)$，其中 $\alpha_{jm} = u_{jm}/d_m$。证明新观测 $x_0$ 到第 $m$ 个成分的映射由 $z_{0m} = \sum_{j=1}^N \alpha_{jm} K(x_0, x_j)$ 给出。
+
+  \item 证明当 $g_1(x) = \sum_{j=1}^N c_j K(x, x_j)$ 时，式 (14.66) 的解由 $\hat{c}_j = u_{j1}/d_1$ 给出，其中 $\mathbf{u}_1$ 是式 (14.65) 中 $\mathbf{U}$ 的第一列，$d_1$ 是 $\mathbf{D}$ 的第一个对角元素。证明第二及后续主成分函数以类似方式定义（\emph{提示：}见 5.8.1 节）。
+
+  \item 考虑 ICA 中密度估计问题的正则化对数似然：
+  \begin{equation}
+    \frac{1}{N} \sum_{i=1}^N [\log \phi(s_i) + g(s_i)] - \int \phi(t) e^{g(t)}\,dt - \lambda \int \{g'''(t)\}^2\,dt. \tag{14.118}
+  \end{equation}
+  解 $\hat{g}$ 是一个四次平滑样条，可写作 $\hat{g}(s) = \hat{q}(s) + \hat{q}_\perp(s)$，其中 $q$ 为二次函数（位于惩罚项的零空间内）。令 $q(s) = \theta_0 + \theta_1 s + \theta_2 s^2$。通过考察 $\hat{\theta}_k$（$k = 0, 1, 2$）的驻点条件，\footnote{译注：原书式 (14.118) 与本题末句的惩罚项写作 $\int\{g'''(t)\}^2(t)\,dt$、$\int\{g''(t)\}^2(t)\,dt$，多了 $(t)$（与式 (14.91)、(14.92) 相同）；下标原书作 $k = 1, 2, 3$，按上句 $q$ 的定义应为 0、1、2。}证明解 $\hat{f} = \phi e^{\hat{g}}$ 是一个密度，且均值为零、方差为一。若我们改用二阶导数惩罚 $\int \{g''(t)\}^2\,dt$，可以对问题作何简单修改以保持这三个矩条件？
+
+  \item 若 $\mathbf{A}$ 为 $p \times p$ 正交矩阵，证明 14.7.4 节（原书第 567 页）式 (14.91) 中的第一项
+  \[
+    \sum_{j=1}^p \sum_{i=1}^N \log \phi(a_j^T x_i),
+  \]
+  不依赖于 $\mathbf{A}$，其中 $a_j$ 为 $\mathbf{A}$ 的第 $j$ 列。
+
+  \item \emph{ICA 的不动点算法}（Hyvärinen 等，2001）。考虑在 $\|a\| = 1$ 且 $\mathrm{Cov}(X) = \mathbf{I}$ 的条件下，关于 $a$ 最大化 $C(a) = \mathrm{E}\{g(a^T X)\}$。使用 Lagrange 乘子施加范数约束，并写出修改后准则的前两阶导数。利用近似
+  \[
+    \mathrm{E}\{XX^T g''(a^T X)\} \approx \mathrm{E}\{XX^T\}\mathrm{E}\{g''(a^T X)\}
+  \]
+  证明 Newton 更新可以写作不动点更新 (14.96)。
+
+  \item \recmark{}考虑一个具有非负边权重 $w_{ii'}$ 和图 Laplacian $\mathbf{L}$ 的无向图。假设该图有 $m$ 个连通分量 $A_1, A_2, \ldots, A_m$。证明 $\mathbf{L}$ 有 $m$ 个特征值为零的特征向量，并且这些分量的指示向量 $I_{A_1}, I_{A_2}, \ldots, I_{A_m}$ 张成零特征空间。
+
+  \item \recmark{}
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明定义 (14.108) 蕴含 \emph{PageRank} 值 $p_i$ 之和为 $N$，即网页的数目。
+    \item 编写一个程序，利用表述 (14.107) 通过幂法计算 \emph{PageRank} 解。将其应用于图 14.47 所示的网络。
+  \end{enumerate}
+
+  \begin{figure}[htbp]
+    \centering
+    \origfig{fig14-47.pdf}   % book: Figure 14.47
+    \caption{小型网络示例。}
+  \end{figure}
+
+  \item \emph{非负矩阵分解算法}（Wu 与 Lange，2007）。若对定义域中的所有 $x, y$ 均有
+  \begin{equation}
+    g(x, y) \le f(x), \quad g(x, x) = f(x) \tag{14.119}
+  \end{equation}
+  则称函数 $g(x, y)$ 将函数 $f(x)$ \term{下界化}{minorize}。这对最大化 $f(x)$ 很有用，因为容易证明在如下更新下 $f(x)$ 非递减：
+  \begin{equation}
+    x^{s+1} = \operatorname{argmax}_x g(x, x^s) \tag{14.120}
+  \end{equation}
+  对于最小化函数 $f(x)$，存在类似的\term{上界化}{majorization}定义。由此得到的算法称为 \emph{MM} 算法，即“下界化--最大化”（minorize-maximize）或“上界化--最小化”（majorize-minimize）（Lange，2004）。还可以证明，EM 算法（8.5 节）是 MM 算法的一个例子：详见 8.5.3 节和习题 8.2。\footnote{译注：原书作“EM 算法 (8.5)”，指 8.5 节。另外，8.5.3 节和习题 8.2 讲的是把 EM 看作“最大化--最大化”过程；直接证明 EM 是下界化（MM）算法的是习题 8.7（8.5.2 节末也提到）。}
+  \begin{enumerate}[label=(\alph*)]
+    \item 考虑最大化式 (14.73) 中的函数 $L(\mathbf{W}, \mathbf{H})$，此处不采用矩阵记号，写作
+    \[
+      L(\mathbf{W}, \mathbf{H}) = \sum_{i=1}^N \sum_{j=1}^p \left[ x_{ij} \log \left( \sum_{k=1}^r w_{ik} h_{kj} \right) - \sum_{k=1}^r w_{ik} h_{kj} \right].
+    \]
+    利用 $\log(x)$ 的凹性，证明对任意一组 $r$ 个数 $y_k \ge 0$ 以及满足 $\sum_{k=1}^r c_k = 1$ 的 $0 \le c_k \le 1$，有
+    \[
+      \log \left( \sum_{k=1}^r y_k \right) \ge \sum_{k=1}^r c_k \log(y_k / c_k)
+    \]
+    由此可得
+    \[
+      \log \left( \sum_{k=1}^r w_{ik} h_{kj} \right) \ge \sum_{k=1}^r \frac{a_{ikj}^s}{b_{ij}^s} \log \left( \frac{b_{ij}^s}{a_{ikj}^s} w_{ik} h_{kj} \right),
+    \]
+    其中
+    \[
+      a_{ikj}^s = w_{ik}^s h_{kj}^s \quad \text{且} \quad b_{ij}^s = \sum_{k=1}^r w_{ik}^s h_{kj}^s,
+    \]
+    $s$ 表示当前迭代步。
+    \item 由此证明，忽略常数项后，函数
+    \begin{align*}
+      g(\mathbf{W}, \mathbf{H} \mid \mathbf{W}^s, \mathbf{H}^s) &= \sum_{i=1}^N \sum_{j=1}^p \sum_{k=1}^r x_{ij} \frac{a_{ikj}^s}{b_{ij}^s} \Bigl(\log w_{ik} + \log h_{kj}\Bigr) \\
+      &\quad - \sum_{i=1}^N \sum_{j=1}^p \sum_{k=1}^r w_{ik} h_{kj}
+    \end{align*}
+    将 $L(\mathbf{W}, \mathbf{H})$ 下界化。
+    \item 令 $g(\mathbf{W}, \mathbf{H} \mid \mathbf{W}^s, \mathbf{H}^s)$ 的偏导数为零，从而推导出更新步骤 (14.74)。
+  \end{enumerate}
+
+  \item 考虑秩为 1（$r = 1$）情形下的非负矩阵分解 (14.72)。
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明更新式 (14.74) 化简为
+    \begin{equation}
+    \begin{aligned}
+      w_i &\leftarrow w_i \frac{\sum_{j=1}^p x_{ij}}{\sum_{j=1}^p w_i h_j} \\[6pt]
+      h_j &\leftarrow h_j \frac{\sum_{i=1}^N x_{ij}}{\sum_{i=1}^N w_i h_j}
+    \end{aligned} \tag{14.121}
+    \end{equation}
+    其中 $w_i = w_{i1}$，$h_j = h_{1j}$。这是应用于二维列联表独立性模型的\term{迭代比例缩放}{iterative proportional scaling}过程的一个例子（例如见 Fienberg，1977）。
+    \item 证明最终迭代值具有显式形式
+    \begin{equation}
+      w_i = c \cdot \frac{\sum_{j=1}^p x_{ij}}{\sum_{i=1}^N \sum_{j=1}^p x_{ij}}, \qquad h_k = \frac{1}{c} \cdot \sum_{i=1}^N x_{ik} \tag{14.122}
+    \end{equation}
+    其中 $c > 0$ 为任意常数。\footnote{译注：原书 $h_k$ 的式子也除以总和 $T = \sum_i\sum_j x_{ij}$，这样 $w_i h_k$ 比独立性模型的拟合值 $\sum_j x_{ij}\sum_i x_{ik}/T$ 小 $T$ 倍，也不是式 (14.121) 的不动点；去掉 $h_k$ 的分母后两者都成立。}它们等价于二维独立性模型中通常的行估计与列估计。
+  \end{enumerate}
+
+  \item 对数字数据库中数字“2”的集合拟合一个非负矩阵分解模型。使用 25 个基元素，并与含 24 个成分（加均值）的 PCA 模型作比较。在两种情形下，均如图 14.33 那样展示矩阵 $\mathbf{W}$ 和 $\mathbf{H}$。
+\end{enumerate}

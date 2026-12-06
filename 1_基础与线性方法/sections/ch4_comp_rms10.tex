@@ -1,0 +1,777 @@
+% 配套译读：Harrell《Regression Modeling Strategies》课程讲义第 10 章（hbiostat.org/rmsc，2026-12-04 取）
+% 精译改写版，置于 ESL 中文译注讲义第 4 章章末。C03。
+
+\compstart{RMS 第 10 章}{二分类 logistic 回归}{Binary Logistic Regression}
+\begin{supnote}[导读]
+\textbf{出处}：F.~E.~Harrell, \emph{Regression Modeling Strategies} 的课程讲义（网页版 \texttt{hbiostat.org/rmsc}，2026-12-04 取），第 10 章。课程讲义是原书（第 2 版，Springer，2015）第 10 章的要点版：多为条目，配 R 的 \texttt{rms} 包输出。这一份是\textbf{精译改写}：定义、公式、表中数字、作者的结论与建议、思考题照译；软件输出整理成表或写进句子，代码不收。收了 10.1--10.10 节和 10.12 节思考题。10.6（共线性）、10.7（过强影响观测）两节在讲义里只有标题。10.11 节没有译：它用 \texttt{rmsb} 包（基于 Stan）对 10.1.3 节的例子做贝叶斯重分析，截距用无信息先验、两个斜率先用平坦先验再用怀疑性先验，后验估计与极大似然估计接近，篇幅长而以软件输出为主。原讲义的图只收了 8 张，没收的图在正文里照原讲义的图号提到。
+
+\textbf{为什么读}：ESL 4.4 节讲清了 logistic 回归怎样拟合（Newton--Raphson、IRLS），也用南非心脏病数据示范了系数解释和逐步选择；Harrell 这一章讲的是临床建模时绕不开的几件事：比值比与绝对风险差怎样换算，最少要多少样本，怎样用样条检查线性、怎样看交互作用，用什么指标衡量预测能力，以及怎样用自助法估计模型的乐观度和校准。
+
+\textbf{与 ESL 的对应}：
+\begin{itemize}
+  \item 10.1 节的模型 ↔ ESL 式 (4.17)--(4.18) 取 $K = 2$；10.2.1 节说的“迭代极大化” ↔ ESL 4.4.1 节式 (4.20)--(4.28) 的 Newton--Raphson 与 IRLS。
+  \item 10.3 节的似然比、得分、Wald 三种检验 ↔ ESL 4.4.2 节（偏差分析）和 4.4.3 节（Pearson 卡方统计量式 (4.30)、Rao 得分检验与 Wald 检验）。
+  \item 10.4 节偏残差公式右端第二项，正是 ESL 式 (4.29) 调整响应 $z_i$ 里的 $(y_i - \hat{p}_i)/[\hat{p}_i(1 - \hat{p}_i)]$；偏残差就是把第 $j$ 个变量的贡献 $\hat{\beta}_j X_{ij}$ 加回这一项。
+  \item 10.5 节的限制性立方样条就是 ESL 5.2.1 节的自然三次样条（卷二）；ESL 5.2.2 节用它重做了南非心脏病的例子。样条怎样放结点，见第 5 章末的配套译读（RMS 2.4 节）。
+  \item 10.8 节反对用“分类正确率”评价模型 ↔ ESL 式 (7.5)--(7.7)：分类正确率对应 0--1 损失，Harrell 推荐的指标建立在 $-2 \times$ 对数似然和 Brier 分数上。
+  \item 10.9 节的自助法验证、乐观度、校准斜率 ↔ ESL 7.4、7.11 节和第 7 章末的 Steyerberg 第 5 章；10.9 节逐步选择的例子可以对照 ESL 4.4.2 节表 4.3。
+\end{itemize}
+
+\textbf{记号}：Harrell 写 $X\beta$，$X$ 是含常数 1 的行向量（截距 $\beta_0$ 在 $\beta$ 里），相当于 ESL 的 $\beta_0 + \beta^T x$；$P = \Pr(Y = 1 \mid X)$，$Y$ 取 0 或 1；$\log$ 是自然对数；$\mathrm{expit}(u) = 1/(1 + e^{-u})$ 是 logit 的反函数，即 ESL 的 logistic 函数。$X_2'$、$X_2''$ 是样条展开生成的非线性项。
+
+\textbf{与医学的联系}：比值比不变时绝对风险差随基线风险变化（10.1.2 节），这是“同一疗效、不同获益”的来源；倾向评分（10.1.4 节）、列线图（10.10 节）都是临床研究的常用工具。10.5、10.10 节的例子来自 Duke 心血管病数据库，Harrell 公开为教学数据 \texttt{acath}。
+
+\textbf{怎么读}：读完 ESL 4.4 节以后读，约 2 小时。10.5 节“交互作用曲面”一段可以先看汇总表和 RMS 图 10.15 的结论；10.9 节的几张表先看 $D_{xy}$ 和斜率两行。10.8--10.9 节的指标和自助法验证，在卷一末专题（Steyerberg 第 15--16 章、RMS 第 5 章）还会系统讲。
+\end{supnote}
+
+二分类 logistic 回归适用于响应变量取值为 $Y = 0, 1$、且事件发生的时间并不重要的情形。套用 RMS 一般回归模型的记号 $C(Y \mid X) = g(X\beta)$：$C$ 为 $\Pr(Y = 1)$，函数 $g(u)$ 为
+\[
+  g(u) = \frac{1}{1 + e^{-u}} = \mathrm{expit}(u).
+\]
+
+\compsub{RMS 10.1}{模型}
+
+二分类 logistic 回归模型将事件发生概率写作
+\[
+  \Pr(Y = 1 \mid X) = [1 + \exp(-X\beta)]^{-1},
+\]
+并记 $P = [1 + \exp(-x)]^{-1} = \mathrm{expit}(x)$（logistic 函数曲线见原讲义图 10.1）。以 $O$ 表示\term{比值}{odds}，则概率 $P$、比值 $O$ 与 $X\beta$ 之间满足如下对应关系：
+\[
+  O = \frac{P}{1 - P}, \qquad P = \frac{O}{1 + O},
+\]
+以及
+\[
+  X\beta = \log\frac{P}{1 - P} = \mathrm{logit}(P), \qquad e^{X\beta} = O.
+\]
+
+\paragraph{10.1.1 模型假定与参数解释}
+在对数比值尺度上，模型假定写为
+\begin{align*}
+  \mathrm{logit}(Y = 1 \mid X) &= \mathrm{logit}(P) = \log\frac{P}{1 - P} \\
+  &= X\beta.
+\end{align*}
+由此可得回归系数的解释：当预测变量 $X_j$ 增加 $d$ 个单位时，$Y = 1$ 的比值乘以因子 $\exp(\beta_j d)$，对数比值相应增加 $\beta_j d$。
+
+以下列出几种常见特例下的模型形式：
+\begin{itemize}
+  \item \textbf{单个二分类预测变量 $X$}：模型可写为
+  \begin{align*}
+    \mathrm{logit}(Y = 1 \mid X = 0) &= \beta_0, \\
+    \mathrm{logit}(Y = 1 \mid X = 1) &= \beta_0 + \beta_1.
+  \end{align*}
+  \item \textbf{单个连续预测变量 $X$}：模型为
+  \[
+    \mathrm{logit}(Y = 1 \mid X) = \beta_0 + \beta_1 X.
+  \]
+  \item \textbf{两种处理与单个连续协变量}：用 $X_1 = 0$ 或 $1$ 指示两种处理，$X_2$ 为连续协变量，模型为
+  \[
+    \mathrm{logit}(Y = 1 \mid X) = \beta_0 + \beta_1 X_1 + \beta_2 X_2,
+  \]
+  按处理组分别写为
+  \begin{align*}
+    \mathrm{logit}(Y = 1 \mid X_1 = 0, X_2) &= \beta_0 + \beta_2 X_2, \\
+    \mathrm{logit}(Y = 1 \mid X_1 = 1, X_2) &= \beta_0 + \beta_1 + \beta_2 X_2.
+  \end{align*}
+\end{itemize}
+
+\paragraph{10.1.2 比值比、风险比与风险差}
+
+\term{比值比}{odds ratio}可以保持恒定。例如，设某危险因素使患病比值翻倍，不同概率水平下有无该危险因素对应的比值与概率见下表。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{某危险因素使患病比值翻倍时，有无该因素对应的概率与比值}
+  \small
+  \begin{tabular}{@{}cccc@{}}
+    \toprule
+    \multicolumn{2}{c}{无危险因素} & \multicolumn{2}{c}{有危险因素} \\
+    \cmidrule(lr){1-2}\cmidrule(lr){3-4}
+    概率 & 比值 & 比值 & 概率 \\
+    \midrule
+    0.20 & 0.25  & 0.5  & 0.333 \\
+    0.50 & 1.00  & 2.0  & 0.667 \\
+    0.80 & 4.00  & 8.0  & 0.889 \\
+    0.90 & 9.00  & 18.0 & 0.947 \\
+    0.98 & 49.00 & 98.0 & 0.990 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\term{绝对获益}{absolute benefit}与对照研究对象事件风险及危险因素比值比的关系见 RMS 图 10.2。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.55]{rms10-2.png} % book: Figure 10.2
+  \caption*{\textbf{RMS 图 10.2}\quad 绝对获益作为对照研究对象事件风险与危险因素相对效应（比值比）的函数。每条曲线均标出了对应的比值比。}
+\end{figure}
+
+设 $X_1$ 为二分类危险因素，$A = \{X_2, \ldots, X_p\}$ 为其余因素，则\term{风险差}{risk difference} $\Pr(Y = 1 \mid X_1 = 1, A) - \Pr(Y = 1 \mid X_1 = 0, A)$ 的估计值为
+\begin{align*}
+  &\frac{1}{1 + \exp(-[\hat{\beta}_0 + \hat{\beta}_1 + \hat{\beta}_2 X_2 + \ldots + \hat{\beta}_p X_p])} \\
+  &\quad - \frac{1}{1 + \exp(-[\hat{\beta}_0 + \hat{\beta}_2 X_2 + \ldots + \hat{\beta}_p X_p])} \\
+  &= \frac{1}{1 + \left(\frac{1 - \hat{R}}{\hat{R}}\right) \exp(-\hat{\beta}_1)} - \hat{R},
+\end{align*}
+其中 $R = \Pr(Y = 1 \mid X_1 = 0, A)$。
+
+\term{风险比}{risk ratio}的表达式为
+\[
+  \frac{1 + e^{-X_2\beta}}{1 + e^{-X_1\beta}},
+\]
+无法像比值比那样化简；而比值比可直接化简为 $e^{X_1\beta}/e^{X_2\beta} = e^{(X_1 - X_2)\beta}$。\footnote{译注：这两个式子里的 $X_1$、$X_2$ 指同一模型下两组协变量取值（各是一个行向量），与上一段的单个变量 $X_1$、$X_2$ 不是一回事。}
+
+\paragraph{10.1.3 详细示例}
+下面以一组包含 40 名研究对象（女性、男性各 20 例）的年龄与二分类响应数据为例，演示列联表分析、单变量与多变量 logistic 回归及似然比检验。原始数据列于下表。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{40 名研究对象按性别分组的年龄与响应数据（每组 20 例，按年龄升序排列）}
+  \small\setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}l*{10}{r}@{}}
+    \toprule
+    \multicolumn{11}{@{}l}{\textbf{女性（$n = 20$）}} \\
+    \midrule
+    年龄（1--10）  & 37 & 39 & 39 & 42 & 47 & 48 & 48 & 52 & 53 & 55 \\
+    响应           &  0 &  0 &  0 &  0 &  0 &  0 &  1 &  0 &  0 &  0 \\
+    \addlinespace[3pt]
+    年龄（11--20） & 56 & 57 & 58 & 58 & 60 & 64 & 65 & 68 & 68 & 70 \\
+    响应           &  0 &  0 &  0 &  1 &  0 &  0 &  1 &  1 &  1 &  1 \\
+    \midrule
+    \multicolumn{11}{@{}l}{\textbf{男性（$n = 20$）}} \\
+    \midrule
+    年龄（1--10）  & 34 & 38 & 40 & 40 & 41 & 43 & 43 & 43 & 44 & 46 \\
+    响应           &  1 &  1 &  0 &  0 &  0 &  1 &  1 &  1 &  0 &  0 \\
+    \addlinespace[3pt]
+    年龄（11--20） & 47 & 48 & 48 & 50 & 50 & 52 & 55 & 60 & 61 & 61 \\
+    响应           &  1 &  1 &  1 &  0 &  1 &  1 &  1 &  1 &  1 &  1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+原始数据、各亚组响应比例以及拟合得到的 logistic 模型绘于 RMS 图 10.3，拟合模型的线性预测子为
+\[
+  X\hat{\beta} = -9.84 + 3.49[\mathrm{male}] + 0.158\,\mathrm{age}.
+\]
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.55]{rms10-3.png} % book: Figure 10.3
+  \caption*{\textbf{RMS 图 10.3}\quad 原始数据、亚组比例（三角形）与拟合的 logistic 模型，附 0.95 逐点置信带。}
+\end{figure}
+
+先单独考察性别（\texttt{sex}）与响应（\texttt{response}）的关联，交叉列联表及各组比值、对数比值汇总如下表。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{性别（\texttt{sex}）与响应（\texttt{response}）列联表}
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    性别 & 响应 $= 0$ & 响应 $= 1$ & 合计 & 比值 & 对数比值 \\
+    \midrule
+    女性（F） & 14（70.00\%） & 6（30.00\%）  & 20 & $6/14 = 0.429$ & $-0.847$ \\
+    男性（M） & 6（30.00\%）  & 14（70.00\%） & 20 & $14/6 = 2.33$  & $0.847$  \\
+    \midrule
+    合计      & 20            & 20            & 40 & ---            & ---      \\
+    \bottomrule
+  \end{tabular}
+  \TableNote{括号内为行百分比。男性对女性（M:F）的比值比为 $(14/6)/(6/14) = 5.44$，其对数为 1.695。}
+\end{table}
+
+对该 $\texttt{sex} \times \texttt{response}$ 列联表作卡方检验，得到 Pearson $\chi^2 = 6.400$（自由度为 1，$P = 0.011$）以及似然比 $\chi^2 = 6.583$（自由度为 1，$P = 0.010$）。\footnote{译注：原讲义把 6.400 标作 Wald $\chi^2$。四格表的期望频数都是 10，Pearson $\chi^2 = 4 \times (14 - 10)^2 / 10 = 6.400$，也就是 10.3 节说的得分 $\chi^2$；logistic 模型里 \texttt{sex} 的 Wald $\chi^2$ 是下表的 6.030。}
+
+仅含 \texttt{sex} 的 logistic 回归模型参数估计结果见下表。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{仅含 \texttt{sex} 的 logistic 回归参数估计}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    参数 & 估计值 & 标准误 & Wald $\chi^2$ & $P$ \\
+    \midrule
+    $\beta_0$ & $-0.847$ & 0.488 & 3.015 &       \\
+    $\beta_1$ & $1.695$  & 0.690 & 6.030 & 0.014 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+该模型的对数似然与原假设 $H_0:\ \beta_1 = 0$ 的似然比检验统计量为
+\begin{align*}
+  \text{对数似然（}\beta_1 = 0\text{）} &= -27.727, \\
+  \text{对数似然（极大值）} &= -24.435, \\
+  \mathrm{LR}\,\chi^2\ (H_0:\ \beta_1 = 0) &= -2(-27.727 - (-24.435)) = 6.584.
+\end{align*}
+
+接下来忽略性别，考察年龄（\texttt{age}）与响应的关系。将年龄分为三组后所得列联表及比值见下表。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{忽略性别时年龄（\texttt{age}）与响应（\texttt{response}）列联表}
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    年龄组 & 响应 $= 0$ & 响应 $= 1$ & 合计 & 比值 & 对数比值 \\
+    \midrule
+    $<45$  & 8（61.5\%） & 5（38.4\%） & 13 & $5/8 = 0.625$ & $-0.47$ \\
+    45--54 & 6（50.0\%） & 6（50.0\%） & 12 & $6/6 = 1$     & $0$     \\
+    55+    & 6（40.0\%） & 9（60.0\%） & 15 & $9/6 = 1.5$   & $0.405$ \\
+    \midrule
+    合计   & 20          & 20          & 40 & ---           & ---     \\
+    \bottomrule
+  \end{tabular}
+  \TableNote{括号内为行百分比。55+ 岁组对 $<45$ 岁组的比值比为 $(9/6)/(5/8) = 2.4$，其对数为 0.875。}
+\end{table}
+
+仅含连续变量 \texttt{age} 的 logistic 回归模型参数估计结果列于下表。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{仅含 \texttt{age} 的 logistic 回归参数估计}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    参数 & 估计值 & 标准误 & Wald $\chi^2$ & $P$ \\
+    \midrule
+    $\beta_0$ & $-2.734$ & 1.838 & 2.213 &       \\
+    $\beta_1$ & $0.054$  & 0.036 & 2.276 & 0.131 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+$\beta_1$ 的估计值与频数表得到的结果大致吻合：55+ 岁组对 $<45$ 岁组的对数比值比为 0.875，而 55+ 岁组与 $<45$ 岁组的平均年龄分别为 61.1 岁与 40.2 岁，因此年龄每增加 1 岁所对应的对数比值比增量估计为 $0.875 / (61.1 - 40.2) = 0.875 / 20.9 = 0.042$。
+
+检验原假设 $H_0$（年龄与响应无关联）的似然比检验计算如下：
+\begin{align*}
+  \text{对数似然（}\beta_1 = 0\text{）} &= -27.727, \\
+  \text{对数似然（极大值）} &= -26.511, \\
+  \mathrm{LR}\,\chi^2\ (H_0:\ \beta_1 = 0) &= -2(-27.727 - (-26.511)) = 2.432.
+\end{align*}
+可将此处的似然比统计量 2.432 与上表的 Wald 统计量 2.28 作比较。
+
+随后同时考察年龄与性别对响应的关联。按性别分层的年龄与响应列联表汇总于下表。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{按性别分层的年龄（\texttt{age}）与响应（\texttt{response}）列联表}
+  \small
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    性别 & 年龄组 & 响应 $= 0$ & 响应 $= 1$ & 合计 \\
+    \midrule
+    女性（\texttt{sex = F}） & $<45$  & 4（100.0\%） & 0（0.0\%）   &  4 \\
+                             & 45--54 & 4（80.0\%）  & 1（20.0\%）  &  5 \\
+                             & 55+    & 6（54.6\%）  & 5（45.4\%）  & 11 \\
+                             & 小计   & 14           & 6            & 20 \\
+    \addlinespace
+    男性（\texttt{sex = M}） & $<45$  & 4（44.4\%）  & 5（55.6\%）  &  9 \\
+                             & 45--54 & 2（28.6\%）  & 5（71.4\%）  &  7 \\
+                             & 55+    & 0（0.0\%）   & 4（100.0\%） &  4 \\
+                             & 小计   & 6            & 14           & 20 \\
+    \bottomrule
+  \end{tabular}
+  \TableNote{括号内为行百分比。}
+\end{table}
+
+同时纳入 \texttt{sex} 与 \texttt{age} 的 logistic 回归模型参数估计结果见下表。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{同时含 \texttt{sex} 与 \texttt{age} 的 logistic 回归参数估计}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    参数 & 估计值 & 标准误 & Wald $\chi^2$ & $P$ \\
+    \midrule
+    $\beta_0$                 & $-9.843$ & 3.676 & 7.171 &       \\
+    $\beta_1$（\texttt{sex}） & $3.490$  & 1.199 & 8.469 & 0.004 \\
+    $\beta_2$（\texttt{age}） & $0.158$  & 0.062 & 6.576 & 0.010 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+基于各嵌套模型的对数似然，可按如下方式算得整体及各变量的似然比检验统计量。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{同时含 \texttt{sex} 与 \texttt{age} 的模型的对数似然与似然比检验}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    对数似然或检验统计量 & 数值与计算 \\
+    \midrule
+    对数似然（$\beta_1 = 0, \beta_2 = 0$） & $-27.727$ \\
+    对数似然（极大值） & $-19.458$ \\
+    对数似然（$\beta_1 = 0$） & $-26.511$ \\
+    对数似然（$\beta_2 = 0$） & $-24.435$ \\
+    \addlinespace
+    $\mathrm{LR}\,\chi^2\ (H_0:\ \beta_1 = \beta_2 = 0)$ & $-2(-27.727 - (-19.458)) = 16.538$ \\
+    $\mathrm{LR}\,\chi^2\ (H_0:\ \beta_1 = 0)$（$\texttt{sex} \mid \texttt{age}$） & $-2(-26.511 - (-19.458)) = 14.106$ \\
+    $\mathrm{LR}\,\chi^2\ (H_0:\ \beta_2 = 0)$（$\texttt{age} \mid \texttt{sex}$） & $-2(-24.435 - (-19.458)) = 9.954$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+此处应将 14.1 与 Wald 统计量 8.47 比较，将 9.954 与 6.58 比较。从 \texttt{rms} 包 \texttt{6.7-0} 版本起，可直接自动获得各变量的似然比检验统计量，结果如下表所示。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\texttt{response} 的似然比统计量}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    项 & $\chi^2$ & 自由度 & $P$ \\
+    \midrule
+    \texttt{sex} & 14.11 & 1 & 0.0002 \\
+    \texttt{age} & 9.95  & 1 & 0.0016 \\
+    \midrule
+    合计         & 16.54 & 2 & 0.0003 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+拟合得到的 logistic 模型已按女性与男性分别绘于 RMS 图 10.3，其表达式为
+\[
+  \Pr(\text{Response} = 1 \mid \text{sex}, \text{age}) = \mathrm{expit}(-9.84 + 3.49 \times \text{sex} + 0.158 \times \text{age}),
+\]
+其中与前文一致，女性取 $\texttt{sex} = 0$，男性取 $\texttt{sex} = 1$。例如，对一名 40 岁女性，预测的 logit 为 $-9.84 + 0.158(40) = -3.52$，预测的响应概率为 $\mathrm{expit}(-3.52) = 0.029$。\footnote{译注：原讲义写作 $\mathrm{expit}(3.52)$，漏了负号；$\mathrm{expit}(3.52) = 0.971$。}
+
+对一名 40 岁男性，预测的 logit 为 $-9.84 + 3.49 + 0.158(40) = -0.03$，预测概率为 0.492。
+
+\paragraph{10.1.4 设计表述}
+logistic 回归在研究设计与分析中具有多种灵活表述：
+\begin{itemize}
+  \item 对 $k$ 水平预测变量构造 $k - 1$ 个哑变量，即可实施方差分析（ANOVA），并得到与列联表相同的 $\chi^2$ 统计量；进一步还可纳入协变量调整。
+  \item 若需在两组间同时比较多个变量，可将问题反过来，用全部\emph{因变量}去预测分组；这一做法比参数多元检验更稳健。
+  \item 针对非随机处理选择，可用\term{倾向评分}{propensity score}进行调整：先用全部基线变量预测接受处理的概率，再调整这一预测概率，即可充分调整所有基线变量带来的混杂。
+  \item 在随机研究中，即使各组完全平衡，用 logistic 模型调整协变量仍能改善处理效应的估计。
+\end{itemize}
+
+\compsub{RMS 10.2}{估计}
+
+\paragraph{10.2.1 极大似然估计值}
+二分类 logistic 回归的极大似然估计与二项分布情形类似，只是各观测的 $P$ 不同；参数估计值 $\hat{\beta}$ 需借助迭代极大化方法反复试算求得。
+
+\paragraph{10.2.2 比值比与概率的估计}
+
+预测概率的点估计及其置信限由以下两式给出：\footnote{译注：原讲义没有定义 $z$、$s$：$s$ 是线性预测子 $X_i\hat{\beta}$ 的标准误，$z$ 是标准正态分位数（0.95 置信区间取 1.96）。先在 logit 尺度上算区间，再用 expit 变回概率，区间就不会越出 $[0, 1]$。}
+\[
+  \hat{P}_i = \mathrm{expit}(X_i\hat{\beta}), \qquad \mathrm{expit}(X_i\hat{\beta} \pm zs).
+\]
+
+\paragraph{10.2.3 最小样本量要求}
+关于比例优势模型基于效能的样本量计算详细示例，见原讲义所附链接。
+
+\paragraph{分类预测变量情形}
+
+最简单的情形是不含任何协变量、仅有截距的模型。考虑在 0.95 置信水平下估计真实概率 $\theta = \Pr(Y = 1)$，要求\term{误差限}{margin of error}为 0.1。最不利情形出现在 $\theta = \frac{1}{2}$ 处，此时需要 $n = 96$ 例观测。\footnote{在 0.95 置信水平下，估计真实概率 $\theta$ 达到误差限 $\delta$ 所需样本量的一般公式为 $n = \left(\frac{1.96}{\delta}\right)^2 \times \theta(1 - \theta)$。令 $\theta = \frac{1}{2}$ 即为最不利情形。}
+
+若模型包含单个出现比例为 $\frac{1}{2}$ 的二分类预测变量，则 $X$ 的每个取值各需 $n = 96$ 例观测。若估计一个概率时要求误差限为 $\pm 0.05$，在真实概率可能接近 0.5 时需要 $n = 384$；若仅已知真实概率不在 $[0.2, 0.8]$ 内，则需要 $n = 246$。
+
+\paragraph{单个连续预测变量}
+设预测变量 $X$ 服从均值为零、标准差为 $\sigma$ 的正态分布，真实概率为 $P = \mathrm{expit}(X)$，从而期望事件数为 $\frac{n}{2}$。针对不同的 $n$ 与 $\sigma$，经 1000 次模拟计算 $\max_{X \in [-1.5, 1.5]} |P - \hat{P}|$ 的均值与 0.9 分位数，结果见 RMS 图 10.4。\footnote{平均绝对误差 0.05 大致对应 0.95 置信区间的误差限 0.1。}
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.55]{rms10-4.png} % book: Figure 10.4
+  \caption*{\textbf{RMS 图 10.4}\quad 单个均值为零的正态分布预测变量 $X$ 下，在 $x \in [-1.5, 1.5]$ 范围内估计概率最大误差的模拟期望与 0.9 分位数。}
+\end{figure}
+
+\compsub{RMS 10.3}{检验统计量}
+
+三类检验统计量的表现比较如下：
+\begin{itemize}
+  \item 似然比检验最优；
+  \item 得分检验次之（得分 $\chi^2 \equiv$ Pearson $\chi^2$）；
+  \item Wald 检验可能表现失常，但计算快捷。
+\end{itemize}
+
+\compsub{RMS 10.4}{残差}
+
+用于检查预测变量变换形式的\term{偏残差}{partial residual}定义为
+\[
+  r_{ij} = \hat{\beta}_j X_{ij} + \frac{Y_i - \hat{P}_i}{\hat{P}_i(1 - \hat{P}_i)}.
+\]
+
+\compsub{RMS 10.5}{模型拟合评估}
+
+考虑含一个二分类预测变量 $X_1$ 与一个连续预测变量 $X_2$ 的 logistic 回归模型（模型假定示意图见原讲义图 10.5）：
+\[
+  \mathrm{logit}(Y = 1 \mid X) = \beta_{0} + \beta_{1}X_{1} + \beta_{2}X_{2}.
+\]
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.55]{rms10-6.png} % book: Figure 10.6
+  \caption*{\textbf{RMS 图 10.6}\quad 按性别与年龄十分位数划分的显著冠状动脉疾病比例的 logit 值（$n = 3504$ 例患者）及样条拟合（平滑曲线）。样条拟合采用 $k = 4$ 个结点（年龄分别为 36、48、56 和 68 岁），并允许年龄与性别存在交互作用。阴影带为预测对数比值的逐点 0.95 置信限。虚线为平滑非参数估计。数据承蒙 Duke 心血管疾病数据库提供。}
+\end{figure}
+
+评估该模型的拟合假定时，可采用以下方法：
+\begin{itemize}
+  \item \textbf{分层比例图}：对预测变量分层后绘制各层的观测比例，其中 $\hat{P}$ 为该层事件数除以层样本量，比值 $\hat{O} = \frac{\hat{P}}{1 - \hat{P}}$。绘图应在模型假定呈线性关系的对数比值尺度 $\log \hat{O}$ 上进行（如 RMS 图 10.6 中按性别和年龄十分位数给出的分层估计）。分层估计的噪声较大。
+  \item \textbf{非参数平滑器}：当预测变量 $X$ 仅有 1 个或 2 个时，可采用非参数平滑器（如 RMS 图 10.6 中的虚线）；例如使用 \texttt{loess}（配合 \texttt{fun=qlogis}）计算非参数估计值的 logit 值。
+  \item \textbf{限制性立方样条}：更一般的做法，是对一个或多个预测变量作\term{限制性立方样条}{restricted cubic spline}展开。
+\end{itemize}
+
+对连续预测变量 $X_2$ 作 4 结点限制性立方样条展开时，不含交互作用的模型可写为
+
+\begin{align*}
+  \mathrm{logit}(Y = 1 \mid X) &= \hat{\beta}_{0} + \hat{\beta}_{1}X_{1} + \hat{\beta}_{2}X_{2} + \hat{\beta}_{3}X_{2}' + \hat{\beta}_{4}X_{2}'' \\
+  &= \hat{\beta}_{0} + \hat{\beta}_{1}X_{1} + f(X_{2}),
+\end{align*}
+进一步纳入 $X_1$ 与 $X_2$ 样条项之间的交互作用后，模型为
+\begin{align*}
+  \mathrm{logit}(Y = 1 \mid X) &= \beta_{0} + \beta_{1}X_{1} + \beta_{2}X_{2} + \beta_{3}X_{2}' + \beta_{4}X_{2}'' \\
+  &\quad + \beta_{5}X_{1}X_{2} + \beta_{6}X_{1}X_{2}' + \beta_{7}X_{1}X_{2}''.
+\end{align*}
+
+以 RMS 图 10.6 所用的 Duke 心血管疾病数据库（$n = 3504$）为例，围绕结局变量显著冠状动脉疾病（\texttt{sigdz}）以及预测变量性别（\texttt{sex}）与年龄（\texttt{age}），依次拟合四个嵌套 logistic 回归模型：模型 $a$ 为 \texttt{sigdz \textasciitilde{} sex + age}，模型 $b$ 为 \texttt{sigdz \textasciitilde{} sex * age}，模型 $c$ 为 \texttt{sigdz \textasciitilde{} sex + rcs(age, 4)}，模型 $d$ 为 \texttt{sigdz \textasciitilde{} sex * rcs(age, 4)}。下表汇总了四个模型的似然比 $\chi^2$ 统计量，以及通过两两似然比检验得到的五个假设检验结果。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{性别与年龄四个嵌套模型及五个假设检验的似然比汇总}
+  \small
+  \begin{tabularx}{\textwidth}{@{}Y r c c c@{}}
+    \toprule
+    模型／假设 & 似然比 $\chi^2$ & 自由度 & $P$ & 公式 \\
+    \midrule
+    $a$：\texttt{sex}、\texttt{age}（线性，无交互作用） & 766.0 & 2 & & \\
+    $b$：\texttt{sex}、\texttt{age}、$\texttt{age} \times \texttt{sex}$ & 768.2 & 3 & & \\
+    $c$：\texttt{sex}、\texttt{age} 的样条 & 769.4 & 4 & & \\
+    $d$：\texttt{sex}、\texttt{age} 的样条、交互作用 & 782.5 & 7 & & \\
+    \addlinespace
+    $H_0$：在线性假定下无 $\texttt{age} \times \texttt{sex}$ 交互作用 & 2.2 & 1 & 0.14 & $(b - a)$ \\
+    $H_0$：无交互作用条件下 \texttt{age} 呈线性 & 3.4 & 2 & 0.18 & $(c - a)$ \\
+    $H_0$：\texttt{age} 呈线性且无交互作用 & 16.6 & 5 & 0.005 & $(d - a)$ \\
+    $H_0$：\texttt{age} 呈线性且交互作用为乘积形式 & 14.4 & 4 & 0.006 & $(d - b)$ \\
+    $H_0$：允许 \texttt{age} 存在非线性时无交互作用 & 13.1 & 3 & 0.004 & $(d - c)$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+此外，针对最完整的模型 $d$（\texttt{sigdz \textasciitilde{} sex * rcs(age, 4)}），软件也可自动输出全部经全变量调整的似然比 $\chi^2$ 检验，结果如下表所示。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\texttt{sigdz} 模型的全变量调整似然比统计量}
+  \small
+  \begin{tabular}{@{}l r c c@{}}
+    \toprule
+    检验项 & $\chi^2$ & 自由度 & $P$ \\
+    \midrule
+    \texttt{sex}（因子及高阶项） & 555.62 & 4 & $< 0.0001$ \\
+    \quad \emph{所有交互作用} & 13.10 & 3 & 0.0044 \\
+    \texttt{age}（因子及高阶项） & 358.90 & 6 & $< 0.0001$ \\
+    \quad \emph{所有交互作用} & 13.10 & 3 & 0.0044 \\
+    \quad \emph{非线性（因子及高阶项）} & 14.35 & 4 & 0.0063 \\
+    $\texttt{sex} \times \texttt{age}$（因子及高阶项） & 13.10 & 3 & 0.0044 \\
+    \quad \emph{非线性} & 9.67 & 2 & 0.0080 \\
+    \quad \emph{非线性交互作用：$f(A,B)$ 对 $AB$} & 9.67 & 2 & 0.0080 \\
+    \midrule
+    总非线性 & 14.35 & 4 & 0.0063 \\
+    总非线性 $+$ 交互作用 & 16.55 & 5 & 0.0054 \\
+    总计 & 782.54 & 7 & $< 0.0001$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+下面看一个寻找单个连续预测变量合适变换的例子：考察症状持续时间与重度冠状动脉疾病比值之间的关系。为在拟合改善与模型复杂度之间找到最佳结点数，可以比较不同结点数 $k$ 对应的模型 $\chi^2$ 与 AIC（见下表）。\footnote{译注：这里的 AIC 是 Harrell 在卡方尺度上的写法：模型似然比 $\chi^2$ 减去 2 倍自由度，越大越好（表中 $k = 5$ 时最大）。它等于 ESL 式 (7.29) 的 AIC 乘以 $-N$，再加上一个与模型无关的常数，所以方向与 ESL 相反，选出的模型相同。}
+
+\begin{table}[htbp]
+  \centering
+  \caption*{症状持续时间样条模型的结点数 $k$ 与 AIC 比较}
+  \small
+  \begin{tabular}{@{}c r r@{}}
+    \toprule
+    $k$ & 模型 $\chi^2$ & AIC \\
+    \midrule
+    0 & 99.23 & 97.23 \\
+    3 & 112.69 & 108.69 \\
+    4 & 121.30 & 115.30 \\
+    5 & 123.51 & 115.51 \\
+    6 & 124.41 & 114.41 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.55]{rms10-7.png} % book: Figure 10.7
+  \caption*{\textbf{RMS 图 10.7}\quad $k = 5$ 时症状持续时间与重度冠状动脉疾病对数比值的估计关系。箭头标出结点位置；实线为样条拟合，虚线为非参数 \texttt{loess} 估计，三角形为将症状持续时间分箱后所得比例的 logit 值。}
+\end{figure}
+
+RMS 图 10.7 给出了 $k = 5$ 个结点时的估计曲线。若改用 $\log_{10}(\texttt{duration} + 1)$ 拟合线性 logistic 模型，并与每 150 例患者为一组计算的亚组估计值对照（原讲义图 10.8），所得拟合方程为
+\[
+  \Pr(\texttt{tvdlm}) = \mathrm{expit}\bigl(-0.9809 + 0.7122 \log_{10}(\texttt{months} + 1)\bigr).
+\]
+
+\paragraph{交互作用曲面建模}
+下面的例子在 2258 例患者中预测显著冠状动脉疾病（\texttt{sigdz}）。\footnote{许多患者的胆固醇数据缺失。}原讲义依次拟合了下面几个模型：
+\begin{enumerate}
+  \item \textbf{年龄按三分位数分组}：为了先简单地考察交互作用，暂把年龄按三分位数分成三组。模型含 2 个年龄哑变量、性别、年龄组 $\times$ 性别、胆固醇的 4 结点限制性立方样条、年龄组 $\times$ 胆固醇（样条）。用两个哑变量表示年龄时的预测对数比值见原讲义图 10.9。
+  \item \textbf{非参数曲面}：改把年龄当作连续变量，先直接用 $Y = 0/1$ 做非参数曲面：在男性中用 \texttt{loess} 对显著冠状动脉疾病（$Y = 0/1$）做关于年龄和胆固醇的局部回归，图中画的是拟合概率的 logit（原讲义图 10.10）。
+  \item \textbf{线性样条曲面}：参数拟合，年龄、胆固醇各用 3 个结点的线性样条，含全部乘积项（原讲义图 10.11，男性；年龄的结点为 46、52、59 岁，胆固醇的结点为 196、224、259，都取四分位数）。此后的三维图都只画出在相应胆固醇、年龄组合之外还有至少 5 名研究对象支撑的点。
+  \item \textbf{限制性立方样条曲面}：改用光滑的样条曲面，两个变量各用 $k = 4$ 个结点的限制性立方样条，含全部交叉乘积项（原讲义图 10.12）。
+  \item \textbf{去掉双重非线性项}：对曲面加以限制，年龄与胆固醇的交互只保留 $\texttt{age} \times \text{样条}(\texttt{cholesterol})$ 和 $\texttt{cholesterol} \times \text{样条}(\texttt{age})$（原讲义图 10.13）。
+  \item \textbf{简单乘积交互}：最后把年龄与胆固醇的交互限制为简单乘积 $\texttt{age} \times \texttt{cholesterol}$（原讲义图 10.14）。
+\end{enumerate}
+
+各模型的展开式 $X\hat{\beta}$ 和逐项的 Wald 检验表从略，下表摘出每个参数模型的总检验、年龄与胆固醇交互作用的检验，以及全部交互作用、全部非线性项的合并检验。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{交互作用曲面各参数模型的 Wald $\chi^2$ 检验（摘自原讲义的 \texttt{anova} 表）}
+  \footnotesize\setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{@{}l rr rrr rrr rrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{总计} & \multicolumn{3}{c}{年龄 $\times$ 胆固醇} & \multicolumn{3}{c}{全部交互作用} & \multicolumn{3}{c}{全部非线性项} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-9}\cmidrule(lr){10-12}
+    模型 & $\chi^2$ & 自由度 & $\chi^2$ & 自由度 & $P$ & $\chi^2$ & 自由度 & $P$ & $\chi^2$ & 自由度 & $P$ \\
+    \midrule
+    年龄三分位分组 & 410.75 & 14 & 10.03 & 6 & 0.1235 & 21.87 & 8 & 0.0052 & 9.96 & 6 & 0.1263 \\
+    线性样条曲面 & 449.26 & 29 & 16.27 & 16 & 0.4341 & 42.28 & 20 & 0.0025 & 33.22 & 24 & 0.0995 \\
+    限制性立方样条曲面 & 450.88 & 19 & 12.95 & 9 & 0.1649 & 37.32 & 12 & 0.0002 & 29.22 & 14 & 0.0097 \\
+    去掉双重非线性项 & 453.10 & 15 & 10.83 & 5 & 0.0548 & 34.80 & 8 & $< 0.0001$ & 27.89 & 10 & 0.0019 \\
+    简单乘积交互 & 452.75 & 11 & 7.99 & 1 & 0.0047 & 31.03 & 4 & $< 0.0001$ & 25.72 & 6 & 0.0003 \\
+    \bottomrule
+  \end{tabular}
+  \TableNote{五个模型“总计”一栏的 $P$ 都 $< 0.0001$。第一行“年龄 $\times$ 胆固醇”是年龄组 $\times$ 胆固醇。“全部交互作用”除年龄与胆固醇的交互外，还包括年龄（或年龄组）与性别的交互。}
+\end{table}
+
+在最后一个简单乘积交互模型中，检验 $\texttt{age} \times \texttt{cholesterol}$ 交互作用的 Wald 统计量为 $\chi^2 = 7.99$（1 个自由度，$P = 0.005$）。为考察该简单交互作用模型与最初使用两个年龄哑变量的模型吻合得如何，可在各年龄三分位组的平均年龄处计算模型预测值（见 RMS 图 10.15）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.55]{rms10-15.png} % book: Figure 10.15
+  \caption*{\textbf{RMS 图 10.15}\quad 线性交互作用模型的预测值，图中标出了各年龄三分位组内的平均年龄。}
+\end{figure}
+
+在“症状持续时间”这一例子中，也可以利用偏残差来检查连续预测变量的变换：分别绘制原始持续时间（\texttt{duration}）与 $\log_{10}(\texttt{duration} + 1)$ 的偏残差图，并在各图顶部标示数据密度（原讲义图 10.16）。
+
+下表总结了分层、非参数平滑、偏残差图与样条模型这四类方法在检查模型拟合时的相对优缺点。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{检查模型拟合的四类方法之相对优缺点}
+  \small\setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\textwidth}{@{}Y l c c c c@{}}
+    \toprule
+    方法 & 所需选择 & 假定可加性 & 利用 $X$ 的顺序 & 低方差 & 对 $X$ 分辨率高 \\
+    \midrule
+    分层 & 区间 & & & & \\
+    按 $X_2$ 分层并对 $X_1$ 平滑 & 带宽 & & 是（不含 $X_2$） & 是（若分层极少） & 是（$X_1$） \\
+    平滑偏残差图 & 带宽 & 是 & 是 & 是 & 是 \\
+    对所有 $X$ 拟合样条模型 & 结点 & 是 & 是 & 是 & 是 \\
+    \bottomrule
+  \end{tabularx}
+  \TableNote{原表以“$\times$”标记具备该特征，此处改作“是”以避免中文语境误读；空白表示不具备。}
+\end{table}
+
+Hosmer--Lemeshow 检验是二分类 logistic 模型常用的拟合优度检验方法，它在预测概率 $\hat{P}$ 的各个十分位数分组内比较观测事件比例与平均预测概率。该方法存在以下不足：
+\begin{itemize}
+  \item 具有任意性（分组数以及分组方式均需人为设定）；
+  \item 检验效能偏低（自由度过多）；
+  \item 无法揭示导致失拟的具体原因。
+\end{itemize}
+
+一种基于误差平方和（SSE）的新型综合检验效能更高且无需分组，但仍不能指明修正模型的方向。任何综合检验在面对非线性或交互作用等特定备择假设时，检验效能都显不足。
+
+\compsub{RMS 10.6}{共线性}
+
+原讲义本节只有标题，无正文。
+
+\compsub{RMS 10.7}{过强影响观测}
+
+原讲义本节只有标题，无正文。
+
+\compsub{RMS 10.8}{量化预测能力}
+
+\begin{itemize}
+  \item \textbf{广义 Nagelkerke $R^{2}$}：在正态情形下等于普通 $R^{2}$，\footnote{译注：严格说，在正态线性模型里（方差用极大似然估计）恰好等于普通 $R^{2}$ 的是分子 $1 - \exp(-\mathrm{LR}/n) = 1 - \mathrm{RSS}/\mathrm{TSS}$，即下一条的 Maddala--Cox--Snell 形式；Nagelkerke 再除以分母，使二分类等离散结局下 $R^{2}$ 的上限为 1。分母里的 $L^{0}$ 是只含截距的模型的 $-2$ 倍对数似然。}定义为
+        \[
+          R^{2}_{\mathrm{N}} = \frac{1 - \exp(-\mathrm{LR}/n)}{1 - \exp(-L^{0}/n)}.
+        \]
+
+  \item \textbf{Maddala--Cox--Snell $R^{2}$}：共有 4 种版本（见 \texttt{hbiostat.org/bib/r2.html}），其中可能最佳的版本为
+        \[
+          R^{2}_{p,m} = 1 - \exp\bigl(-(\mathrm{LR} - p) / m\bigr),
+        \]
+        其中 $m$ 是基于比例优势有序 logistic 模型中对数比值比近似方差得到的有效样本量。若 $Y$ 取 $k$ 个不同值且各自比例为 $p_{1}, p_{2}, \ldots, p_{k}$，则 $m = n \times \bigl(1 - \sum_{i=1}^{k} p_{i}^{3}\bigr)$；对二分类 $Y$，若 $Y = 1$ 的比例为 $p$，则 $m = n \times 3p(1 - p)$。在 50 例 $X = 0$、50 例 $X = 1$ 且 $Y = X$ 的完美预测情形下，$R^{2}_{\mathrm{N}} = 1$，$R^{2}_{0,n} = 0.75$，$R^{2}_{0,m} = 0.84$。\footnote{译注：原讲义写作 $R^{2}_{n,0}$、$R^{2}_{m,0}$，与上面 $R^{2}_{p,m}$ 的下标顺序（先参数个数、后样本量）相反，这里按定义改写：不扣参数个数，分母分别用 $n$ 和 $m$。按定义核算：完美预测时 $\mathrm{LR} = 2 \times 100 \log 2 = 138.6$，$1 - \exp(-138.6/100) = 0.75$；$m = 100 \times 3 \times 0.5 \times 0.5 = 75$，$1 - \exp(-138.6/75) = 0.84$。}
+
+  \item \term{Brier 分数}{Brier score}：同时反映\term{校准}{calibration}与\term{区分度}{discrimination}，定义为
+        \[
+          B = \frac{1}{n} \sum_{i=1}^{n} (\hat{P}_{i} - Y_{i})^{2}.
+        \]
+
+  \item \textbf{$c$ 统计量}：$c$ 即“\term{一致性概率}{concordance probability}”，亦即 ROC 曲线下面积。它与 Wilcoxon--Mann--Whitney 统计量及 Somers $D_{xy}$ 相关：
+        \[
+          D_{xy} = 2(c - 0.5).
+        \]
+        对单个模型而言，$c$ 是良好的纯预测区分度指标，但不适用于比较两个模型（Cook，2007；Pencina 等，2008）。\footnote{但另见 Pencina 等（2012）。}
+
+  \item “\term{区分系数}{coefficient of discrimination}”（Tjur，2009）：定义为 $Y = 1$ 时 $\hat{P}$ 的均值减去 $Y = 0$ 时 $\hat{P}$ 的均值。该指标具有诸多优点，Tjur 还阐明了它与基于平方和的 $R^{2}$ 指标之间的联系。
+
+  \item \textbf{“正确分类百分比”}：存在诸多问题。它属于\term{非恰当评分规则}{improper scoring rule}，将其最优化会导出错误的模型；同时它具有任意性、不敏感，且对应一种古怪的损失函数（效用函数）。
+\end{itemize}
+
+\compsub{RMS 10.9}{验证拟合的模型}
+
+模型验证可选用的指标包括（Austin 与 Steyerberg，2019）：
+\begin{itemize}
+  \item $\hat{P}$ 的准确度：校准——将 $\mathrm{expit}(X_{\mathrm{new}}\hat{\beta}_{\mathrm{old}})$ 与新数据上估计的 $\Pr(Y = 1)$ 对照作图；
+  \item 区分度：$C$ 或 $D_{xy}$；
+  \item $R^{2}$ 或 $B$。
+\end{itemize}
+
+利用自助法估计校准方程及 $E_{\max}(a, b)$：
+\[
+  P_{c} = \Pr(Y = 1 \mid X\hat{\beta}) = \mathrm{expit}(\gamma_{0} + \gamma_{1} X\hat{\beta}),
+\]
+\[
+  E_{\max}(a, b) = \max_{a \le \hat{P} \le b} |\hat{P} - \hat{P}_{c}|.
+\]
+
+下面以年龄--性别--响应数据为例，分别在四种建模情形下实施 150 次自助法验证。首先将 2 个预测变量（\texttt{sex} 与 \texttt{age}）强制纳入每个模型，不作逐步选择，完整验证结果见下表。\footnote{译注：原讲义没有解释表中后几行。按 \texttt{rms} 包 \texttt{validate} 函数的说明：$D$ 是区分度指数，等于（模型似然比 $\chi^2 - 1$）$/n$；$U$ 是不可靠性指数，等于（检验“校准截距为 0、斜率为 1”的似然比 $\chi^2 - 2$）$/n$；$Q = D - U$ 是总体质量指数；$B$ 是 10.8 节的 Brier 分数；$g$ 是线性预测子 $X\hat{\beta}$ 的 Gini 平均差，$gp$ 是预测概率的 Gini 平均差。用原始样本一列验算：$D = (16.54 - 1)/40 = 0.39$；原始样本上校准完美，$U = -2/40 = -0.05$；$Q = 0.39 - (-0.05) = 0.44$。}
+
+\begin{table}[htbp]
+  \centering
+  \caption*{自助法验证：2 个预测变量、无逐步选择}
+  \small\setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lrrrrrrrr@{}}
+    \toprule
+    指标 & 原始样本 & 训练样本 & 测试样本 & 乐观度 & 校正指标 & 下限 & 上限 & 成功重抽样数 \\
+    \midrule
+    $D_{xy}$   &  0.70 &  0.70 & 0.67 &  0.03 & 0.66 &  0.45 & 0.94 & 150 \\
+    $R^{2}$    &  0.45 &  0.48 & 0.43 &  0.05 & 0.40 &  0.11 & 0.69 & 150 \\
+    截距       &  0.00 &  0.00 & 0.04 & $-0.04$ & 0.04 & $-0.93$ & 1.03 & 150 \\
+    斜率       &  1.00 &  1.00 & 0.92 &  0.08 & 0.92 &  0.25 & 1.88 & 150 \\
+    $E_{\max}$ &  0.00 &  0.00 & 0.13 & $-0.13$ & 0.13 & $-0.03$ & 0.34 & 150 \\
+    $D$        &  0.39 &  0.43 & 0.36 &  0.07 & 0.32 & $-0.05$ & 0.64 & 150 \\
+    $U$        & $-0.05$ & $-0.05$ & 0.02 & $-0.07$ & 0.02 & $-0.11$ & 0.41 & 150 \\
+    $Q$        &  0.44 &  0.48 & 0.34 &  0.14 & 0.30 & $-0.39$ & 0.66 & 150 \\
+    $B$        &  0.16 &  0.15 & 0.18 & $-0.03$ & 0.19 &  0.12 & 0.28 & 150 \\
+    $g$        &  2.10 &  2.38 & 1.97 &  0.41 & 1.70 & $-0.71$ & 3.15 & 150 \\
+    $gp$       &  0.35 &  0.35 & 0.34 &  0.01 & 0.34 &  0.23 & 0.48 & 150 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+其余三种情形均在每次重抽样中允许按逐个因子的检验（$\alpha = 0.10$）实施向后逐步选择，各情形在原始样本与 150 次重抽样中的变量保留情况如下：
+\begin{itemize}
+  \item \textbf{2 个预测变量、允许向后逐步选择}：原始模型中未剔除任何变量，最终仍保留 \texttt{sex} 与 \texttt{age}。在 150 次重抽样中，有 138 次同时选入 \texttt{age} 与 \texttt{sex}，11 次仅保留 1 个变量，1 次两者均未选入。
+  \item \textbf{加入 5 个噪声候选变量并向后逐步选择}：在数据中加入 5 个噪声候选变量（\texttt{x1}--\texttt{x5}）。原始样本上的向后逐步选择把 5 个噪声变量全部删去，最终模型只保留 \texttt{age} 与 \texttt{sex}。在 150 次自助重抽样中，按入选变量组合统计：64 次未选入任何变量，4 次仅选入 1 个噪声变量，30 次恰好仅选入 \texttt{age} 与 \texttt{sex}，同时选入 \texttt{age}、\texttt{sex} 及 1、2、3 个噪声变量的次数依次为 26、8、5，仅选入 \texttt{sex} 及 0、1、2 个噪声变量的次数依次为 9、3、1。
+  \item \textbf{加入 5 个噪声变量并向后逐步选择、强制保留 \texttt{age} 与 \texttt{sex}}：重复上述筛选过程，但强制所有模型均保留 \texttt{age} 与 \texttt{sex}。原始样本上同样删去全部 5 个噪声变量，最终仅留 \texttt{age} 与 \texttt{sex}；150 次重抽样中，108 次仅保留 2 个强制变量，其余 42 次还额外选入了 1--4 个噪声变量。
+\end{itemize}
+
+三种向后逐步选择情形下，150 次自助重抽样中保留变量个数的频数分布汇总如下表；四种建模情形的核心验证指标（$D_{xy}$、$R^{2}$、斜率与 $E_{\max}$）乐观度与校正指标对照见随后的汇总表。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{三种向后逐步选择情形下 150 次自助重抽样中保留变量个数的频数}
+  \small\setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    逐步选择情形 & 0 个 & 1 个 & 2 个 & 3 个 & 4 个 & 5 个 & 6 个 \\
+    \midrule
+    2 个预测变量、向后逐步选择 & 1 & 11 & 138 & -- & -- & -- & -- \\
+    加 5 个噪声变量、向后逐步选择 & 64 & 13 & 33 & 27 & 8 & 5 & -- \\
+    同上、强制保留 \texttt{age} 与 \texttt{sex} & -- & -- & 108 & 29 & 10 & 1 & 2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption*{四种建模情形下的自助法验证指标对照（150 次重抽样）}
+  \small\setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrrrrrrrr@{}}
+    \toprule
+    \multirow{2}{*}{建模情形} & \multicolumn{2}{c}{$D_{xy}$} & \multicolumn{2}{c}{$R^{2}$} & \multicolumn{2}{c}{斜率} & \multicolumn{2}{c}{$E_{\max}$} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+     & 乐观度 & 校正后 & 乐观度 & 校正后 & 乐观度 & 校正后 & 乐观度 & 校正后 \\
+    \midrule
+    无逐步选择 & 0.03 & 0.66 & 0.05 & 0.40 & 0.08 & 0.92 & $-0.13$ & 0.13 \\
+    向后逐步选择 & 0.07 & 0.63 & 0.09 & 0.36 & 0.17 & 0.83 & $-0.14$ & 0.14 \\
+    加 5 个噪声变量 & 0.08 & 0.62 & 0.10 & 0.35 & 0.37 & 0.63 & $-0.17$ & 0.17 \\
+    同上，强制保留 \texttt{age}、\texttt{sex} & 0.11 & 0.59 & 0.13 & 0.32 & 0.26 & 0.74 & $-0.15$ & 0.15 \\
+    \bottomrule
+  \end{tabular}
+  \TableNote{四种情形在原始样本上的表观指标相同：$D_{xy} = 0.70$，$R^{2} = 0.45$，斜率 $= 1.00$，$E_{\max} = 0.00$。斜率与 $E_{\max}$ 在第 2 种情形下的成功重抽样数为 149，第 3 种情形下为 86，其余指标与情形的成功重抽样数均为 150。}
+\end{table}
+
+\compsub{RMS 10.10}{描述拟合的模型}
+
+下表及 RMS 图 10.17 展示了 10.5 节最后拟合的简单乘积交互模型（结局为 \texttt{sigdz}）中各预测变量的效应估计、比值比及其 0.95 置信限。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{拟合模型的预测变量效应与比值比汇总}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    预测变量 & 低值 & 高值 & $\Delta$ & 效应 & 标准误 & 0.95 下限 & 0.95 上限 \\
+    \midrule
+    \texttt{age} & 46 & 59 & 13 & 0.90630 & 0.1838 & 0.54600 & 1.2670 \\
+    \quad\emph{比值比} & 46 & 59 & 13 & 2.47500 & & 1.72600 & 3.5490 \\
+    \texttt{cholesterol} & 196 & 259 & 63 & 0.75480 & 0.1364 & 0.48740 & 1.0220 \\
+    \quad\emph{比值比} & 196 & 259 & 63 & 2.12700 & & 1.62800 & 2.7790 \\
+    \texttt{sex}（\texttt{female}:\texttt{male}） & 1 & 2 & & $-2.43000$ & 0.1484 & $-2.72100$ & $-2.1390$ \\
+    \quad\emph{比值比} & 1 & 2 & & 0.08806 & & 0.06584 & 0.1178 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.5]{rms10-17.png} % book: Figure 10.17
+  \caption*{\textbf{RMS 图 10.17}\quad 比值比与置信区间条：用 \texttt{age}、\texttt{cholesterol} 的四分位数评估二者对冠状动脉疾病患病比值的效应。}
+\end{figure}
+
+原讲义此处还转载了 4 张期刊插图（本译读略去）：原讲义图 10.18 是脑膜炎为细菌性而非病毒性的概率对发病年龄的线性样条拟合，点为按年龄分位数分组的简单比例（Spanos 等，1989）；图 10.19 是犬冠状动脉再灌注实验中危险心肌量与心室颤动的关系，比较戊巴比妥与 $\alpha$-氯醛糖两种麻醉下各自拟合斜率（A）与共用一个斜率（B）的曲线，两种拟合下 $\alpha$-氯醛糖组曲线的右移都可以用预期半数动物发生心室颤动时的危险心肌量 $\mathrm{MAR}_{50}$ 的移动来描述，交互作用检验 $P = 0.10$（Wenger 等，1984）；图 10.20 是估计女性显著冠状动脉疾病（CAD）可能性的\term{列线图}{nomogram}（Pryor 等，1983）；图 10.21 是估计细菌性（ABM）对病毒性（AVM）脑膜炎概率的列线图，用法分三步：用直尺连接年龄与就诊月份、在 A 线上标出交点，连接脑脊液葡萄糖比值与多形核白细胞（PMN）总数、在 B 线上标出交点，再连接 A、B 两线上的标记读出概率（Spanos 等，1989）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.5]{rms10-nomo.png} % book: unnumbered nomogram (Section 10.10)
+  \caption*{\textbf{RMS 10.10 节列线图（原讲义未编号）}\quad 将 \texttt{age}、\texttt{sex} 与 \texttt{cholesterol} 关联到显著冠状动脉疾病对数比值与概率的列线图。按 \texttt{sex} 与 \texttt{age} $\in \{30, 40, 50, 60, 70\}$ 选取对应的一条坐标轴。模型中 \texttt{age} 与 \texttt{sex} 之间、\texttt{age} 与 \texttt{cholesterol} 之间均包含线性交互作用。（译注：按 10.5 节的拟合代码，这个模型中 \texttt{age} 与 \texttt{sex} 的交互是样条形式，只有 \texttt{age} 与 \texttt{cholesterol} 的交互是简单乘积。）图中标出了 0.70 与 0.90 置信区间（0.90 置信区间以灰色表示）。注意到在线性预测子（Linear Predictor）标尺上，同一 $X\hat{\beta}$ 附近存在长度各异的置信区间，说明 $X\hat{\beta}$ 的标准误取决于各个 $X$ 的具体取值；此外，样本量较小的患者亚组（如女性）对应的置信区间更宽。}
+
+\end{figure}
+
+\compsub{RMS 10.12}{思考题}
+
+\paragraph{10.1 节}
+\begin{enumerate}[leftmargin=*]
+  \item 为什么 $X$ 与对数比值之间的关系有可能是线性的？
+  \item 若 $X$ 的预测能力很强，为什么 $X$ 与概率之间的关系不可能在较宽的 $X$ 取值范围内保持线性？
+  \item 在 logistic 模型 $\mathrm{Prob}[Y = 1 \mid X] = \frac{1}{1 + \exp(-X\beta)} = P$ 中，对 $P$ 作什么逆变换，才能把 $X\beta$ 单独“解”出来？请同时给出其数学形式与文字解释。
+  \item 某 logistic 模型用于刻画处理与患者响应概率之间的关系，其中 $X$ 对处理 A 编码为 0、对处理 B 编码为 1，模型为 $\mathrm{Prob}[Y = 1 \mid \text{treatment}] = \frac{1}{1 + \exp[-(\beta_{0} + \beta_{1}X)]}$。该模型中 $\beta_{0}$ 与 $\beta_{1}$ 分别如何解释？$\exp(\beta_{1})$ 又如何解释？
+  \item 在 logistic 模型中，$\beta$ 的估计值最优化的是什么目标？
+  \item 在普通最小二乘法（OLS）中，$F$ 统计量涉及解释平方和与 $\sigma^{2}$ 估计值之比，其分子自由度为受检验参数的个数，分母自由度为误差自由度。为什么在 logistic 模型中我们总是使用 $\chi^{2}$ 统计量而非 $F$ 统计量？可以说 $\chi^{2}$ 统计量的分母自由度是多少？
+  \item 考虑 logistic 模型 $\mathrm{logit}(Y = 1 \mid X) = \beta_{0} + \beta_{1}X_{1} + \beta_{2}X_{2}$，其中 $X_{1}$ 为二分类变量，$X_{2}$ 为连续变量。列出该模型所作的全部假定。
+  \item 拟合一个仅含单个变量（处理，A 对 B）的二分类 logistic 模型，得到 $\hat{\beta}_{0} = 0$、$\hat{\beta}_{1} = 1$，模型中的哑变量为 $\mathrm{I}[\text{treatment} = \mathrm{B}]$。计算估计的 B 相对 A 的比值比、接受处理 B 的患者发生事件的比值，以及接受处理 B 的患者发生事件的概率（保留两位小数）。
+  \item 比值比的核心吸引力是什么？
+  \item 假定 logistic 模型中不存在交互作用，变动任意强预测变量时，哪一类研究对象的绝对风险变化最大？
+  \item 用二分类 logistic 回归来估计响应变量超过某一阈值的概率，是否是好方法？
+\end{enumerate}
+
+\paragraph{10.2 节}
+\begin{enumerate}[leftmargin=*]
+  \item 计算风险估计值置信区间的最佳基础是什么？
+  \item 若研究对象的风险并非大多落在 $0\text{--}0.2$ 或 $0.8\text{--}1.0$ 区间内，拟合二分类 logistic 模型所需的最小样本量是多少？
+\end{enumerate}
+
+\paragraph{10.5 节}
+\begin{enumerate}[leftmargin=*]
+  \item 对两个连续预测变量的非加性效应建模的最佳方法是什么？
+  \item 关闭离群值检测的 lowess 非参数平滑器，是刻画连续预测变量 $X$ 与二分类响应 $Y$ 关系的极佳手段（尽管在二分类 logistic 模型中对该预测变量作样条展开可能表现更好）。如何修改常规 lowess 图，使其能够评估仅含此单一预测变量 $X$ 作为线性效应的简单线性 logistic 模型的拟合情况？
+\end{enumerate}
+
+\paragraph{10.8 节}
+\begin{enumerate}[leftmargin=*]
+  \item 高信息量的预测能力指标有哪些例子？
+  \item 二分类 logistic 模型的纯区分度指标是什么？该指标等价于医学诊断中的哪一常用指标？
+  \item 举出以正确分类观测百分比来量化 logistic 模型准确度的缺陷。
+\end{enumerate}
+
+\paragraph{10.9 节}
+\begin{enumerate}[leftmargin=*]
+  \item 展示二分类 logistic 模型绝对预测准确度的最佳方法是什么？
+\end{enumerate}

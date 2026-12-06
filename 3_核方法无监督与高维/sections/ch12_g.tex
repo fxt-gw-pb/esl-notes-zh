@@ -1,0 +1,88 @@
+\subsection{文献注记}
+
+支持向量机背后的理论源于 Vapnik，并在 Vapnik（1996）中作了阐述。关于 SVM 的文献正在迅速增长；Alex Smola 与 Bernhard Schölkopf 创建并维护了一份在线文献目录，可在以下网址查阅：
+\begin{center}
+  \url{http://www.kernel-machines.org}。
+\end{center}
+我们的阐述基于 Wahba 等（2000）与 Evgeniou 等（2000），以及 Burges 的教程（Burges，1998）。
+
+线性判别分析源于 Fisher（1936）与 Rao（1973）。它与最优评分的联系至少可追溯至 Breiman 与 Ihaka（1984），而其简单形式则可追溯至 Fisher（1936）。此外，它与对应分析（Greenacre，1984）也有密切联系。关于灵活、惩罚与混合判别分析的叙述取材于 Hastie 等（1994）、Hastie 等（1995）以及 Hastie 与 Tibshirani（1996b），三者在 Hastie 等（2000）中均有总结；另见 Ripley（1996）。
+
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{12.\arabic*}, leftmargin=*]
+  \item \recmark{}证明准则 (12.25) 与 (12.8) 等价。
+
+  \item \recmark{}证明对某一特定核，式 (12.29) 的解与式 (12.25) 的解相同。
+
+  \item 考虑对式 (12.43) 作一处修改：不对常数项施加惩罚。写出该问题的表述，并刻画其解。
+
+  \item 假设你对 $K$ 组问题执行降维子空间线性判别分析，并计算维数为 $L \le K - 1$ 的典型变量 $z = \mathbf{U}^T x$，其中 $\mathbf{U}$ 为 $p \times L$ 判别系数矩阵，$p > K$ 为 $x$ 的维数。
+  \begin{enumerate}[label=(\alph*)]
+    \item 若 $L = K - 1$，证明
+    \[
+      \|z - \bar{z}_k\|^2 - \|z - \bar{z}_{k'}\|^2 = \|x - \bar{x}_k\|_W^2 - \|x - \bar{x}_{k'}\|_W^2,
+    \]
+    其中 $\|\cdot\|_W$ 表示关于协方差 $\mathbf{W}$ 的 \emph{Mahalanobis} 距离。
+    \item 若 $L < K - 1$，证明将各分布投影到 $\mathbf{U}$ 张成的子空间后，左侧同一表达式度量的是它们之间 Mahalanobis 平方距离之差。
+  \end{enumerate}
+
+  \item \recmark{}数据集 \texttt{phoneme.subset} 可从本书网站
+  \begin{center}
+    \url{http://www-stat.stanford.edu/ElemStatLearn}
+  \end{center}
+  获取，其中包含 60 位说话者所发音素的数字化对数周期图，每位说话者均发出了全部五个类别的音素。将每个由 256 个“特征”构成的向量对频率 0--255 作图是恰当的。
+  \begin{enumerate}[label=(\alph*)]
+    \item 为每个类别分别绘制全部音素曲线关于频率的图。
+    \item 你计划采用最近原型分类方案，将这些曲线分入各个音素类别。具体而言，你将在每个类别内使用 $K$ 均值聚类算法（R 中的 \texttt{kmeans()}），再将观测归入最近聚类中心所属的类别。这些曲线维数较高，而样本量与变量数之比相当小。你决定将所有原型限制为频率的光滑函数。特别地，你将每个原型 $m$ 表示为 $m = B\theta$，其中 $B$ 为 $256 \times J$ 的自然样条基函数矩阵，其 $J$ 个结点在 $(0, 255)$ 内均匀选取，边界结点位于 $0$ 和 $255$。说明如何解析地求解，尤其是如何避免代价高昂的高维拟合过程。（\emph{提示：}将 $B$ 限制为正交矩阵可能会有帮助。）
+    \item 在 phoneme 数据上实现并试用你的过程。将数据划分为训练集和测试集（50--50），并确保同一说话者不被拆分到两个集合中（为什么？）。每个类别使用 $K = 1, 3, 5, 7$ 个中心，并对每个 $K$ 分别取 $J = 5, 10, 15$ 个结点（注意对每个 $J$ 值都从相同的初始值启动 $K$ 均值过程），然后比较结果。
+  \end{enumerate}
+
+  \item \recmark{}假设 FDA（12.5.1 节）所用的回归过程是基函数 $h_m(x)$（$m = 1, \ldots, M$）的线性展开。设 $\mathbf{D}_\pi = \mathbf{Y}^T \mathbf{Y}/N$ 为各类别比例组成的对角矩阵。
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明最优评分问题 (12.52) 可以用向量记号写作
+    \begin{equation}
+      \min_{\theta, \beta} \|\mathbf{Y}\theta - \mathbf{H}\beta\|^2, \tag{12.65}
+    \end{equation}
+    其中 $\theta$ 是由 $K$ 个实数组成的向量，$\mathbf{H}$ 是由求值 $h_j(x_i)$ 构成的 $N \times M$ 矩阵。
+    \item 假设对 $\theta$ 的归一化条件为 $\theta^T \mathbf{D}_\pi 1 = 0$ 与 $\theta^T \mathbf{D}_\pi \theta = 1$。用原始评分 $\theta(g_i)$ 解释这些归一化条件。
+    \item 证明在该归一化条件下，可先关于 $\beta$ 对式 (12.65) 作部分优化，从而得到
+    \begin{equation}
+      \max_{\theta} \theta^T \mathbf{Y}^T \mathbf{S} \mathbf{Y} \theta, \tag{12.66}
+    \end{equation}
+    受限于上述归一化约束，其中 $\mathbf{S}$ 是对应于基矩阵 $\mathbf{H}$ 的投影算子。
+    \item 假设 $h_j$ 包含常数函数。证明 $\mathbf{S}$ 的最大特征值为 $1$。
+    \item 设 $\symbf{\Theta}$ 为按列排列评分的 $K \times K$ 矩阵，并假设归一化条件为 $\symbf{\Theta}^T \mathbf{D}_\pi \symbf{\Theta} = \mathbf{I}$。证明式 (12.53) 的解由 $\mathbf{S}$ 的全部特征向量给出\footnote{译注：原书如此。$\mathbf{S}$ 是 $N \times N$ 矩阵，这里应理解为广义特征值问题 $\frac{1}{N}\mathbf{Y}^T\mathbf{S}\mathbf{Y}\theta = \mu\,\mathbf{D}_\pi\theta$ 的全部特征向量（对应 12.5.1 节步骤 2）。}；第一个特征向量是平凡的，负责评分的中心化。其余特征向量刻画了最优评分的解。
+  \end{enumerate}
+
+  \item 推导惩罚最优评分问题 (12.57) 的解。
+
+  \item 证明通过最优评分求得的系数 $\beta_\ell$ 与通过线性判别分析求得的判别方向 $\nu_\ell$ 成比例。
+
+  \item 设 $\hat{\mathbf{Y}} = \mathbf{X}\hat{\mathbf{B}}$ 为对 $N \times p$ 矩阵 $\mathbf{X}$（其中 $p > K$）作线性回归后得到的 $N \times K$ 拟合指示响应矩阵。考虑降维后的特征 $x_i^* = \hat{\mathbf{B}}^T x_i$。证明使用 $x_i^*$ 的 LDA 等价于原始空间中的 LDA。
+
+  \item \recmark{}\emph{核与线性判别分析。}假设你想使用输入变量的变换向量 $h(x)$ 进行线性判别分析（两类）。由于 $h(x)$ 是高维的，你将采用正则化类内协方差矩阵 $\mathbf{W}_h + \gamma\mathbf{I}$。证明该模型仅利用内积 $K(x_i, x_{i'}) = \langle h(x_i), h(x_{i'}) \rangle$ 即可估计。因此，正则化线性判别分析也同样具有支持向量机的核性质。
+
+  \item MDA 过程将每个类别建模为一个 Gaussian 混合。因此，每个混合中心有且仅属于一个类别。一种更一般的模型允许每个混合中心由所有类别共享。我们将标签与特征的联合密度取为
+  \begin{equation}
+    P(G, X) = \sum_{r=1}^{R} \pi_r P_r(G, X), \tag{12.67}
+  \end{equation}
+  即联合密度的混合。进一步假定
+  \begin{equation}
+    P_r(G, X) = P_r(G)\phi(X; \mu_r, \symbf{\Sigma}). \tag{12.68}
+  \end{equation}
+  该模型由以 $\mu_r$ 为中心的若干区域组成，每个区域对应一个类别剖面 $P_r(G)$。后验类别分布为
+  \begin{equation}
+    P(G = k \mid X = x) = \frac{\sum_{r=1}^{R} \pi_r P_r(G = k)\phi(x; \mu_r, \symbf{\Sigma})}{\sum_{r=1}^{R} \pi_r \phi(x; \mu_r, \symbf{\Sigma})}, \tag{12.69}
+  \end{equation}
+  其中分母是边际分布 $P(X)$。
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明该模型（称为 MDA2）可视为 MDA 的推广，因为
+    \begin{equation}
+      P(X \mid G = k) = \frac{\sum_{r=1}^{R} \pi_r P_r(G = k)\phi(x; \mu_r, \symbf{\Sigma})}{\sum_{r=1}^{R} \pi_r P_r(G = k)}, \tag{12.70}
+    \end{equation}
+    其中 $\pi_{rk} = \pi_r P_r(G = k) / \sum_{r=1}^{R} \pi_r P_r(G = k)$ 对应于第 $k$ 类的混合比例。
+    \item 推导 MDA2 的 EM 算法。
+    \item 证明：若按 MDA 的方式构造初始权重矩阵（即在每个类别中分别进行 $K$ 均值聚类），则 MDA2 的算法与原始 MDA 过程相同。
+  \end{enumerate}
+\end{enumerate}

@@ -1,0 +1,407 @@
+% 配套译读（C02）：Hastie, Tibshirani & Wainwright《Statistical Learning with Sparsity》（2015）第 2 章，放第 3 章末。
+% 译出 2.1–2.8、2.10 节和习题；2.9 节与 ESL 3.4.3 节重复，不译（见导读）。
+\compstart{SLS 第 2 章}{线性模型中的 lasso}{The Lasso for Linear Models}
+
+\begin{supnote}[导读]
+\textbf{出处}：Hastie, Tibshirani \& Wainwright, \emph{Statistical Learning with Sparsity: The Lasso and Generalizations}（CRC Press，2015），第 2 章，第 7--27 页。译出 2.1--2.8 节、2.10 节和全部习题；原书的错印在正文里改正，并在脚注说明。2.9 节（$\ell_q$ 惩罚与贝叶斯估计）没有译，所以下文的式号从 (2.20) 跳到习题里的 (2.22)。这一节与 ESL 3.4.3 节的前半部分（不含弹性网）基本重复：式 (2.21) 对应 ESL 式 (3.53)，SLS 表 2.3 对应 ESL 表 3.4（只是最优子集一行按惩罚形式写成硬阈值 $\tilde\beta_j \cdot I[|\tilde\beta_j| > \sqrt{2\lambda}]$），SLS 图 2.6 即 ESL 图 3.12。ESL 没有说到的只有一点：Laplace 先验下后验分布的均值、以及从后验抽出的样本都不是稀疏的，要靠后验抽样得到稀疏向量，先验须在零点放一个点质量（SLS 6.1 节）。
+
+\textbf{为什么读}：ESL 3.4.2 节给出 lasso 的定义，3.4.4 节讲 LAR，3.8.6 节只用一页讲坐标下降。本章把 lasso 的基本事实集中讲了一遍：最优解满足的条件（式 (2.6)）、软阈值从哪里来（2.4.1 节）、怎样从 $\lambda_{\max}$ 出发用热启动算出整条路径（2.4.2 节）、lasso 的自由度为什么可以按非零系数的个数计（2.5 节）、解什么时候唯一（2.6 节）。2.2--2.3 节的犯罪数据例子还演示了用自助法给 lasso 系数估标准误，以及先用 lasso 选变量、再用最小二乘重拟合的“松弛 lasso”。
+
+\textbf{与 ESL 的对应}：
+\begin{itemize}
+  \item 约束形式 (2.3) 与 Lagrange 形式 (2.5) ↔ ESL 式 (3.51)、(3.52)；SLS 图 2.2 ↔ ESL 图 3.11。
+  \item 软阈值 (2.11)--(2.12) ↔ ESL 表 3.4 的 lasso 一行；坐标下降的更新 (2.14) ↔ ESL 式 (3.84)。
+  \item 自由度的定义 (2.17) ↔ ESL 式 (3.60)。ESL 3.4.4 节的补充图用 prostate 数据模拟过这个定义：LAR 走 $k$ 步后的自由度贴着 $k$，最优子集和向前逐步回归都高出一截。
+  \item 2.3 节的交叉验证与“一倍标准误”规则 ↔ ESL 3.3.4 节的图 3.7 与 7.10 节；松弛 lasso ↔ ESL 3.8.5 节；2.10 节的“押注稀疏原则” ↔ ESL 16.2.2 节。
+\end{itemize}
+
+\textbf{记号差异}：SLS 的平方损失前乘 $\frac{1}{2N}$，ESL 式 (3.52) 乘 $\frac12$，所以 $\mathbf{X}$ 的标准化方式相同时，同一个解对应的 $\lambda$ 差 $N$ 倍：$\lambda_{\mathrm{SLS}} = \lambda_{\mathrm{ESL}}/N$。另外，SLS 把每个预测变量标准化为 $\frac1N\sum_i x_{ij}^2 = 1$（方差为 1），ESL 3.8.6 节标准化为单位范数 $\sum_i x_{ij}^2 = 1$，所以式 (2.14) 里有 $\frac1N$，ESL 式 (3.84) 里没有；这时两书的 $\mathbf{X}$ 差 $\sqrt N$ 倍，同一份数据的 $\hat\beta$ 和 $\lambda$ 都差 $\sqrt N$ 倍（$\lambda_{\mathrm{SLS}} = \lambda_{\mathrm{ESL}}/\sqrt N$，$\lambda_{\max}$ 也一样）。$\langle \mathbf{x}_j, \mathbf{y} \rangle = \sum_i x_{ij} y_i$ 是内积；$s_j$ 是 $|\beta_j|$ 的次梯度。人名 Tibshirani\textsubscript{2} 指 Ryan Tibshirani，以区别于本书作者 Robert Tibshirani。
+
+\textbf{与医学的联系}：临床预测模型和影像组学常用 lasso 从很多候选变量里挑少数几个。本章有三点直接相关：lasso 系数没有现成的标准误公式，表 2.2 改用自助法；$p > N$ 时 lasso 解里至多有 $N$ 个非零系数（2.6 节）；分类变量做哑变量编码时，lasso 的解可能不唯一，选出哪个哑变量可能取决于算法的起点（2.6 节）。lasso 的收缩与过拟合的关系，见第 7 章末 Steyerberg 第 5 章的配套译读。
+
+\textbf{怎么读}：读完 ESL 3.4 节和 3.8.6 节以后读，约 2 小时。2.6、2.7 节可以先略读。标 \recmark{} 的习题 2.1、2.3、2.5 只用到本章的内容，值得自己推一遍，本章末有提示。
+\end{supnote}
+
+本章介绍用于线性回归的 lasso 估计量。我们阐述基本的 lasso 方法，并概述一种简便的实现途径。我们把 lasso 与岭回归联系起来，同时也将其视为一种贝叶斯估计量。
+
+\compsub{SLS 2.1}{引言}
+
+在线性回归设定下，给定 $N$ 个样本 $\{(x_i, y_i)\}_{i=1}^{N}$，其中每个 $x_i = (x_{i1}, \ldots, x_{ip})$ 是由特征或预测变量构成的 $p$ 维向量，每个 $y_i \in \mathbb{R}$ 是对应的响应变量。我们的目标是用预测变量的线性组合来近似响应变量 $y_i$：
+\begin{equation}
+  \eta(x_i) = \beta_0 + \sum_{j=1}^{p} x_{ij} \beta_j. \tag{SLS 2.1}
+\end{equation}
+该模型由回归权重向量 $\beta = (\beta_1, \ldots, \beta_p) \in \mathbb{R}^p$ 以及截距（或“偏置”）项 $\beta_0 \in \mathbb{R}$ 参数化。
+
+参数对 $(\beta_0, \beta)$ 常用的“最小二乘”估计量基于最小化平方误差损失：
+\begin{equation}
+  \operatorname*{minimize}_{\beta_0, \beta} \left\{ \frac{1}{2N} \sum_{i=1}^{N} \big( y_i - \beta_0 - \sum_{j=1}^{p} x_{ij} \beta_j \big)^2 \right\}. \tag{SLS 2.2}
+\end{equation}
+
+我们考虑替代最小二乘估计值的方法，原因有二。第一个原因是\emph{预测准确度}：最小二乘估计值通常偏倚较低但方差较大，有时通过收缩回归系数的取值或将部分系数置为零，可以提高预测准确度。这样做虽会引入一定的偏倚，却能降低预测值的方差，从而可能提升整体的预测准确度（以均方误差衡量）。第二个原因是出于\emph{解释}的目的。当预测变量众多时，我们往往希望从中识别出一个由效应最强的预测变量构成的较小子集。
+
+本章专门讨论 \emph{lasso}，该方法将最小二乘损失 (2.2) 与 $\ell_1$ 约束（即对系数绝对值之和施加的上界）结合起来。相较于最小二乘解，这一约束会收缩系数，甚至将部分系数置为零。\footnote{英文中的 \emph{lasso} 指一端带活结的长绳，用于套捕马匹和牛群。从比喻意义上说，这种方法“套住”了模型的系数。在最初提出 lasso 的论文（Tibshirani，1996）中，“lasso”一词也被引入为“Least Absolute Selection and Shrinkage Operator”（最小绝对选择和收缩算子）的首字母缩写［译注：Tibshirani（1996）原文的写法是 Least Absolute Shrinkage and Selection Operator，即“最小绝对收缩和选择算子”，本书把两个词的顺序写反了］。\\ 发音：在美国，“lasso”通常读作“lass-oh”（oh 如 goat 中的读音），而在英国则读作“lass-oo”。OED（第 2 版，1965）记载：“lasso 一词，使用它的人以及大多数英国人都读作 l\u{a}soo。”}由此，它为线性回归提供了一种自动模型选择途径。此外，与其他一些模型选择准则不同，所得的优化问题是凸的，因而对大规模问题也能高效求解。
+
+\compsub{SLS 2.2}{lasso 估计量}
+
+给定 $N$ 个预测变量-响应变量对 $\{(x_i, y_i)\}_{i=1}^{N}$，lasso 求解以下优化问题，得到解 $(\hat{\beta}_0, \hat{\beta})$：
+\begin{equation}
+  \begin{gathered}
+    \operatorname*{minimize}_{\beta_0, \beta} \left\{ \frac{1}{2N} \sum_{i=1}^{N} (y_i - \beta_0 - \sum_{j=1}^{p} x_{ij} \beta_j)^2 \right\} \\
+    \text{满足}\quad \sum_{j=1}^{p} |\beta_j| \le t.
+  \end{gathered} \tag{SLS 2.3}
+\end{equation}
+约束 $\sum_{j=1}^{p} |\beta_j| \le t$ 可更紧凑地写为 $\ell_1$ 范数约束 $\|\beta\|_1 \le t$。此外，式 (2.3) 常以矩阵-向量记号表示。记 $\mathbf{y} = (y_1, \ldots, y_N)$ 为响应组成的 $N$ 维向量，$\mathbf{X}$ 为第 $i$ 行为 $x_i \in \mathbb{R}^p$ 的 $N \times p$ 矩阵，则优化问题 (2.3) 可改写为
+\begin{equation}
+  \begin{aligned}
+    \operatorname*{minimize}_{\beta_0, \beta} & \left\{ \frac{1}{2N} \|\mathbf{y} - \beta_0 \mathbf{1} - \mathbf{X}\beta\|_2^2 \right\} \\
+    & \text{满足}\ \|\beta\|_1 \le t,
+  \end{aligned} \tag{SLS 2.4}
+\end{equation}
+其中 $\mathbf{1}$ 是由 $N$ 个 1 组成的向量，$\|\cdot\|_2$ 表示向量上通常的欧氏范数。上界 $t$ 相当于一种“预算”：它限制了参数估计值绝对值之和的大小。由于经过收缩的参数估计值对应于受约束更强的模型，这一预算限制了我们对数据的拟合程度。$t$ 必须通过交叉验证等外部过程来指定，我们将在本章后文讨论。
+
+通常，我们先将预测变量 $\mathbf{X}$ 标准化，使每一列都经过中心化（$\frac{1}{N}\sum_{i=1}^{N} x_{ij} = 0$）且具有单位方差（$\frac{1}{N}\sum_{i=1}^{N} x_{ij}^2 = 1$）。若不标准化，lasso 的解就会依赖于测量预测变量所用的单位（例如英尺与米）。另一方面，如果各特征采用相同单位测量，我们通常不作标准化。为方便起见，我们也假定结局值 $y_i$ 已经中心化，即 $\frac{1}{N}\sum_{i=1}^{N} y_i = 0$。这些中心化条件十分方便，因为它们意味着可以在 lasso 优化中略去截距项 $\beta_0$。给定中心化数据上的最优 lasso 解 $\hat{\beta}$，我们可以恢复未中心化数据上的最优解：$\hat{\beta}$ 相同，而截距 $\hat{\beta}_0$ 为
+\[
+  \hat{\beta}_0 = \bar{y} - \sum_{j=1}^{p} \bar{x}_j \hat{\beta}_j,
+\]
+其中 $\bar{y}$ 与 $\{\bar{x}_j\}_{1}^{p}$ 为原始均值。\footnote{这通常仅对采用平方误差损失的线性回归成立；例如，对 lasso logistic 回归就不成立。}因此，在本章剩余部分中，我们从 lasso 中略去截距 $\beta_0$。
+
+将 lasso 问题改写为所谓的 Lagrange 形式往往更为方便：
+\begin{equation}
+  \operatorname*{minimize}_{\beta \in \mathbb{R}^p} \left\{ \frac{1}{2N} \|\mathbf{y} - \mathbf{X}\beta\|_2^2 + \lambda \|\beta\|_1 \right\}, \tag{SLS 2.5}
+\end{equation}
+其中 $\lambda \ge 0$。由 Lagrange 对偶性可知，约束问题 (2.3) 与 Lagrange 形式 (2.5) 之间存在一一对应关系：对于约束 $\|\beta\|_1 \le t$ 起作用范围内的每一个 $t$ 值，都存在相应的 $\lambda$ 值，使 Lagrange 形式 (2.5) 给出相同的解。反之，问题 (2.5) 的解 $\hat{\beta}_\lambda$ 也是取 $t = \|\hat{\beta}_\lambda\|_1$ 时上界问题的解。
+
+我们注意到，在许多关于 lasso 的介绍中，式 (2.3) 和式 (2.5) 中的因子 $1/2N$ 被替换为 $1/2$ 或干脆取为 $1$。尽管这对式 (2.3) 没有任何影响，在式 (2.5) 中也仅对应于 $\lambda$ 的简单重新参数化，但这种标准化使不同样本量下的 $\lambda$ 值具有可比性（对交叉验证很有用）。
+
+凸分析理论告诉我们，问题 (2.5) 的解满足如下充要条件：
+\begin{equation}
+  -\frac{1}{N} \langle \mathbf{x}_j, \mathbf{y} - \mathbf{X}\beta \rangle + \lambda s_j = 0, \quad j = 1, \ldots, p. \tag{SLS 2.6}
+\end{equation}
+这里每个 $s_j$ 都是一个未知量：当 $\beta_j \neq 0$ 时等于 $\mathrm{sign}(\beta_j)$，否则为 $[-1, 1]$ 中的某个值——即绝对值函数的次梯度（详见 SLS 第 5 章）。也就是说，问题 (2.5) 的解 $\hat{\beta}$ 与式 (2.6) 的解 $(\hat{\beta}, \hat{s})$ 相同。这一方程组正是问题 (2.5) 所谓的 Karush--Kuhn--Tucker（KKT）条件的一种形式。将问题表示为次梯度形式有助于设计求解算法。更多细节见习题 2.3 和 2.4。
+
+作为 lasso 的一个例子，我们来看表 2.1 中的数据，该数据取自 Thomas（1990）。结局是 50 个美国城市每百万居民的报告总犯罪率。共有五个预测变量：人均年度警务经费（美元）、25 岁及以上接受过四年高中教育的人口百分比、16 至 19 岁未在读高中且未高中毕业的人口百分比、18 至 24 岁在读大学的人口百分比，以及 25 岁及以上至少接受过四年大学教育的人口百分比。这个小例子仅作示例之用，但有助于展示 lasso 解的性质。通常，lasso 在规模大得多的问题上最有用，包括 $p \gg N$ 的“宽”数据。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{SLS 表 2.1}\quad 犯罪数据：$N = 50$ 个美国城市的犯罪率及五个预测变量。}
+  \small
+  \begin{tabular}{ccccccc}
+    \toprule
+    城市 & \texttt{funding} & \texttt{hs} & \texttt{not-hs} & \texttt{college} & \texttt{college4} & 犯罪率 \\
+    \midrule
+    1  & 40 & 74 & 11 & 31 & 20 & 478 \\
+    2  & 32 & 72 & 11 & 43 & 18 & 494 \\
+    3  & 57 & 70 & 18 & 16 & 16 & 643 \\
+    4  & 31 & 71 & 11 & 25 & 19 & 341 \\
+    5  & 67 & 72 &  9 & 29 & 24 & 773 \\
+    $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ \\
+    50 & 66 & 67 & 26 & 18 & 16 & 940 \\
+    \bottomrule
+  \end{tabular}
+\end{table} % book: Table 2.1
+
+图 2.1 左图展示了上界 $t$ 从最左端的零一路增大到最右端不再起作用的较大取值时，应用 lasso 所得的结果。横轴已作缩放，使对应于最小二乘估计值 $\tilde{\beta}$ 的最大上界为 1。我们看到，在上界的大部分取值范围内，许多估计值严格为零，相应的预测变量也就会被排除在模型之外。为什么 lasso 具有这种模型选择性质？这源于 $\ell_1$ 约束 $\|\beta\|_1 \le t$ 背后的几何结构。为了更好地理解这一点，右图展示了\term{岭回归}{ridge regression}的估计值，这是一种早于 lasso 出现的方法。它求解的准则与式 (2.3) 十分相似：
+\begin{equation}
+  \begin{gathered}
+    \operatorname*{minimize}_{\beta_0, \beta} \left\{ \frac{1}{2N} \sum_{i=1}^{N} (y_i - \beta_0 - \sum_{j=1}^{p} x_{ij} \beta_j)^2 \right\} \\
+    \text{满足}\quad \sum_{j=1}^{p} \beta_j^2 \le t^2.
+  \end{gathered} \tag{SLS 2.7}
+\end{equation}
+右图中的岭回归剖面与 lasso 剖面大致呈相同形状，但除最左端外并不等于零。图 2.2 对比了 lasso 与岭回归所用的两种约束。残差平方和的等高线呈椭圆形，中心位于全最小二乘估计值处。岭回归的约束区域是圆盘 $\beta_1^2 + \beta_2^2 \le t^2$，而 lasso 的约束区域是菱形 $|\beta_1| + |\beta_2| \le t$。两种方法都寻找椭圆等高线最先触及约束区域的点。与圆盘不同，菱形有角；若解落在角上，就有一个参数 $\beta_j$ 等于零。当 $p > 2$ 时，菱形变为菱面体，具有许多角、平直的棱和面，估计参数为零的机会随之多得多（见 SLS 图 4.2，原书第 58 页）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.92]{sls2-1.pdf}   % book: Figure 2.1
+  \caption*{\textbf{SLS 图 2.1}\quad 左图：lasso 的系数路径，以系数向量的 $\ell_1$ 范数相对于无限制最小二乘估计值 $\tilde{\beta}$ 范数的比值为横轴绘制。右图：岭回归的相应图形，以相对 $\ell_2$ 范数为横轴绘制。}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.72]{sls2-2.pdf}   % book: Figure 2.2
+  \caption*{\textbf{SLS 图 2.2}\quad lasso（左）与岭回归（右）的估计示意图。实心蓝色区域分别为约束区域 $|\beta_1| + |\beta_2| \le t$ 与 $\beta_1^2 + \beta_2^2 \le t^2$，红色椭圆则是残差平方和函数的等高线。点 $\hat{\beta}$ 表示通常的（无约束）最小二乘估计值。}
+\end{figure}
+
+我们将仅有少数非零系数的模型称为\term{稀疏}{sparse}模型。因此，$\ell_1$ 约束的一项关键性质在于它能产生稀疏解。这一思想可应用于许多不同的统计模型，也是本书的核心主题。
+
+表 2.2 展示了将三种拟合方法应用于犯罪数据的结果。lasso 的上界 $t$ 由交叉验证选出，如 2.3 节所述。左侧面板对应全最小二乘拟合，中间面板展示 lasso 拟合。在右侧面板中，我们对由 lasso 中系数非零的三个预测变量构成的子集应用了最小二乘估计。最小二乘估计值的标准误来自常规公式。lasso 不存在如此简单的公式，因此我们使用自助法得到了中间面板中的标准误估计值（见习题 2.6；SLS 第 6 章讨论了一些颇具前景的选择后推断新方法）。总体来看，\texttt{funding} 似乎具有较大效应，这可能表明警力资源重点投向了犯罪率更高的地区。其余预测变量的效应较小至中等。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{SLS 表 2.2}\quad 犯罪数据分析结果。左侧面板给出最小二乘估计值、标准误及其比值（$Z$ 分数）。中间面板和右侧面板分别给出 lasso 以及将最小二乘估计应用于 lasso 所选预测变量子集的相应结果。}
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{l rrr @{\hspace{1.2em}} rrr @{\hspace{1.2em}} rrr}
+    \toprule
+    & 最小二乘系数 & 标准误 & $Z$ & Lasso & 标准误 & $Z$ & 最小二乘 & 标准误 & $Z$ \\
+    \midrule
+    \texttt{funding}  &  10.98 &  3.08 &   3.6 &   8.84 & 3.55 &   2.5 &  11.29 & 2.90 &   3.9 \\
+    \texttt{hs}       & $-6.09$ &  6.54 & $-0.9$ & $-1.41$ & 3.73 & $-0.4$ & $-4.76$ & 4.53 & $-1.1$ \\
+    \texttt{not-hs}   &   5.48 & 10.05 &   0.5 &   3.12 & 5.05 &   0.6 &   3.44 & 7.83 &   0.4 \\
+    \texttt{college}  &   0.38 &  4.42 &   0.1 &   0.0  &   -- &    -- &   0.0  &   -- &    -- \\
+    \texttt{college4} &   5.50 & 13.75 &   0.4 &   0.0  &   -- &    -- &   0.0  &   -- &    -- \\
+    \bottomrule
+  \end{tabular}
+\end{table} % book: Table 2.2
+
+注意到，lasso 将五个系数中的两个置为零，且相对于全最小二乘估计值，倾向于把其余系数向零收缩。反过来，在这三个预测变量构成的子集上作最小二乘拟合，又倾向于将 lasso 估计值向远离零的方向放大。由于 lasso 的非零估计值往往向零偏倚，右侧面板中的去偏常常能够改善模型的预测误差。这一两阶段过程也称为\term{松弛 lasso}{relaxed lasso}（Meinshausen，2007）。
+
+\compsub{SLS 2.3}{交叉验证与推断}
+
+lasso 准则 (2.3) 中的上界 $t$ 控制着模型复杂度：较大的 $t$ 值会释放更多参数，使模型更紧密地适应训练数据；反之，较小的 $t$ 值对参数施加更强的限制，得到更稀疏、更具可解释性但对数据拟合较松的模型。暂且不谈可解释性，我们可以寻求这样一个 $t$ 值，使其给出的模型在预测来自同一总体的独立测试数据时最为准确。这种准确度称为模型的\term{泛化}{generalization}能力。$t$ 值过小会妨碍 lasso 捕捉数据中的主要信号，而 $t$ 值过大则会导致过拟合。在后一种情形下，模型不仅适应训练数据中的信号，也适应其中的噪声。在这两种情形下，测试集上的预测误差都会升高。通常存在一个居中的 $t$ 值，在这两个极端之间取得良好平衡，并在此过程中得到部分系数为零的模型。
+
+为了估计这一最优的 $t$ 值，我们可以通过随机拆分给定数据集来构造人工训练集与测试集，并在测试数据上评估模型表现，这一过程称为\term{交叉验证}{cross-validation}。具体而言，我们首先将完整数据集随机划分为 $K > 1$ 组；常见的 $K$ 取值为 5 或 10，有时也取 $N$。我们固定其中一组作为测试集，将其余 $K - 1$ 组指定为训练集。随后，对一系列不同的 $t$ 值在训练数据上应用 lasso，并用每个拟合得到的模型预测测试集中的响应，记录每个 $t$ 值对应的均方预测误差。这一过程共重复 $K$ 次，使 $K$ 组中的每一组都有机会充当测试数据，而其余 $K - 1$ 组用作训练数据。由此，我们在这一系列 $t$ 值上得到 $K$ 个不同的预测误差估计值。对每个 $t$ 值将这 $K$ 个预测误差估计值取平均，便生成一条\term{交叉验证误差曲线}{cross-validation error curve}。
+
+图 2.3 展示了采用 $K = 10$ 份划分得到的犯罪数据交叉验证误差曲线。图中绘制了均方预测误差估计值随相对上界 $\tilde{t} = \|\hat{\beta}(t)\|_1 / \|\tilde{\beta}\|_1$ 的变化，其中估计值 $\hat{\beta}(t)$ 对应于上界 $t$ 的 lasso 解，$\tilde{\beta}$ 是普通最小二乘解。图 2.3 中的误差棒表示交叉验证预测误差估计值的正负一倍标准误。垂直虚线标出了最小值的位置（$\tilde{t} = 0.56$），而点线标出了“一倍标准误规则”的选取位置（$\tilde{t} = 0.03$）。这是使 CV 误差不超过其最小值加一倍标准误的最小 $t$ 值。各模型中非零系数的个数标示在图顶部。因此，使 CV 误差最小的模型包含三个预测变量，而按一倍标准误规则选出的模型仅包含一个预测变量。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{sls2-3.pdf}   % book: Figure 2.3
+  \caption*{\textbf{SLS 图 2.3}\quad 均方预测误差的交叉验证估计值，表示为相对 $\ell_1$ 上界 $\tilde{t} = \|\hat{\beta}(t)\|_1 / \|\tilde{\beta}\|_1$ 的函数。这里 $\hat{\beta}(t)$ 是对应于 $\ell_1$ 上界 $t$ 的 lasso 估计值，$\tilde{\beta}$ 是普通最小二乘解。图中标出了最小值的位置、逐点标准误带以及“一倍标准误”位置。由于样本量 $N$ 仅为 50，标准误较大。}
+\end{figure}
+
+我们注意到，上述交叉验证过程围绕上界参数 $t$ 展开。同样地，也可以在 Lagrange 形式 (2.5) 下围绕参数 $\lambda$ 实施交叉验证。这两种方法会给出相似但并不完全相同的结果，因为 $t$ 与 $\lambda$ 之间的映射关系是依赖于数据的。
+
+\compsub{SLS 2.4}{lasso 解的计算}
+
+lasso 问题属于凸规划，具体而言是带凸约束的二次规划（QP）。因此，已有许多成熟的 QP 方法可用于求解 lasso。不过，存在一种格外简单且行之有效的数值算法，还能帮助我们理解 lasso 的工作原理。为方便起见，我们将该准则改写为 Lagrange 形式：
+\begin{equation}
+  \operatorname*{minimize}_{\beta \in \mathbb{R}^p} \left\{ \frac{1}{2N} \sum_{i=1}^{N} (y_i - \sum_{j=1}^{p} x_{ij}\beta_j)^2 + \lambda \sum_{j=1}^{p} |\beta_j| \right\}. \tag{SLS 2.8}
+\end{equation}
+如前所述，我们假定 $y_i$ 与特征 $x_{ij}$ 均已标准化，使得 $\frac{1}{N} \sum_i y_i = 0$、$\frac{1}{N} \sum_i x_{ij} = 0$ 且 $\frac{1}{N} \sum_i x_{ij}^2 = 1$。在此情形下，截距项 $\beta_0$ 可以省略。Lagrange 形式尤其便于通过一种称为\term{坐标下降}{coordinate descent}的简单过程进行数值求解。
+
+\paragraph{2.4.1 单预测变量：软阈值}
+我们先考虑单预测变量的情形，基于样本 $\{(z_i, y_i)\}_{i=1}^{N}$（为方便起见，我们将某个 $x_{ij}$ 改记为 $z_i$）。此时需要求解的问题为
+\begin{equation}
+  \operatorname*{minimize}_{\beta} \left\{ \frac{1}{2N} \sum_{i=1}^{N} (y_i - z_i \beta)^2 + \lambda |\beta| \right\}. \tag{SLS 2.9}
+\end{equation}
+求解这一单变量最小化问题的标准做法，是对 $\beta$ 求梯度（一阶导数）并令其为零。然而这里存在一个麻烦：绝对值函数 $|\beta|$ 在 $\beta = 0$ 处没有导数。不过，我们可以直接审视函数 (2.9)，得到
+\begin{equation}
+  \hat{\beta} = \begin{cases}
+    \tfrac{1}{N} \langle \mathbf{z}, \mathbf{y} \rangle - \lambda & \text{若 } \tfrac{1}{N} \langle \mathbf{z}, \mathbf{y} \rangle > \lambda, \\
+    0 & \text{若 } \tfrac{1}{N} |\langle \mathbf{z}, \mathbf{y} \rangle| \le \lambda, \\
+    \tfrac{1}{N} \langle \mathbf{z}, \mathbf{y} \rangle + \lambda & \text{若 } \tfrac{1}{N} \langle \mathbf{z}, \mathbf{y} \rangle < -\lambda,
+  \end{cases} \tag{SLS 2.10}
+\end{equation}
+（习题 2.2），它可以简洁地写作
+\begin{equation}
+  \hat{\beta} = \mathcal{S}_\lambda\bigl(\tfrac{1}{N} \langle \mathbf{z}, \mathbf{y} \rangle\bigr). \tag{SLS 2.11}
+\end{equation}
+这里，\term{软阈值算子}{soft-thresholding operator}
+\begin{equation}
+  \mathcal{S}_\lambda(x) = \mathrm{sign}(x)\,\bigl(|x| - \lambda\bigr)_+ \tag{SLS 2.12}
+\end{equation}
+将其自变量 $x$ 向零平移 $\lambda$，若 $|x| \le \lambda$ 则将其置为零。\footnote{$t_+$ 表示 $t \in \mathbb{R}$ 的正部，当 $t > 0$ 时等于 $t$，否则等于 $0$。}图 2.4 给出了图示。注意到对于满足 $\frac{1}{N} \sum_i z_i^2 = 1$ 的标准化数据，式 (2.11) 恰好是对通常的最小二乘估计值 $\tilde{\beta} = \frac{1}{N} \langle \mathbf{z}, \mathbf{y} \rangle$ 作软阈值处理的结果。也可以利用次梯度的概念推导这些结果（习题 2.3）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.42]{sls2-4.pdf}   % book: Figure 2.4
+  \caption*{\textbf{SLS 图 2.4}\quad 软阈值函数 $\mathcal{S}_\lambda(x) = \mathrm{sign}(x)\,(|x| - \lambda)_+$ 以蓝色（虚线）绘出，同时以黑色绘出 $45^\circ$ 直线。}
+\end{figure}
+
+\paragraph{2.4.2 多预测变量：循环坐标下降}
+借助单变量情形的直观认识，我们现在可以构造一种简单的逐坐标方案来求解完整的 lasso 问题 (2.5)。更确切地说，我们按某个固定（但任意）的顺序（例如 $j = 1, 2, \dots, p$）反复循环遍历各个预测变量；在第 $j$ 步中，将其余所有系数 $\{\hat{\beta}_k, k \neq j\}$ 固定于当前取值，沿 $\beta_j$ 这一坐标最小化目标函数以更新 $\beta_j$。
+
+将式 (2.5) 中的目标函数写作
+\begin{equation}
+  \frac{1}{2N} \sum_{i=1}^{N} (y_i - \sum_{k \neq j} x_{ik}\beta_k - x_{ij}\beta_j)^2 + \lambda \sum_{k \neq j} |\beta_k| + \lambda |\beta_j|, \tag{SLS 2.13}
+\end{equation}
+我们看到，每个 $\beta_j$ 的解都可以借助\term{偏残差}{partial residual}$r_i^{(j)} = y_i - \sum_{k \neq j} x_{ik} \hat{\beta}_k$ 简洁地表示；该偏残差从结局中扣除了除第 $j$ 个预测变量外其余所有变量的当前拟合值。用这一偏残差，第 $j$ 个系数按如下方式更新：
+\begin{equation}
+  \hat{\beta}_j = \mathcal{S}_\lambda\bigl(\tfrac{1}{N} \langle \mathbf{x}_j, \boldsymbol{r}^{(j)} \rangle\bigr). \tag{SLS 2.14}
+\end{equation}
+等价地，这一更新也可以写作
+\begin{equation}
+  \hat{\beta}_j \leftarrow \mathcal{S}_\lambda\bigl(\hat{\beta}_j + \tfrac{1}{N} \langle \mathbf{x}_j, \boldsymbol{r} \rangle\bigr), \tag{SLS 2.15}
+\end{equation}
+其中 $r_i = y_i - \sum_{j=1}^{p} x_{ij} \hat{\beta}_j$ 为全残差（习题 2.4）。整个算法以循环方式反复施加软阈值更新 (2.14)，并在过程中同步更新 $\hat{\beta}$ 的各个坐标（以及相应的残差向量）。
+
+这一算法为何有效？准则 (2.5) 是关于 $\beta$ 的凸函数，因而不存在局部极小值。刚才描述的算法对应的正是\term{循环坐标下降}{cyclical coordinate descent}方法，它每次沿单一坐标最小化这一凸目标函数。在相对温和的条件下（此处恰好满足），将此类逐坐标最小化方案应用于凸函数时会收敛到全局最优解。必须注意，确实需要满足一定条件，因为在涉及不可分惩罚函数的某些情形下，坐标下降方案可能会“卡住”。更多细节见 SLS 第 5 章。
+
+注意到在式 (2.5) 中取 $\lambda = 0$ 将给出普通最小二乘问题的解。从更新式 (2.14) 我们看到，算法将偏残差对每个预测变量作单变量回归，并循环遍历所有预测变量直至收敛。当数据矩阵 $\mathbf{X}$ 满秩时，这一收敛点就是最小二乘解。然而，用它来计算最小二乘解的效率并不高。
+
+在实践中，人们关心的往往不只是单个固定 $\lambda$ 值对应的 lasso 解，而是在一系列可能的 $\lambda$ 取值上的整条解路径（如图 2.1 所示）。一种合理的做法是：先取一个刚好大到使全零向量成为唯一最优解的 $\lambda$ 值。如习题 2.1 所示，该值等于 $\lambda_{\max} = \max_j |\frac{1}{N} \langle \mathbf{x}_j, \mathbf{y} \rangle|$。随后将 $\lambda$ 略微减小，运行坐标下降直至收敛。再次减小 $\lambda$，以上一步的解作为“热启动”，再运行坐标下降直至收敛。按此方式，我们便能在一组 $\lambda$ 网格值上高效计算出解。我们将这种方法称为\term{路径坐标下降}{pathwise coordinate descent}。
+
+坐标下降在求解 lasso 时格外迅速，一方面是因为逐坐标极小化问题有显式解（式 (2.14)），从而无需沿每个坐标作迭代搜索；另一方面，它充分利用了问题的稀疏性：当 $\lambda$ 足够大时，大多数系数都为零，而且不会被移离零点。在 SLS 5.4 节中，我们讨论猜测活跃集的计算技巧，这些策略能大幅提升算法速度。
+
+\term{同伦方法}{homotopy methods}是另一类求解 lasso 的技术。它们从零出发，以序贯方式生成整条解路径。正如从图 2.1 中看到的，这条路径实际上是分段线性的（作为 $t$ 或 $\lambda$ 的函数）。\term{最小角回归}{least angle regression}（LARS）算法正是这样一种能够高效构造该分段线性路径的同伦方法，我们将在 SLS 第 5 章中加以介绍。
+
+\paragraph{2.4.3 软阈值与正交基}
+软阈值算子在 lasso 以及信号去噪中都起着核心作用。为说明这一点，注意到如果各个预测变量相互正交，即对任意 $j \neq k$ 均有 $\frac{1}{N} \langle \mathbf{x}_j, \mathbf{x}_k \rangle = 0$，上述坐标最小化方案会呈现格外简单的形式。在此情形下，由于 $\frac{1}{N} \langle \mathbf{x}_j, \boldsymbol{r}^{(j)} \rangle = \frac{1}{N} \langle \mathbf{x}_j, \mathbf{y} \rangle$，更新式 (2.14) 大幅简化，$\hat{\beta}_j$ 不过是 $\mathbf{y}$ 对 $\mathbf{x}_j$ 作单变量回归所得最小二乘估计值的软阈值版本。因此，在正交设计这一特殊情形下，lasso 存在显式闭式解，无需任何迭代。
+
+小波是一类常用的正交基，用于信号和图像的平滑与压缩。在小波平滑中，人们先将数据在小波基下表示，再通过对小波系数施加软阈值以去噪。我们将在 2.10 节和 SLS 第 10 章中对此作进一步讨论。
+
+\compsub{SLS 2.5}{自由度}
+
+设我们有 $p$ 个预测变量，仅使用其中由 $k$ 个预测变量组成的子集来拟合线性回归模型。如果这 $k$ 个预测变量的选取完全不参考响应变量，那么拟合过程便“消耗”了 $k$ 个自由度。这种粗略说法的意思是，检验这 $k$ 个系数全为零这一假设的标准检验统计量服从自由度为 $k$ 的卡方分布（假定误差方差 $\sigma^2$ 已知）。
+
+然而，如果这 $k$ 个预测变量是借助响应变量的信息选出来的，例如在所有大小为 $k$ 的子集中选出训练误差最小的那一组，那么我们预期拟合过程消耗的自由度会大于 $k$。我们称这类拟合过程是\term{自适应}{adaptive}的，而 lasso 显然正是其中一例。
+
+类似地，向前逐步过程每次顺序加入使训练误差下降最多的预测变量，它也是自适应的；我们预期所得模型在经过 $k$ 步后使用的自由度也会大于 $k$。基于这些原因，一般而言不能简单地把拟合模型中非零系数的个数当作自由度。不过，对于 lasso 而言，事实证明人们\emph{可以}用非零系数的个数来计算自由度，下面我们具体说明。
+
+首先，我们需要精确界定自适应拟合模型的自由度含义。设我们有一个加性误差模型
+\begin{equation}
+  y_i = f(x_i) + \epsilon_i, \; i = 1, \dots, N, \tag{SLS 2.16}
+\end{equation}
+其中 $f$ 未知，误差 $\epsilon_i$ 独立同分布，均值为 $0$、方差为 $\sigma^2$。若将这 $N$ 个样本的预测值记为 $\hat{\mathbf{y}}$，则定义
+\begin{equation}
+  \mathrm{df}(\hat{\mathbf{y}}) := \frac{1}{\sigma^2} \sum_{i=1}^{N} \mathrm{Cov}\left(\hat{y}_i, y_i\right). \tag{SLS 2.17}
+\end{equation}
+
+这里的协方差是在预测变量保持固定时，对响应变量 $\{y_i\}_{i=1}^{N}$ 的随机性所取的。因此，自由度对应于每个响应测量值对其自身预测值所施加的\term{自影响}{self-influence}总量。模型对数据拟合得越紧密（即对数据的自适应程度越高），自由度就越大。对于固定的线性模型，若使用的 $k$ 个预测变量独立于响应变量选定，则容易证明 $\mathrm{df}(\hat{\mathbf{y}}) = k$（习题 2.7）。然而，在自适应拟合下，自由度通常大于 $k$。
+
+颇为神奇的是，可以证明对于固定惩罚参数 $\lambda$ 的 lasso，非零系数的个数 $k_\lambda$ 是自由度的无偏估计值\footnote{对 LAR 路径有更强的结论：在对 $\mathbf{X}$ 施加若干条件时，第 $k$ 步之后的自由度恰好等于 $k$。LAR 路径与 lasso 密切相关，将在 SLS 5.6 节中介绍。}（Zou、Hastie 与 Tibshirani，2007；Tibshirani\textsubscript{2} 与 Taylor，2012）。如前所述，像向前逐步回归这样的变量选择方法在经过 $k$ 步后会使用超过 $k$ 个自由度。鉴于向前逐步回归与 lasso 表面上颇为相似，lasso 为何能拥有如此简单的自由度性质？原因在于，lasso 不仅选择预测变量（这会使自由度膨胀），还将其系数相对于通常的最小二乘估计值向零收缩。这种收缩的幅度恰好把自由度拉回到了 $k$。这一结果很有用，因为它为我们提供了沿 lasso 路径任意一点处拟合程度的定性度量。
+
+在一般情形下，这一结果的证明相当困难。但在正交设计的特殊情形下，由于 lasso 估计值不过是正交设计下各单变量回归系数的软阈值版本，证明相对容易。我们将在习题 2.8 中探讨这一论证的细节。SLS 6.3.1 节将进一步推进这一思想，介绍用于在 lasso 语境下检验预测变量显著性的\term{协方差检验}{covariance test}。
+
+\compsub{SLS 2.6}{lasso 解的唯一性}
+
+我们首先注意到，利用凸对偶理论可以证明：当 $\mathbf{X}$ 的各列处于一般位置时，对 $\lambda > 0$，lasso 问题 (2.5) 的解是唯一的。即便在 $p \ge N$ 时这一结论依然成立，不过此时任何 lasso 解中非零系数的个数至多为 $N$（Rosset、Zhu 与 Hastie，2004；Tibshirani\textsubscript{2}，2013）。当预测变量矩阵 $\mathbf{X}$ 不是列满秩时，最小二乘拟合值唯一，但参数估计值本身并不唯一。非列满秩的情形在 $p \le N$ 时可能因共线性而出现，而在 $p > N$ 时则必然出现。在后一种情形下，存在无穷多个解 $\hat{\beta}$ 能够给出训练误差为零的完美拟合。现在考虑 $\lambda > 0$ 时 Lagrange 形式的 lasso 问题 (2.5)。如习题 2.5 所示，拟合值 $\mathbf{X}\hat{\beta}$ 是唯一的，但解 $\hat{\beta}$ 本身未必唯一。考虑一个包含两个预测变量 $\mathbf{x}_1$、$\mathbf{x}_2$ 与响应变量 $\mathbf{y}$ 的简单例子，设在 $\lambda$ 处的 lasso 解系数 $\hat{\beta}$ 为 $(\hat{\beta}_1, \hat{\beta}_2)$。如果再加入第三个预测变量 $\mathbf{x}_3 = \mathbf{x}_2$（即第二个变量的完全副本），那么对任意 $\alpha \in [0, 1]$，向量 $\tilde{\beta}(\alpha) = (\hat{\beta}_1,\ \alpha \cdot \hat{\beta}_2,\ (1 - \alpha) \cdot \hat{\beta}_2)$ 都会给出完全相同的拟合，且其 $\ell_1$ 范数为 $\|\tilde{\beta}(\alpha)\|_1 = \|\hat{\beta}\|_1$。因此，对于该模型（其中既可能有 $p \le N$，也可能有 $p > N$），存在一个无穷解族。
+
+一般地，当 $\lambda > 0$ 时可以证明，若模型矩阵 $\mathbf{X}$ 的各列处于\term{一般位置}{general position}，则 lasso 解唯一。确切地说，称各列 $\{\mathbf{x}_j\}_{j=1}^{p}$ 处于一般位置，是指任意维数 $k < N$ 的仿射子空间 $\mathbb{L} \subset \mathbb{R}^N$ 至多包含集合 $\{\pm \mathbf{x}_1, \pm \mathbf{x}_2, \dots, \pm \mathbf{x}_p\}$ 中的 $k + 1$ 个元素（不含对径点对，即仅相差一个符号的点）。我们注意到，前一段例子中的数据并不处于一般位置。如果 $X$ 数据是从连续概率分布中抽取的，那么数据以概率 $1$ 处于一般位置，从而 lasso 解唯一。因此，lasso 解的非唯一性只可能出现在离散取值的数据中，例如对分类预测变量作哑变量编码所产生的数据。这些结果在文献中以各种形式出现过，Tibshirani\textsubscript{2}（2013）对此作了综述。
+
+我们注意到，在解不唯一的情形下，用于计算 lasso 解的数值算法通常仍能给出有效解。不过，它们具体给出哪一个解可能取决于算法细节。例如，对坐标下降而言，初始值的选择可能会影响最终得到的解。
+
+\compsub{SLS 2.7}{理论一瞥}
+
+关于 lasso 性质的理论研究文献十分丰富，主要集中在 lasso 的均方误差（MSE）相合性，以及对真实回归参数非零支撑集的恢复——后者有时称为\term{稀疏相合性}{sparsistency}。就 MSE 相合性而言，若 $\beta^*$ 与 $\hat{\beta}$ 分别为真实参数和 lasso 估计的参数，则可以证明当 $p, N \to \infty$ 时，\footnote{译注：原书此处印作小写 $n$，按全章记号改为 $N$。}
+\begin{equation}
+  \|\mathbf{X}(\hat{\beta} - \beta^*)\|_2^2 / N \le C \cdot \|\beta^*\|_1 \sqrt{\log(p)/N} \tag{SLS 2.18}
+\end{equation}
+以高概率成立（Greenshtein 与 Ritov，2004；Bühlmann 与 van de Geer，2011，第 6 章）。因此，若 $\|\beta^*\|_1 = o(\sqrt{N/\log(p)})$，则 lasso 在预测上是相合的。这意味着真实参数向量相对于比值 $N/\log(p)$ 必须是稀疏的。该结果仅假定设计 $\mathbf{X}$ 固定，对 $\mathbf{X}$ 不再施加其他条件。要相合地恢复非零支撑集，则需要对支撑集内外预测变量之间的交叉相关程度施加更严格的假定。详见 SLS 第 11 章。
+
+\compsub{SLS 2.8}{非负绞杀}
+
+\term{非负绞杀}{nonnegative garrote}（Breiman，1995）\footnote{garrote 是一种通过勒颈或折断颈部实施处决的刑具。它是一个西班牙语词，也可拼作 \emph{garrotte} 或 \emph{garotte}。我们沿用 Breiman（1995）原论文中的拼法。}是一种两阶段方法，与 lasso 关系密切。\footnote{Breiman 的论文正是 Tibshirani 1996 年 lasso 论文的灵感来源。}给定回归系数的初始估计值 $\tilde{\beta} \in \mathbb{R}^p$，我们求解优化问题
+\begin{align}
+  \operatorname*{minimize}_{c \in \mathbb{R}^p} &\left\{ \sum_{i=1}^{N} \Big( y_i - \sum_{j=1}^{p} c_j x_{ij} \tilde{\beta}_j \Big)^2 \right\} \tag{SLS 2.19} \\
+  \text{满足}\quad & c \succeq 0 \text{ 且 } \|c\|_1 \le t, \notag
+\end{align}
+其中 $c \succeq 0$ 表示向量的各坐标均非负。最后，令 $\hat{\beta}_j = \hat{c}_j \cdot \tilde{\beta}_j$，$j = 1, \ldots, p$。该过程存在等价的 Lagrange 形式：采用惩罚项 $\lambda \|c\|_1$（$\lambda \ge 0$ 为某个正则化权重），并保留非负约束。
+
+在原论文（Breiman，1995）中，初始估计 $\tilde{\beta}$ 选用普通最小二乘（OLS）估计值。当然，当 $p > N$ 时，这类估计值并不唯一；此后，其他学者（Yuan 与 Lin，2007c；Zou，2006）表明，采用 lasso、岭回归或弹性网等其他初始估计量时，非负绞杀仍表现出颇具吸引力的性质。
+
+当 $\mathbf{X}$ 的各列正交时，就能看清非负绞杀解的特点。假定 $t$ 处于可满足等式约束 $\|c\|_1 = t$ 的范围内，则其解具有显式形式
+\begin{equation}
+  \hat{c}_j = \left( 1 - \frac{\lambda}{\tilde{\beta}_j^2} \right)_+, \quad j = 1, \ldots, p, \tag{SLS 2.20}
+\end{equation}
+其中 $\lambda$ 的选取使得 $\|\hat{c}\|_1 = t$。因此，若系数 $\tilde{\beta}_j$ 较大，收缩因子就会接近 1（无收缩）；若它较小，估计值就会向零收缩。图 2.5 比较了 lasso 与非负绞杀的收缩行为。后者呈现出非凸惩罚的收缩行为（下一节与 SLS 4.6 节）。\footnote{译注：这里的“下一节”是 SLS 2.9 节，本译读未译，见导读。}非负绞杀与\term{自适应 lasso}{adaptive lasso}之间也存在密切联系，这将在 SLS 4.6 节讨论；另见 SLS 习题 4.26。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.42]{sls2-5.pdf}   % book: Figure 2.5
+  \caption*{\textbf{SLS 图 2.5}\quad 单变量情形下 lasso 与非负绞杀的收缩行为比较。由于二者的 $\lambda$ 尺度不同，我们对 lasso 取 2、对非负绞杀取 7，以使其大致可比。非负绞杀对较小 $\beta$ 值的收缩比 lasso 更剧烈，对较大 $\beta$ 值则相反。}
+\end{figure}
+
+此后，Yuan 与 Lin（2007c）及 Zou（2006）证明，非负绞杀在比 lasso 更宽松的条件下即是\term{路径相合}{path-consistent}的。只要初始估计值是 $\sqrt{N}$-相合的——例如基于最小二乘（当 $p < N$ 时）、lasso 或弹性网的估计——该结论便成立。“路径相合”指在以 $t$ 或 $\lambda$ 为指标的解路径中，某处包含真实模型。另一方面，非负绞杀所得参数估计值的收敛速度往往慢于初始估计值。
+
+% 2.9 节不译（见导读）
+
+\compsub{SLS 2.10}{若干视角}
+
+lasso 使用 $\ell_1$ 惩罚，这类惩罚如今已广泛应用于统计学、机器学习、工程、金融及其他领域。lasso 由 Tibshirani（1996）提出，其直接灵感源自 Breiman（1995）的非负绞杀。更早之前，Donoho 与 Johnstone（1994）在小波滤波的背景下推广了软阈值方法；作为信号处理中 Fourier 滤波的常见替代，小波滤波兼具“时间与频率上的局部性”。由于小波基是标准正交的，小波滤波即对应于 $\mathbf{X}$ 正交情形下的 lasso（2.4.3 节）。\footnote{译注：原书此处写“2.4.1 节”；$\mathbf{X}$ 正交的情形和小波在 2.4.3 节。}大致在 lasso 问世的同时，Chen、Donoho 与 Saunders（1998）提出了与之密切相关的\term{基追踪}{basis pursuit}方法，它将小波滤波的思想加以推广，利用 $\ell_1$ 惩罚在过完备基中寻找信号的稀疏表示。过完备基是标准正交框架的并集，因而不再完全相互标准正交。
+
+从更广阔的视角来看，$\ell_1$ 正则化有着相当悠久的历史。例如，Donoho 与 Stark（1989）详细讨论了基于 $\ell_1$ 的恢复，并为非相干基给出了一些保证。更早的时候（Donoho 与 Stark（1989）中也曾提及），20 世纪 80 年代地球科学领域就已有相关工作，例如 Oldenburg、Scheuer 与 Levy（1983）以及 Santosa 与 Symes（1986）。在信号处理领域，Alliney 与 Ruzinsky（1994）研究了与 $\ell_1$ 正则化有关的若干算法问题。当然还有许多其他学者提出过类似思想，如 Fuchs（2000）。Rish 与 Grabarnik（2014）为机器学习与信号处理中的稀疏方法提供了现代入门介绍。
+
+近 10--15 年来，人们逐渐清楚 $\ell_1$ 惩罚具有诸多优良性质，可概括如下：
+\begin{description}
+  \item[最终模型的解释：] $\ell_1$ 惩罚提供了一种自然的方式，用以鼓励或强制解具有稀疏性与简洁性。
+  \item[统计效率：] 在 \emph{The Elements of Statistical Learning} 一书（Hastie、Tibshirani 与 Friedman，2009）中，作者讨论了一条非正式的“\term{押注稀疏原则}{bet-on-sparsity principle}”。假定潜在的真实信号是稀疏的，而我们使用 $\ell_1$ 惩罚来尝试恢复它。若假定成立，我们就能很好地恢复真实信号。注意到稀疏性既可以体现在给定的基（特征集合）中，也可以体现在特征的某种变换（例如小波基）中。但如果我们判断有误——潜在的真实信号在所选基下并不稀疏——那么 $\ell_1$ 惩罚的表现就会不佳。然而在那种情形下，相对于贝叶斯错误率，没有任何方法能够表现良好。如今已有大量理论工作支持这些粗略的论断：部分结果见 SLS 第 11 章。
+  \item[计算效率：] 基于 $\ell_1$ 的惩罚是凸的，这一性质与稀疏性假定相结合，可带来显著的计算优势。如果我们有 100 个观测和一百万个特征，且必须估计一百万个非零参数，计算会极具挑战性。然而，若采用 lasso，解中至多只有 100 个非零参数，这使计算容易得多。更多细节见 SLS 第 5 章。\footnote{在 $p \gg N$ 的情形下，岭回归也享有类似的效率。}
+\end{description}
+
+在本书其余部分，我们将介绍该领域许多令人振奋的进展。
+
+\compsub{SLS}{习题}
+
+\paragraph{习题 2.1}\recmark{} 证明：使 lasso 所估计的回归系数全部等于零的最小 $\lambda$ 值由下式给出
+\[
+  \lambda_{\max} = \max_j \left| \frac{1}{N} \langle \mathbf{x}_j, \mathbf{y} \rangle \right|.
+\]
+
+\paragraph{习题 2.2} 证明软阈值估计量 (2.12) 给出单预测变量 lasso 问题 (2.9) 的解（不要使用次梯度）。
+
+\paragraph{习题 2.3}\recmark{} \emph{软阈值与次梯度。}由于式 (2.9) 是凸函数，它必然存在次梯度（详见 SLS 第 5 章），且任意最优解都必须满足\emph{次梯度}方程
+\begin{equation}
+  -\frac{1}{N} \sum_{i=1}^{N} (y_i - z_i \beta) z_i + \lambda s = 0, \qquad \text{其中 } s \text{ 是 } |\beta| \text{ 的次梯度}. \tag{SLS 2.22}
+\end{equation}
+对绝对值函数而言，次梯度具有形式 $s \in \mathrm{sign}(\beta)$，即当 $\beta \neq 0$ 时 $s = \mathrm{sign}(\beta)$，当 $\beta = 0$ 时 $s \in [-1, +1]$。正如 SLS 第 5 章所讨论的，凸优化的一般理论保证：满足零次梯度方程 (2.22) 且 $\hat{s} \in \mathrm{sign}(\hat{\beta})$ 的任意数对 $(\hat{\beta}, \hat{s})$，都定义了原极小化问题 (2.9) 的一个最优解。
+
+求解方程 (2.22)，从而推导出解 (2.10) 与 (2.11)。
+
+\paragraph{习题 2.4} 证明问题 (2.5) 的次梯度方程具有式 (2.6) 给出的形式，并由此推导坐标下降步骤 (2.14) 与 (2.15) 的表达式。
+
+\paragraph{习题 2.5}\recmark{} \emph{lasso 拟合值的唯一性。}对某个 $\lambda \ge 0$，假设有两个 lasso 解 $\hat{\beta}, \hat{\gamma}$，它们具有相同的最优值 $c^*$。
+\begin{enumerate}[label=(\alph*), leftmargin=*]
+  \item 证明必有 $\mathbf{X}\hat{\beta} = \mathbf{X}\hat{\gamma}$，即两个解必定给出相同的预测值。（\emph{提示：}若不然，利用函数 $f(\mathbf{u}) = \|\mathbf{y} - \mathbf{u}\|_2^2$ 的严格凸性与 $\ell_1$ 范数的凸性导出矛盾。）
+  \item 若 $\lambda > 0$，证明必有 $\|\hat{\beta}\|_1 = \|\hat{\gamma}\|_1$。
+\end{enumerate}
+（Tibshirani\textsubscript{2}，2013）。
+
+\paragraph{习题 2.6} 本题以自助法作为 lasso 统计推断的基础。
+\begin{enumerate}[label=(\alph*), leftmargin=*]
+  \item 对犯罪数据应用自助法，估计 lasso 系数估计值的标准误，如同表 2.2 中间面板所示。采用非参数自助法，从观测数据中有放回地抽取特征与结局值 $(x_i, y_i)$。将上界 $t$ 固定为原始 lasso 拟合所得到的估计值。同时估计系数估计值为零的概率。
+  \item 重复第 (a) 问，但改为在每次自助重复中重新估计 $\hat{\lambda}$。将所得结果与第 (a) 问的结果进行比较。
+\end{enumerate}
+
+\paragraph{习题 2.7} 考虑一个基于 $k$ 个预测变量、用最小二乘法拟合的固定线性模型。证明其自由度 (2.17) 等于 $k$。
+
+\paragraph{习题 2.8} \emph{正交情形下 lasso 的自由度。}设 $y_i = \beta_0 + \sum_j x_{ij}\beta_j + \epsilon_i$，其中 $\epsilon_i \sim N(0, \sigma^2)$，且 $x_{ij}$ 为固定值（非随机）。假定特征均已中心化，且彼此不相关，从而对所有 $j \neq k$ 均有 $\sum_i x_{ij}x_{ik} = 0$。\footnote{译注：原书写“对所有 $j, k$”，漏了 $j \neq k$。}Stein 引理（Stein，1981）指出，对 $Y \sim N(\mu, \sigma^2)$ 以及一切满足 $\mathbb{E}|g'(Y)| < \infty$ 的绝对连续函数 $g$，有
+\begin{equation}
+  \mathbb{E}(g(Y)(Y - \mu)) = \sigma^2 \mathbb{E}(g'(Y)). \tag{SLS 2.23}
+\end{equation}
+利用该引理证明：在正交情形下，lasso 的自由度 (2.17) 等于 $k$，即解中非零系数估计值的个数。\footnote{译注：严格地说，式 (2.17) 定义的自由度是一个确定的数，它等于非零系数个数的期望 $\mathbb{E}(k)$；$k$ 本身是它的无偏估计量（2.5 节）。}
+
+\paragraph{习题 2.9} 推导非负绞杀准则 (2.19) 的解 (2.20)。
+
+\paragraph{习题 2.10} \emph{lasso 的稳健回归视角。}考虑标准线性回归问题的一个稳健版本，其中我们希望防范特征受到的扰动。为此，考虑极小极大准则
+\begin{equation}
+  \operatorname*{minimize}_{\beta} \max_{\symbf{\Delta} \in \mathcal{U}} \left\{ \frac{1}{2N} \|\mathbf{y} - (\mathbf{X} + \symbf{\Delta})\beta\|_2^2 \right\}, \tag{SLS 2.24}
+\end{equation}
+其中允许的扰动 $\symbf{\Delta} := (\boldsymbol{\delta}_1, \ldots, \boldsymbol{\delta}_p)$ 属于 $\mathbb{R}^{N \times p}$ 的子集
+\begin{equation}
+  \mathcal{U} := \Big\{ (\boldsymbol{\delta}_1, \boldsymbol{\delta}_2, \ldots, \boldsymbol{\delta}_p) \;\Big|\; \|\boldsymbol{\delta}_j\|_2 \le c_j \text{ 对所有 } j = 1, 2, \ldots, p \Big\}. \tag{SLS 2.25}
+\end{equation}
+因此，每个特征的取值 $x_{ij}$ 最多可被扰动 $c_j$，且该特征的整体扰动向量的 $\ell_2$ 范数以 $c_j$ 为上界。不同特征的扰动也彼此独立地起作用。我们要寻找的是在特征遭受“最坏”允许扰动时使平方误差最小的系数。我们假定 $\mathbf{y}$ 与 $\mathbf{X}$ 的各列均已标准化，且不含截距项。
+
+证明该问题的解等价于
+\begin{equation}
+  \min_{\beta \in \mathbb{R}^p} \left\{ \frac{1}{2N} \|\mathbf{y} - \mathbf{X}\beta\|_2^2 + \sum_{j=1}^{p} c_j |\beta_j| \right\}. \tag{SLS 2.26}
+\end{equation}
+在所有 $j = 1, 2, \ldots, p$ 均取 $c_j = \lambda$ 的特殊情形下，由此便得到 lasso；因此 lasso 可视为防范预测变量测量值不确定性的一种方法，且不确定性越大，收缩幅度越大。（更多细节参见 Xu、Caramanis 与 Mannor，2010。）\footnote{译注：关于式 (2.24) 与 (2.26) 的等价性。按式 (2.24) 的写法（范数取平方），对给定的 $\beta$，内层的最大值等于 $\frac{1}{2N}\bigl(\|\mathbf{y} - \mathbf{X}\beta\|_2 + \sum_j c_j|\beta_j|\bigr)^2$，所以 (2.24) 与不取平方的 $\min_\beta\{\|\mathbf{y} - \mathbf{X}\beta\|_2 + \sum_j c_j|\beta_j|\}$ 同解；Xu、Caramanis 与 Mannor（2010）的结论就是这个形式。在残差 $\mathbf{y} - \mathbf{X}\hat\beta \neq \mathbf{0}$ 时，比较两者的次梯度方程可知，它的解也是式 (2.26) 的解，但 (2.26) 里的 $c_j$ 要换成 $c_j\|\mathbf{y} - \mathbf{X}\hat\beta\|_2/N$，这个值依赖数据。所以两者给出的是同一族解，只是 $c_j$ 与 lasso 的 $\lambda$ 并不直接相等。}
+
+\paragraph{习题 2.11} \emph{稳健回归与约束优化。}本题不直接涉及 lasso 本身，而是涉及 $\ell_1$ 范数在回归中的一项相关应用。考虑模型
+\[
+  y_i = \sum_{j=1}^{p} x_{ij}\beta_j + \gamma_i + \epsilon_i
+\]
+其中 $\epsilon_i \sim N(0, \sigma^2)$，且 $\gamma_i$（$i = 1, 2, \ldots, N$）为未知常数。
+
+记 $\boldsymbol{\gamma} = (\gamma_1, \gamma_2, \ldots, \gamma_N)$，考虑如下极小化问题
+\begin{equation}
+  \operatorname*{minimize}_{\beta \in \mathbb{R}^p,\; \boldsymbol{\gamma} \in \mathbb{R}^N} \frac{1}{2} \sum_{i=1}^{N} \Big( y_i - \sum_{j=1}^{p} x_{ij}\beta_j - \gamma_i \Big)^2 + \lambda \sum_{1}^{N} |\gamma_i|. \tag{SLS 2.27}
+\end{equation}
+
+这里的想法是：对每个 $i$，$\gamma_i$ 允许 $y_i$ 成为离群值；令 $\gamma_i = 0$ 表示不将该观测视为离群值。惩罚项则有效地限制了离群值的个数。
+\begin{enumerate}[label=(\alph*), leftmargin=*]
+  \item 证明该问题关于 $\beta$ 与 $\boldsymbol{\gamma}$ 是联合凸的。
+  \item 考虑 Huber 损失函数
+  \begin{equation}
+    \rho(t; \lambda) =
+    \begin{cases}
+      \lambda |t| - \lambda^2 / 2 & \text{若 } |t| > \lambda \\
+      t^2 / 2 & \text{若 } |t| \le \lambda.
+    \end{cases} \tag{SLS 2.28}
+  \end{equation}
+  这是一种渐缓的平方误差损失：当 $|t| \le \lambda$ 时呈二次形式，超出该范围则呈线性，从而减轻离群值对 $\beta$ 估计的影响。在尺度参数 $\sigma$ 固定为 1 时，Huber 稳健回归方法求解
+  \begin{equation}
+    \operatorname*{minimize}_{\beta \in \mathbb{R}^p} \sum_{i=1}^{N} \rho\Big( y_i - \sum_{j=1}^{p} x_{ij}\beta_j; \lambda \Big). \tag{SLS 2.29}
+  \end{equation}
+  证明问题 (2.27) 与 (2.29) 具有相同的解 $\hat{\beta}$（Antoniadis，2007；Gannaz，2007；She 与 Owen，2011）。
+\end{enumerate}
+
+\begin{supnote}[推荐习题的提示]
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[2.1] lasso 准则是凸的，所以条件 (2.6) 既必要又充分。把 $\beta = 0$ 代入 (2.6)，要求对每个 $j$ 都有 $s_j = \frac{1}{N\lambda}\langle \mathbf{x}_j, \mathbf{y}\rangle \in [-1, 1]$。
+  \item[2.3] 分 $\hat\beta > 0$（$s = 1$）、$\hat\beta < 0$（$s = -1$）、$\hat\beta = 0$（$s \in [-1, 1]$）三种情形解式 (2.22)，并用 $\frac1N\sum_i z_i^2 = 1$；每种情形解出的 $\hat\beta$ 要与假定的符号相容，这就给出 (2.10) 的三个条件。
+  \item[2.5] (a) 设 $\mathbf{X}\hat\beta \neq \mathbf{X}\hat\gamma$，看两者的中点 $(\hat\beta + \hat\gamma)/2$：平方损失部分严格小于两者的平均，$\ell_1$ 部分不超过两者的平均，于是准则值小于 $c^*$，矛盾。(b) 由 (a)，两个解的平方损失相同，准则值又相同，所以 $\lambda\|\hat\beta\|_1 = \lambda\|\hat\gamma\|_1$。
+\end{description}
+\end{supnote}

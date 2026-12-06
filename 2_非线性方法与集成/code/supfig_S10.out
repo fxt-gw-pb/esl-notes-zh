@@ -1,0 +1,25 @@
+[window] metric lam=0.2: df=5.79; NN k=71: df=5.79
+[window] metric: 0.25<x<0.75 内 sd 0.039-0.053, bias 0.0169-0.0172, h 0.200-0.200
+[window] nn: 0.25<x<0.75 内 sd 0.047-0.048, bias 0.0079-0.0259, h 0.136-0.249
+[degree] d=0: 平均 MSE 全区间 0.00970，内部 0.00515，边界 0.01659；var(0)=0.0079 var(0.5)=0.0039；|bias| 最大 0.248（x=0.00），内部最大 0.0453
+[degree] d=1: 平均 MSE 全区间 0.00652，内部 0.00515，边界 0.00859；var(0)=0.0288 var(0.5)=0.0039；|bias| 最大 0.045（x=0.40），内部最大 0.0453
+[degree] d=2: 平均 MSE 全区间 0.00998，内部 0.00792，边界 0.01310；var(0)=0.0622 var(0.5)=0.0079；|bias| 最大 0.002（x=0.92），内部最大 0.0005
+[degree] d=3: 平均 MSE 全区间 0.01158，内部 0.00792，边界 0.01712；var(0)=0.1095 var(0.5)=0.0079；|bias| 最大 0.000（x=0.40），内部最大 0.0005
+[kde] CHD 组 n=160，Silverman 带宽 7.55；sbp 为偶数的比例 0.968
+[posterior] sbp=150: KDE 0.39, 局部 logistic 0.38, 线性 0.40；log10 密度 CHD -2.37 无 CHD -2.18
+[posterior] sbp=170: KDE 0.54, 局部 logistic 0.51, 线性 0.49；log10 密度 CHD -2.58 无 CHD -2.64
+[posterior] sbp=180: KDE 0.62, 局部 logistic 0.56, 线性 0.54；log10 密度 CHD -2.83 无 CHD -3.03
+[posterior] sbp=186: KDE 0.64, 局部 logistic 0.59, 线性 0.57；log10 密度 CHD -3.07 无 CHD -3.32
+[posterior] sbp=192: KDE 0.42, 局部 logistic 0.62, 线性 0.60；log10 密度 CHD -3.28 无 CHD -3.14
+[posterior] sbp=198: KDE 0.61, 局部 logistic 0.65, 线性 0.62；log10 密度 CHD -3.26 无 CHD -3.46
+[posterior] sbp=204: KDE 0.80, 局部 logistic 0.68, 线性 0.65；log10 密度 CHD -3.17 无 CHD -3.76
+[posterior] sbp=210: KDE 0.68, 局部 logistic 0.71, 线性 0.68；log10 密度 CHD -3.19 无 CHD -3.51
+[posterior] sbp=216: KDE 0.68, 局部 logistic 0.73, 线性 0.70；log10 密度 CHD -3.33 无 CHD -3.67
+[posterior] 带宽 CHD 7.55，无 CHD 4.29；sbp>180 的人数 CHD 10，无 CHD 6；sbp>180 的值 CHD [np.int64(182), np.int64(188), np.int64(198), np.int64(200), np.int64(206), np.int64(206), np.int64(208), np.int64(208), np.int64(216), np.int64(218)]，无 CHD [np.int64(190), np.int64(190), np.int64(194), np.int64(194), np.int64(208), np.int64(214)]
+[nb] (a) 均值差沿 $(1, 1)$ 方向: 贝叶斯误分类率 0.200，朴素贝叶斯 0.200
+[nb] (c) 均值差只在 $X_1$ 上: 贝叶斯误分类率 0.048，朴素贝叶斯 0.159
+[nb] 真实后验 0.25 处，朴素贝叶斯给出 0.122
+[nb] 真实后验 0.75 处，朴素贝叶斯给出 0.878
+[mixture] mu=[36.4 58. ], Sigma=[157.7  15.6], alpha=[0.7 0.3], loglik=-1846.60
+[mixture] r2 = 0.5 于 age = [52.2 68.6]；r2 最大 0.875 于 age = 60.4；r2(64) = 0.826；未加权成分 2 峰高 0.101，混合密度最大 0.035
+[mixture] logistic: p = 0.5 于 age = 54.9

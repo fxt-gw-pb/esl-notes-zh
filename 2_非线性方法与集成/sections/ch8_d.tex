@@ -1,0 +1,169 @@
+\subsubsection{一般的 EM 算法\hardmark}
+
+上述过程是 EM（或 Baum--Welch）算法的一个例子，用于在某类问题中最大化似然。在这类问题中，最大化似然很困难，但用潜在（未观测）数据扩大样本后便容易得多。这一做法称为\term{数据扩充}{data augmentation}。这里潜在数据是模型归属 $\Delta_i$。在其他问题中，潜在数据则是本应观测到却发生缺失的实际数据。
+
+算法 8.2 给出了 EM 算法的一般形式。我们的观测数据为 $\mathbf{Z}$，其对数似然 $\ell(\theta; \mathbf{Z})$ 依赖于参数 $\theta$。潜在或缺失数据为 $\mathbf{Z}^m$，从而完整数据为 $\mathbf{T} = (\mathbf{Z}, \mathbf{Z}^m)$，对应的对数似然为 $\ell_0(\theta; \mathbf{T})$，其中 $\ell_0$ 基于完整密度。在混合问题中，$(\mathbf{Z}, \mathbf{Z}^m) = (\mathbf{y}, \symbf{\Delta})$，而 $\ell_0(\theta; \mathbf{T})$ 由式 (8.40) 给出。
+
+\begin{algobox}{算法 8.2}{EM 算法}
+\begin{enumerate}
+  \item 从参数 $\hat{\theta}^{(0)}$ 的初始猜测值出发。
+  \item \emph{期望步}：在第 $j$ 步，计算
+  \begin{equation}
+    Q(\theta', \hat{\theta}^{(j)}) = \mathrm{E}(\ell_0(\theta'; \mathbf{T}) \mid \mathbf{Z}, \hat{\theta}^{(j)}) \tag{8.43}
+  \end{equation}
+  作为形式自变量 $\theta'$ 的函数。
+  \item \emph{最大化步}：将新估计值 $\hat{\theta}^{(j+1)}$ 确定为 $Q(\theta', \hat{\theta}^{(j)})$ 关于 $\theta'$ 的极大值点。
+  \item 迭代执行第 2 步和第 3 步直至收敛。
+\end{enumerate}
+\end{algobox}
+
+在我们的混合示例中，$\mathrm{E}(\ell_0(\theta'; \mathbf{T}) \mid \mathbf{Z}, \hat{\theta}^{(j)})$ 只是将式 (8.40) 中的 $\Delta_i$ 替换为响应度 $\hat{\gamma}_i(\hat{\theta})$，而第 3 步中的极大值点也只是加权均值和方差。
+
+下面我们解释 EM 算法在一般情况下为何有效。
+
+由于
+\begin{equation}
+  \Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta') = \frac{\Pr(\mathbf{Z}^m, \mathbf{Z} \mid \theta')}{\Pr(\mathbf{Z} \mid \theta')}, \tag{8.44}
+\end{equation}
+我们可以写成
+\begin{equation}
+  \Pr(\mathbf{Z} \mid \theta') = \frac{\Pr(\mathbf{T} \mid \theta')}{\Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta')}. \tag{8.45}
+\end{equation}
+写成对数似然形式，有 $\ell(\theta'; \mathbf{Z}) = \ell_0(\theta'; \mathbf{T}) - \ell_1(\theta'; \mathbf{Z}^m \mid \mathbf{Z})$，其中 $\ell_1$ 基于条件密度 $\Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta')$。关于由参数 $\theta$ 决定的 $\mathbf{T} \mid \mathbf{Z}$ 的分布取条件期望，得到
+\begin{align}
+  \ell(\theta'; \mathbf{Z}) &= \mathrm{E}[\ell_0(\theta'; \mathbf{T}) \mid \mathbf{Z}, \theta] - \mathrm{E}[\ell_1(\theta'; \mathbf{Z}^m \mid \mathbf{Z}) \mid \mathbf{Z}, \theta] \notag \\
+  &\equiv Q(\theta', \theta) - R(\theta', \theta). \tag{8.46}
+\end{align}
+在 M 步中，EM 算法关于 $\theta'$ 最大化 $Q(\theta', \theta)$，而非实际的目标函数 $\ell(\theta'; \mathbf{Z})$。为什么这样做能够成功最大化 $\ell(\theta'; \mathbf{Z})$？注意到 $R(\theta^*, \theta)$ 是某密度（以 $\theta^*$ 标引）的对数似然关于以 $\theta$ 标引的同一密度的期望，因而（由 Jensen 不等式）作为 $\theta^*$ 的函数在 $\theta^* = \theta$ 处取到最大值（见习题 8.1）。因此，若 $\theta'$ 最大化 $Q(\theta', \theta)$，我们便有
+\begin{align}
+  \ell(\theta'; \mathbf{Z}) - \ell(\theta; \mathbf{Z}) &= [Q(\theta', \theta) - Q(\theta, \theta)] - [R(\theta', \theta) - R(\theta, \theta)] \notag \\
+  &\ge 0. \tag{8.47}
+\end{align}
+故 EM 迭代永远不会降低对数似然。
+
+这一论证也表明，M 步中并不需要完全最大化：只需找到一个值 $\hat{\theta}^{(j+1)}$，使 $Q(\theta', \hat{\theta}^{(j)})$ 关于第一个自变量增大即可，即 $Q(\hat{\theta}^{(j+1)}, \hat{\theta}^{(j)}) > Q(\hat{\theta}^{(j)}, \hat{\theta}^{(j)})$。这类过程称为\term{广义 EM}{generalized EM, GEM}算法。EM 算法也可以看作一种\term{下界化}{minorization}过程：见习题 8.7。
+
+\begin{supfig}{表 8.1 数据上的 EM：似然面、路径与“先构造下界再求极大”}
+\supgraphic[0.98]{S11-em.pdf}
+代码见 \texttt{code/supfig\_S11.py}，参数的极大似然值见上一节末的 R 复现框。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 两个方差和 $\pi$ 固定在极大似然值时，$(\mu_1, \mu_2)$ 上的对数似然有两个峰：主峰（成分 1 在右）和两个成分标号互换的峰（$-39.36$；因为 $\pi$ 和方差固定了，两个峰不完全对称）。只更新均值的 EM 从四个起点出发，各自爬上离得近的那个峰，每一步都向上。
+  \item (b) 成分 2 取全体数据的均值和方差、比例 0.9，看成分 1 的 $(\mu_1, \log\sigma_1)$：在每个数据点的位置 $\mu_1 = y_i$ 都有一条竖直的亮缝，越往下（$\sigma_1$ 越小）越亮，这就是正文说的“在某个数据点处放无限高的尖峰”。原书只用 $\hat{\sigma}_k^2 > 0.5$ 的起点（虚线以上），就是为了离它们远一些。
+  \item (c) 380 个起点的完整 EM：对数似然每一步都不下降，这正是式 (8.47)；全部到达 $-38.91$，橙色的 62 条在 $-42.14$ 的平台上停留了几十到两百多次迭代。
+  \item (d) 只把 $\mu_1$ 当参数：每一步的虚线是 $Q(\mu_1', \mu_1^{(j)}) - Q(\mu_1^{(j)}, \mu_1^{(j)}) + \ell(\mu_1^{(j)})$，它在当前点 $\mu_1^{(j)}$ 处贴住 $\ell$，其余地方都在 $\ell$ 下方（式 (8.46) 中 $R$ 那一项的作用）；它的极大点就是下一步。习题 8.7 要证明的就是这一性质。
+\end{itemize}
+\end{supfig}
+
+\subsubsection{作为最大化--最大化过程的 EM 算法\hardmark}
+
+这里给出看待 EM 过程的另一种视角，即将其视为一种联合最大化算法。考虑函数
+\begin{equation}
+  F(\theta', \tilde{P}) = \mathrm{E}_{\tilde{P}}[\ell_0(\theta'; \mathbf{T})] - \mathrm{E}_{\tilde{P}}[\log \tilde{P}(\mathbf{Z}^m)]. \tag{8.48}
+\end{equation}
+这里 $\tilde{P}(\mathbf{Z}^m)$ 是潜在数据 $\mathbf{Z}^m$ 上的任意分布。在混合示例中，$\tilde{P}(\mathbf{Z}^m)$ 由概率集合 $\gamma_i = \Pr(\Delta_i = 1 \mid \theta, \mathbf{Z})$ 构成。注意到由式 (8.46) 可知，$F$ 在 $\tilde{P}(\mathbf{Z}^m) = \Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta')$ 处的取值正是观测数据的对数似然。\footnote{式 (8.46) 对所有 $\theta$ 都成立，包括 $\theta = \theta'$。}函数 $F$ 扩大了对数似然的定义域，以便于对其进行最大化。
+
+EM 算法可以看作固定一个自变量而关于另一个自变量最大化，从而在 $\theta'$ 与 $\tilde{P}(\mathbf{Z}^m)$ 上联合最大化 $F$ 的方法。可以证明，对固定的 $\theta'$，关于 $\tilde{P}(\mathbf{Z}^m)$ 的极大值点为
+\begin{equation}
+  \tilde{P}(\mathbf{Z}^m) = \Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta') \tag{8.49}
+\end{equation}
+（习题 8.2）。这正是 E 步所计算的分布，例如混合示例中的式 (8.42)。在 M 步中，我们固定 $\tilde{P}$ 并关于 $\theta'$ 最大化 $F(\theta', \tilde{P})$：由于第二项不涉及 $\theta'$，这与最大化第一项 $\mathrm{E}_{\tilde{P}}[\ell_0(\theta'; \mathbf{T}) \mid \mathbf{Z}, \theta]$ 是相同的。
+
+\begin{supnote}[补充理解：$F$ 就是对数似然减去一个 KL 散度]
+由式 (8.44)，$\ell_0(\theta'; \mathbf{T}) = \ell(\theta'; \mathbf{Z}) + \log\Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta')$，代入式 (8.48)：
+\[
+  F(\theta', \tilde{P}) = \ell(\theta'; \mathbf{Z}) - \mathrm{E}_{\tilde{P}}\left[\log\frac{\tilde{P}(\mathbf{Z}^m)}{\Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta')}\right] = \ell(\theta'; \mathbf{Z}) - \mathrm{KL}\big(\tilde{P} \,\|\, \Pr(\cdot \mid \mathbf{Z}, \theta')\big).
+\]
+KL 散度非负、且只在两个分布相同时为 0，所以 $F \le \ell$，固定 $\theta'$ 时 $F$ 在式 (8.49) 处取到极大、此时等于 $\ell(\theta'; \mathbf{Z})$；这也说明图 8.7 中的红线是 $F$ 的上包络。习题 8.2 要求用 Lagrange 乘子直接得到同一结论。机器学习里的变分推断把 $F$ 叫作\emph{证据下界}（ELBO），只是 $\tilde{P}$ 限制在一族易算的分布里，不再能取到真正的条件分布。
+\end{supnote}
+
+最后，由于当 $\tilde{P}(\mathbf{Z}^m) = \Pr(\mathbf{Z}^m \mid \mathbf{Z}, \theta')$ 时，$F(\theta', \tilde{P})$ 与观测数据的对数似然一致，最大化前者也就实现了对后者的最大化。图 8.7 给出了这一过程的示意图。看待 EM 算法的这种视角还引出了其他最大化过程。例如，人们不必同时关于全部潜在数据参数最大化，而可以每次只关于其中一个最大化，并与 M 步交替进行。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig8-7.pdf}   % book: Figure 8.7
+  \caption{EM 算法的最大化--最大化视角。图中给出（扩充后）观测数据对数似然 $F(\theta', \tilde{P})$ 的等高线。E 步等价于关于潜在数据分布的参数最大化该对数似然。M 步则关于对数似然的参数将其最大化。红色曲线对应于观测数据对数似然，是对每个 $\theta'$ 取值最大化 $F(\theta', \tilde{P})$ 所得到的剖面。}
+\end{figure}
+
+\subsection{用于后验抽样的 MCMC}
+
+定义好贝叶斯模型后，人们希望从所得后验分布中抽取样本，以对参数进行推断。除简单模型外，这往往是一个困难的计算问题。本节讨论用于后验抽样的\term{马尔可夫链蒙特卡罗}{Markov chain Monte Carlo, MCMC}方法。我们将看到，作为一种 MCMC 过程，Gibbs 抽样与 EM 算法密切相关：主要区别在于前者是从条件分布中抽样，而不是对其进行最大化。
+
+先考虑下面这个抽象问题。我们有随机变量 $U_1, U_2, \ldots, U_K$，希望从它们的联合分布中抽取一个样本。假设直接这样做很困难，但从条件分布 $\Pr(U_j \mid U_1, U_2, \ldots, U_{j-1}, U_{j+1}, \ldots, U_K)$（$j = 1, 2, \ldots, K$）中模拟却很容易。Gibbs 抽样过程交替从每一个条件分布中模拟，当该过程趋于稳定时，便给出所需联合分布的一个样本。该过程定义于算法 8.3 中。
+
+\begin{algobox}{算法 8.3}{Gibbs 抽样器}
+\begin{enumerate}
+  \item 取初始值 $U_k^{(0)}$，$k = 1, 2, \ldots, K$。
+  \item 对 $t = 1, 2, \ldots$ 重复：
+  \begin{itemize}[label={}, leftmargin=1.5em, topsep=2pt]
+    \item 对 $k = 1, 2, \ldots, K$，从 $\Pr(U_k^{(t)} \mid U_1^{(t)}, \ldots, U_{k-1}^{(t)}, U_{k+1}^{(t-1)}, \ldots, U_K^{(t-1)})$ 生成 $U_k^{(t)}$。
+  \end{itemize}
+  \item 继续执行第 2 步，直到 $(U_1^{(t)}, U_2^{(t)}, \ldots, U_K^{(t)})$ 的联合分布\emph{不再变化}。
+\end{enumerate}
+\end{algobox}
+
+在正则条件下可以证明，这一过程最终会趋于稳定，所得随机变量确实是 $U_1, U_2, \ldots, U_K$ 联合分布的一个样本。尽管对于不同的 $t$，样本 $(U_1^{(t)}, U_2^{(t)}, \ldots, U_K^{(t)})$ 显然并不独立，上述结论依然成立。更正式地说，Gibbs 抽样生成了一条以真实联合分布为平稳分布的马尔可夫链，“马尔可夫链蒙特卡罗”这一名称也由此而来。真实联合分布在该过程下是平稳的并不令人意外，因为连续各步保持各 $U_k$ 的边际分布不变。
+
+注意到我们不必知道条件密度的显式形式，只需要能够从中抽样即可。该过程达到平稳后，任意变量子集的边际密度都可以通过对样本值作密度估计来近似。不过，如果条件密度 $\Pr(U_k \mid U_\ell, \ell \ne k)$ 的显式形式可用，那么譬如 $U_k$ 的边际密度便可通过下式得到更好的估计（习题 8.3）：
+\begin{equation}
+  \widehat{\Pr}_{U_k}(u) = \frac{1}{(M - m + 1)} \sum_{t=m}^{M} \Pr(u \mid U_\ell^{(t)}, \ell \ne k). \tag{8.50}
+\end{equation}
+这里我们对序列最后的 $M - m + 1$ 个成员取平均，以在达到平稳前留出一段初始“预烧期”。
+
+现在回到贝叶斯推断，我们的目标是从给定数据 $\mathbf{Z}$ 下参数的联合后验分布中抽取一个样本。如果易于从给定其他参数和 $\mathbf{Z}$ 时每个参数的条件分布中抽样，那么 Gibbs 抽样就会很有用。接下来详细介绍一个例子——Gaussian 混合问题。
+
+在指数族模型中，从后验中进行的 Gibbs 抽样与 EM 算法密切相关。关键在于把 EM 过程中的潜在数据 $\mathbf{Z}^m$ 视作 Gibbs 抽样器的又一个参数。为在 Gaussian 混合问题中明确这一点，我们将参数取为 $(\theta, \mathbf{Z}^m)$。为简便起见，我们把方差 $\sigma_1^2, \sigma_2^2$ 和混合比例 $\pi$ 固定在其极大似然值上，使 $\theta$ 中仅有的未知参数为均值 $\mu_1$ 和 $\mu_2$。混合问题的 Gibbs 抽样器在算法 8.4 中给出。我们看到，第 2(a) 步和第 2(b) 步与 EM 过程的 E 步和 M 步相同，只是我们抽样而非最大化。在第 2(a) 步中，Gibbs 抽样过程不是计算极大似然响应度 $\gamma_i = \mathrm{E}(\Delta_i \mid \theta, \mathbf{Z})$，而是从分布 $\Pr(\Delta_i \mid \theta, \mathbf{Z})$ 中模拟潜在数据 $\Delta_i$。在第 2(b) 步中，我们不是计算后验 $\Pr(\mu_1, \mu_2, \symbf{\Delta} \mid \mathbf{Z})$ 的极大值点，而是从条件分布 $\Pr(\mu_1, \mu_2 \mid \symbf{\Delta}, \mathbf{Z})$ 中模拟。
+
+\begin{algobox}{算法 8.4}{混合模型的 Gibbs 抽样}
+\begin{enumerate}
+  \item 取初始值 $\theta^{(0)} = (\mu_1^{(0)}, \mu_2^{(0)})$。
+  \item 对 $t = 1, 2, \ldots$ 重复：
+  \begin{enumerate}[label=(\alph*)]
+    \item 对 $i = 1, 2, \ldots, N$，按式 (8.42) 以 $\Pr(\Delta_i^{(t)} = 1) = \hat{\gamma}_i(\theta^{(t-1)})$ 生成 $\Delta_i^{(t)} \in \{0, 1\}$。
+    \item 令
+    \begin{align*}
+      \hat{\mu}_1 &= \frac{\sum_{i=1}^{N} (1 - \Delta_i^{(t)}) \cdot y_i}{\sum_{i=1}^{N} (1 - \Delta_i^{(t)})}, \\
+      \hat{\mu}_2 &= \frac{\sum_{i=1}^{N} \Delta_i^{(t)} \cdot y_i}{\sum_{i=1}^{N} \Delta_i^{(t)}},
+    \end{align*}
+    并生成 $\mu_1^{(t)} \sim N(\hat{\mu}_1, \hat{\sigma}_1^2 / N_1)$ 与 $\mu_2^{(t)} \sim N(\hat{\mu}_2, \hat{\sigma}_2^2 / N_2)$，其中 $N_1 = \sum_{i=1}^{N} (1 - \Delta_i^{(t)})$、$N_2 = \sum_{i=1}^{N} \Delta_i^{(t)}$ 是两个成分分到的观测数。\footnote{译注：原书第 2(a) 步写作 $\hat{\gamma}_i(\theta^{(t)})$，第 2(b) 步写作 $N(\hat{\mu}_k, \hat{\sigma}_k^2)$。前者按迭代顺序应为上一轮的 $\theta^{(t-1)}$；后者在均值取平坦先验时，给定 $\symbf{\Delta}$ 的条件后验方差应为 $\hat{\sigma}_k^2 / N_k$\ifshowsup ，见图 8.8 之后的 R 复现框\fi 。}
+  \end{enumerate}
+  \item 继续执行第 2 步，直到 $(\symbf{\Delta}^{(t)}, \mu_1^{(t)}, \mu_2^{(t)})$ 的联合分布不再变化。
+\end{enumerate}
+\end{algobox}
+
+\begin{supderiv}[补充推导：算法 8.4 第 2(b) 步中均值的条件后验]
+方差和 $\pi$ 固定，均值取平坦先验。给定 $\symbf{\Delta}$ 后，$\mu_1$ 只与 $\Delta_i = 0$ 的那 $N_1$ 个观测有关，$\mu_2$ 只与另外 $N_2$ 个有关，两者的条件后验相互独立。以 $\mu_1$ 为例：
+\begin{align*}
+  \Pr(\mu_1 \mid \symbf{\Delta}, \mathbf{Z}) &\propto \prod_{i: \Delta_i = 0}\exp\left[-\frac{(y_i - \mu_1)^2}{2\sigma_1^2}\right] \tag*{\small （平坦先验，后验正比于似然）} \\
+  \sum_{i: \Delta_i = 0}(y_i - \mu_1)^2 &= \sum_{i: \Delta_i = 0}(y_i - \hat{\mu}_1)^2 + N_1(\mu_1 - \hat{\mu}_1)^2 \tag*{\small （$\hat{\mu}_1$ 是这组的均值，交叉项为 0）} \\
+  \Pr(\mu_1 \mid \symbf{\Delta}, \mathbf{Z}) &\propto \exp\left[-\frac{N_1(\mu_1 - \hat{\mu}_1)^2}{2\sigma_1^2}\right], \quad \text{即}\ \mu_1 \mid \symbf{\Delta}, \mathbf{Z} \sim N(\hat{\mu}_1, \sigma_1^2 / N_1).
+\end{align*}
+这与“样本均值的方差是 $\sigma^2/n$”是同一回事。原书写的 $N(\hat{\mu}_k, \hat{\sigma}_k^2)$ 是从这个成分里再抽一个新观测的分布，不是均值的后验，方差大了 $N_k$ 倍（本例 $N_k$ 约 9 到 11）。
+
+若某一轮 $N_1 = 0$，这一组没有数据，$\mu_1$ 的条件后验就是平坦先验本身，无法归一化，抽样无从进行；这就是正文末尾说“这些先验一定不能是非正常的”的原因。
+\end{supderiv}
+
+图 8.8 展示了 200 次 Gibbs 抽样迭代的结果，左图显示均值参数 $\mu_1$（上方）和 $\mu_2$（下方）\footnote{译注：原书作“$\mu_1$（下方）和 $\mu_2$（上方）”，与 8.5.1 节的标号（$\hat{\mu}_1 = 4.62$、$\hat{\mu}_2 = 1.06$）相反；右图画的类别 2 比例约 0.55，与 $\hat{\pi} = 0.546$ 一致，说明类别 2 是均值在下方的成分。}，右图显示类别 2 观测的比例 $\sum_i \Delta_i / N$。两幅图中分别在极大似然估计值 $\hat{\mu}_1, \hat{\mu}_2$ 和 $\sum_i \hat{\gamma}_i / N$ 处画出了水平虚线。这些取值似乎很快就稳定下来，并且均匀分布在极大似然值周围。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig8-8.pdf}   % book: Figure 8.8
+  \caption{混合示例。（左图：）Gibbs 抽样得到的两个均值参数的 200 个取值；在极大似然估计 $\hat{\mu}_1, \hat{\mu}_2$ 处画出了水平直线。（右图：）200 次 Gibbs 抽样迭代中每次迭代里 $\Delta_i = 1$ 的取值比例；在 $\sum_i \hat{\gamma}_i / N$ 处画出了水平直线。}
+\end{figure}
+
+\begin{rcheck}[R 复现：图 8.8 与算法 8.4]
+代码 \texttt{code/S11\_em.R}。方差和 $\pi$ 固定在极大似然值，从极大似然值出发。
+\begin{itemize}[leftmargin=1.5em]
+  \item 按原书写法 $N(\hat{\mu}_k, \hat{\sigma}_k^2)$ 抽均值：跑 200 条、每条 200 次的链，62\% 的链在 200 次内出现标号互换（$\mu_1 < \mu_2$）；没互换的链中 $\mu_1$、$\mu_2$ 的标准差约 0.97、0.93，与图 8.8 左图的波动幅度（大约 3 到 7、$-1$ 到 3）相当。可见图 8.8 是按原书写法画的，碰巧没有互换。
+  \item 按条件后验 $N(\hat{\mu}_k, \hat{\sigma}_k^2/N_k)$ 抽 5000 次（去掉前 200 次）：$\mu_1$、$\mu_2$ 的标准差为 0.33、0.29。在网格上直接算后验（$(\mu_1, \mu_2)$ 取 $[-2, 8]^2$ 上的均匀先验，后验正比于似然，只看主峰）得 0.34、0.30，两者一致；类别 2 比例的均值 0.555，与完全收敛的 $\hat{\pi}$ 相同。在整个平面上取平坦先验则不行：一个均值跑到很远时，似然趋于“全部观测属于另一个成分”时的一个正常数，后验不可积，与上一个补充推导末尾说的是同一个问题。
+  \item 网格还显示后验有两个峰，标号互换的峰占后验质量的 39\%，但按条件后验抽的链 5000 次一次也没到过那里：两个峰之间的似然很低，每次只动一组参数的 Gibbs 抽样很难跨过去。混合模型的 MCMC 常有这种标号互换问题，汇总后验时要先约定标号（例如规定 $\mu_1 > \mu_2$）。
+\end{itemize}
+\end{rcheck}
+
+\begin{supfig}{按原书写法与按条件后验做 Gibbs 抽样}
+\supgraphic[0.98]{S11-gibbs.pdf}
+(a) 前 200 次的轨迹，虚线为极大似然值。(b) $\mu_1$ 第 201--5000 次的抽样与网格后验（主峰）：按条件后验抽的直方图与黑线重合；按原书写法抽的分布宽得多，而且一大块落在另一个峰上。(c) 两种抽样在 $(\mu_1, \mu_2)$ 平面上的位置，灰线为后验 50\%、90\%、99\% 最高密度区域的边界：原书写法在两个峰之间来回跳，正确的抽样器留在主峰。
+\end{supfig}
+
+上述混合模型作了简化，以便清晰展示 Gibbs 抽样与 EM 算法之间的联系。更切合实际的做法是对方差 $\sigma_1^2, \sigma_2^2$ 和混合比例 $\pi$ 施加先验分布，并加入单独的 Gibbs 抽样步骤，在给定其他参数的条件下从它们的后验分布中抽样。也可以为均值参数引入正常（有信息）先验。这些先验一定不能是非正常的，否则会导致退化后验，使全部混合权重都落在某一个成分上。
+
+Gibbs 抽样只是近来发展起来的众多从后验分布中抽样的方法之一。它利用在给定其余参数下对每个参数的条件抽样，当问题结构使这种抽样容易实施时尤为有用。另一些方法不要求这种结构，例如 \term{Metropolis--Hastings 算法}{Metropolis--Hastings algorithm}。这些以及其他计算贝叶斯方法已被应用于复杂的学习算法，如 Gaussian 过程模型和神经网络。细节可见本章末尾文献注记中给出的参考文献。

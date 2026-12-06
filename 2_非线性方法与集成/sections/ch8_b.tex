@@ -1,0 +1,173 @@
+\subsubsection{极大似然推断}
+
+在前一个例子中，参数自助法之所以与最小二乘一致，是因为模型 (8.5) 具有加性 Gaussian 误差。一般而言，参数自助法并非与最小二乘一致，而是与极大似然一致；下面我们回顾极大似然方法。
+
+我们首先为观测指定概率密度函数或概率质量函数
+\begin{equation}
+  z_i \sim g_\theta(z). \tag{8.8}
+\end{equation}
+在此表达式中，$\theta$ 表示决定 $Z$ 分布的一个或多个未知参数。这称为 $Z$ 的\term{参数模型}{parametric model}。例如，若 $Z$ 服从均值为 $\mu$、方差为 $\sigma^2$ 的正态分布，则
+\begin{equation}
+  \theta = (\mu, \sigma^2), \tag{8.9}
+\end{equation}
+且
+\begin{equation}
+  g_\theta(z) = \frac{1}{\sqrt{2\pi}\sigma} e^{-\frac{1}{2}(z - \mu)^2/\sigma^2}. \tag{8.10}
+\end{equation}
+极大似然基于\term{似然函数}{likelihood function}，由下式给出
+\begin{equation}
+  L(\theta; \mathbf{Z}) = \prod_{i=1}^{N} g_\theta(z_i), \tag{8.11}
+\end{equation}
+即观测数据在模型 $g_\theta$ 下的概率。似然仅在相差一个正乘数的意义下定义，这里我们取该乘数为 1。我们将 $L(\theta; \mathbf{Z})$ 视为在数据 $\mathbf{Z}$ 固定时关于 $\theta$ 的函数。
+
+将 $L(\theta; \mathbf{Z})$ 的对数记为
+\begin{align}
+  \ell(\theta; \mathbf{Z}) &= \sum_{i=1}^{N} \ell(\theta; z_i) \notag \\
+  &= \sum_{i=1}^{N} \log g_\theta(z_i), \tag{8.12}
+\end{align}
+有时我们将其简记为 $\ell(\theta)$。该表达式称为对数似然，其中每个取值 $\ell(\theta; z_i) = \log g_\theta(z_i)$ 称为一个对数似然分量。极大似然法选取 $\theta = \hat{\theta}$ 以最大化 $\ell(\theta; \mathbf{Z})$。
+
+似然函数可用于评估 $\hat{\theta}$ 的精度。我们还需要几个定义。\term{得分函数}{score function}定义为
+\begin{equation}
+  \dot{\ell}(\theta; \mathbf{Z}) = \sum_{i=1}^{N} \dot{\ell}(\theta; z_i), \tag{8.13}
+\end{equation}
+其中 $\dot{\ell}(\theta; z_i) = \partial\ell(\theta; z_i)/\partial\theta$。假定似然在参数空间内部取到极大值，则有 $\dot{\ell}(\hat{\theta}; \mathbf{Z}) = 0$。\term{信息矩阵}{information matrix}为
+\begin{equation}
+  \mathbf{I}(\theta) = -\sum_{i=1}^{N} \frac{\partial^2 \ell(\theta; z_i)}{\partial\theta\partial\theta^T}. \tag{8.14}
+\end{equation}
+当 $\mathbf{I}(\theta)$ 在 $\theta = \hat{\theta}$ 处求值时，常称为\term{观测信息}{observed information}。\term{Fisher 信息}{Fisher information}（或期望信息）为
+\begin{equation}
+  \mathbf{i}(\theta) = \mathrm{E}_\theta[\mathbf{I}(\theta)]. \tag{8.15}
+\end{equation}
+最后，记 $\theta_0$ 为 $\theta$ 的真值。
+
+一个标准结果表明，当 $N \rightarrow \infty$ 时，极大似然估计量的抽样分布具有极限正态分布
+\begin{equation}
+  \hat{\theta} \rightarrow N(\theta_0, \mathbf{i}(\theta_0)^{-1}). \tag{8.16}
+\end{equation}
+这里我们是从 $g_{\theta_0}(z)$ 独立抽样的。这表明 $\hat{\theta}$ 的抽样分布可近似为
+\begin{equation}
+  N(\hat{\theta}, \mathbf{i}(\hat{\theta})^{-1}) \quad \text{或} \quad N(\hat{\theta}, \mathbf{I}(\hat{\theta})^{-1}), \tag{8.17}
+\end{equation}
+其中 $\hat{\theta}$ 表示由观测数据得到的极大似然估计值。
+
+相应地，$\hat{\theta}_j$ 的标准误估计值由下式给出：
+\begin{equation}
+  \sqrt{\mathbf{i}(\hat{\theta})^{-1}_{jj}} \qquad \text{与} \qquad \sqrt{\mathbf{I}(\hat{\theta})^{-1}_{jj}}. \tag{8.18}
+\end{equation}
+
+利用式 (8.17) 中的任一近似，均可构造 $\theta_j$ 的置信点。这类置信点分别具有如下形式：
+\[
+  \hat{\theta}_j - z^{(1-\alpha)} \cdot \sqrt{\mathbf{i}(\hat{\theta})^{-1}_{jj}} \qquad \text{或} \qquad \hat{\theta}_j - z^{(1-\alpha)} \cdot \sqrt{\mathbf{I}(\hat{\theta})^{-1}_{jj}},
+\]
+其中 $z^{(1-\alpha)}$ 是标准正态分布的 $1 - \alpha$ 百分位数。利用卡方近似
+\begin{equation}
+  2[\ell(\hat{\theta}) - \ell(\theta_0)] \sim \chi_p^2, \tag{8.19}
+\end{equation}
+可以从似然函数导出更精确的置信区间，其中 $p$ 为 $\theta$ 中分量的个数。由此得到的 $1 - 2\alpha$ 置信区间是所有满足 $2[\ell(\hat{\theta}) - \ell(\theta_0)] \le {\chi_p^2}^{(1-2\alpha)}$ 的 $\theta_0$ 构成的集合，其中 ${\chi_p^2}^{(1-2\alpha)}$ 是自由度为 $p$ 的卡方分布的 $1 - 2\alpha$ 百分位数。
+
+我们回到平滑例子，看看极大似然会给出什么结果。参数为 $\theta = (\beta, \sigma^2)$。对数似然为
+\begin{equation}
+  \ell(\theta) = -\frac{N}{2}\log \sigma^2 2\pi - \frac{1}{2\sigma^2}\sum_{i=1}^{N} (y_i - h(x_i)^T \beta)^2. \tag{8.20}
+\end{equation}
+令 $\partial\ell/\partial\beta = 0$ 与 $\partial\ell/\partial\sigma^2 = 0$，即得极大似然估计值
+\begin{equation}
+  \begin{aligned}
+    \hat{\beta} &= (\mathbf{H}^T \mathbf{H})^{-1}\mathbf{H}^T \mathbf{y}, \\
+    \hat{\sigma}^2 &= \frac{1}{N}\sum (y_i - \hat{\mu}(x_i))^2,
+  \end{aligned} \tag{8.21}
+\end{equation}
+这与式 (8.2) 及式 (8.3) 下方给出的常规估计值相同。
+
+关于 $\theta = (\beta, \sigma^2)$ 的信息矩阵是分块对角的，对应于 $\beta$ 的子块为
+\begin{equation}
+  \mathbf{I}(\beta) = (\mathbf{H}^T \mathbf{H})/\sigma^2, \tag{8.22}
+\end{equation}
+因此方差估计值 $(\mathbf{H}^T \mathbf{H})^{-1}\hat{\sigma}^2$ 与最小二乘估计 (8.3) 一致。
+
+\subsubsection{自助法与极大似然}
+
+本质上，自助法是非参数或参数极大似然的计算机实现。与极大似然公式相比，自助法的优势在于，它使我们能够在没有公式可用的情形下，计算标准误及其他量的极大似然估计值。
+
+在我们的例子中，假定我们不预先固定定义 B 样条的结点个数与位置，而是通过交叉验证自适应地加以选择。记 $\lambda$ 为结点及其位置的集合。此时，标准误和置信带应当计入 $\lambda$ 的自适应选择，但这无法通过解析方式做到。借助自助法，我们对每个自助样本都自适应地选择结点并计算 B 样条平滑。所得曲线的百分位数同时捕捉了目标中噪声带来的变异以及 $\hat{\lambda}$ 带来的变异。在这个具体例子中，所得置信带（图中未示出）看起来与固定 $\lambda$ 时的置信带相差无几。但在采用更多自适应选择的其他问题中，捕捉这一效应可能十分重要。
+
+\subsection{贝叶斯方法}
+
+在贝叶斯推断方法中，我们为给定参数下的数据指定一个抽样模型 $\Pr(\mathbf{Z}|\theta)$（密度函数或概率质量函数），并为参数指定先验分布 $\Pr(\theta)$，以反映我们在看到数据之前对 $\theta$ 的认识。然后，我们计算后验分布
+\begin{equation}
+  \Pr(\theta|\mathbf{Z}) = \frac{\Pr(\mathbf{Z}|\theta) \cdot \Pr(\theta)}{\int \Pr(\mathbf{Z}|\theta) \cdot \Pr(\theta)\,d\theta}, \tag{8.23}
+\end{equation}
+它表示在看到数据之后我们对 $\theta$ 更新后的认识。为理解这一后验分布，我们可以从中抽取样本，或者计算其均值或众数加以汇总。贝叶斯方法与标准（“频率学派”）推断方法的区别在于：它使用先验分布来表达看到数据之前存在的不确定性，并允许在看到数据之后剩余的不确定性以后验分布的形式表达出来。
+
+后验分布还通过\term{预测分布}{predictive distribution}为预测未来观测 $z^{\mathrm{new}}$ 的取值提供了基础：
+\begin{equation}
+  \Pr(z^{\mathrm{new}}|\mathbf{Z}) = \int \Pr(z^{\mathrm{new}}|\theta) \cdot \Pr(\theta|\mathbf{Z})\,d\theta. \tag{8.24}
+\end{equation}
+
+相比之下，极大似然方法会使用在极大似然估计值处求得的数据密度 $\Pr(z^{\mathrm{new}}|\hat{\theta})$ 来预测未来数据。与预测分布 (8.24) 不同，这种做法没有计入估计 $\theta$ 时的不确定性。
+
+下面我们在平滑例子中逐步演示贝叶斯方法。我们从方程 (8.5) 给出的参数模型出发，并暂时假定 $\sigma^2$ 已知。我们假定观测到的特征取值 $x_1, x_2, \ldots, x_N$ 是固定的，从而数据中的随机性完全来自 $y$ 围绕其均值 $\mu(x)$ 的变异。
+
+我们需要的第二个要素是先验分布。函数上的分布是相当复杂的对象：一种方法是使用 Gaussian 过程先验，即指定任意两个函数值 $\mu(x)$ 与 $\mu(x')$ 之间的先验协方差（Wahba，1990；Neal，1996）。
+
+这里我们采用一条更简单的路线：考虑 $\mu(x)$ 的有限 B 样条基，转而为系数 $\beta$ 指定先验，这便隐式地定义了 $\mu(x)$ 的先验。我们选择一个以零为中心的 Gaussian 先验
+\begin{equation}
+  \beta \sim N(0, \tau \symbf{\Sigma}), \tag{8.25}
+\end{equation}
+其中先验相关矩阵 $\symbf{\Sigma}$ 与方差 $\tau$ 的选取将在下文讨论。由此隐式定义的 $\mu(x)$ 的过程先验也是 Gaussian 的，其协方差核为
+\begin{align}
+  K(x, x') &= \mathrm{cov}[\mu(x), \mu(x')] \notag \\
+  &= \tau \cdot h(x)^T \symbf{\Sigma} h(x'). \tag{8.26}
+\end{align}
+
+$\beta$ 的后验分布同样是 Gaussian 分布，其均值与协方差分别为
+\begin{equation}
+  \begin{aligned}
+    \mathrm{E}(\beta|\mathbf{Z}) &= \left(\mathbf{H}^T \mathbf{H} + \frac{\sigma^2}{\tau}\symbf{\Sigma}^{-1}\right)^{-1}\mathbf{H}^T \mathbf{y}, \\
+    \mathrm{cov}(\beta|\mathbf{Z}) &= \left(\mathbf{H}^T \mathbf{H} + \frac{\sigma^2}{\tau}\symbf{\Sigma}^{-1}\right)^{-1}\sigma^2,
+  \end{aligned} \tag{8.27}
+\end{equation}
+相应的 $\mu(x)$ 后验值为
+\begin{equation}
+  \begin{aligned}
+    \mathrm{E}(\mu(x)|\mathbf{Z}) &= h(x)^T\left(\mathbf{H}^T \mathbf{H} + \frac{\sigma^2}{\tau}\symbf{\Sigma}^{-1}\right)^{-1}\mathbf{H}^T \mathbf{y}, \\
+    \mathrm{cov}[\mu(x), \mu(x')|\mathbf{Z}] &= h(x)^T\left(\mathbf{H}^T \mathbf{H} + \frac{\sigma^2}{\tau}\symbf{\Sigma}^{-1}\right)^{-1}h(x')\sigma^2.
+  \end{aligned} \tag{8.28}
+\end{equation}
+
+\begin{supderiv}[补充推导：Gaussian 先验下 $\beta$ 的后验 (8.27)，以及它与岭回归、自助法的关系]
+由式 (8.23)，后验正比于似然乘先验。只保留与 $\beta$ 有关的项，记 $\mathbf{A} = \mathbf{H}^T\mathbf{H} + \frac{\sigma^2}{\tau}\symbf{\Sigma}^{-1}$：
+\begin{align*}
+  \log \Pr(\beta \mid \mathbf{Z}) &= -\frac{1}{2\sigma^2}\|\mathbf{y} - \mathbf{H}\beta\|^2 - \frac{1}{2\tau}\beta^T\symbf{\Sigma}^{-1}\beta + C \tag*{\small （式 (8.5) 的似然与先验 (8.25)）} \\
+  &= -\frac{1}{2\sigma^2}\left[\beta^T\mathbf{A}\beta - 2\beta^T\mathbf{H}^T\mathbf{y}\right] + C' \tag*{\small （展开平方，提出 $1/\sigma^2$）} \\
+  &= -\frac{1}{2\sigma^2}(\beta - \mathbf{A}^{-1}\mathbf{H}^T\mathbf{y})^T\mathbf{A}(\beta - \mathbf{A}^{-1}\mathbf{H}^T\mathbf{y}) + C''. \tag*{\small （配方）}
+\end{align*}
+这正是均值 $\mathbf{A}^{-1}\mathbf{H}^T\mathbf{y}$、协方差 $\sigma^2\mathbf{A}^{-1}$ 的正态分布的对数密度，即式 (8.27)。$\mu(x) = h(x)^T\beta$ 是 $\beta$ 的线性函数，由此得式 (8.28)。
+
+三点联系：
+\begin{itemize}[leftmargin=1.5em]
+  \item 取 $\symbf{\Sigma} = \mathbf{I}$，后验均值 $(\mathbf{H}^T\mathbf{H} + \lambda\mathbf{I})^{-1}\mathbf{H}^T\mathbf{y}$ 就是岭回归 (3.44)，$\lambda = \sigma^2/\tau$：先验越紧（$\tau$ 越小），收缩越强。两处小差别：第 3 章把先验方差记作 $\tau^2$，且截距不受惩罚；这里 $\tau$ 本身是方差，7 个 B 样条系数一起向 0 收缩（7 个基函数之和恒为 1，没有单独的截距，常数水平也一并收缩）。
+  \item $\tau \to \infty$ 时 $\mathbf{A} \to \mathbf{H}^T\mathbf{H}$，后验变成 $N(\hat{\beta}, \sigma^2(\mathbf{H}^T\mathbf{H})^{-1})$，于是式 (8.28) 中 $\mu(x) = h(x)^T\beta$ 的后验趋于 $N(\hat{\mu}(x), \sigma^2 h(x)^T(\mathbf{H}^T\mathbf{H})^{-1}h(x))$；把 $\sigma^2$ 换成 $\hat{\sigma}^2$，就与 8.2.1 节补充推导中参数自助法的 $\hat{\mu}^*(x)$ 同分布，即式 (8.7)。这就是正文说的“$\tau \to \infty$ 时 (8.27) 与 (8.7) 重合”，严格说与式 (8.7) 对应的是由 (8.27) 推出的式 (8.28)。
+  \item $\tau = 1$ 时 $\lambda = \sigma^2$，后验均值被拉向 0，曲线更平，所以图 8.4 左图比右图光滑。
+\end{itemize}
+\end{supderiv}
+
+我们如何选择先验相关矩阵 $\symbf{\Sigma}$？在某些情形下，可根据有关参数的专业领域知识来选择先验。在这里，我们认为函数 $\mu(x)$ 应当是光滑的，并且已经通过将 $\mu$ 表示在光滑的低维 B 样条基中来保证这一点。因此，我们可以取先验相关矩阵为单位矩阵 $\symbf{\Sigma} = \mathbf{I}$。当基函数个数很多时，这可能并不足够，此时可以通过对 $\symbf{\Sigma}$ 施加限制来强化额外的光滑性；这正是平滑样条的情形（5.8.1 节）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig8-3.pdf}   % book: Figure 8.3
+  \caption{平滑例子：从函数 $\mu(x)$ 的 Gaussian 先验分布中抽取的十个样本。}
+\end{figure}
+
+图 8.3 展示了从相应的 $\mu(x)$ 先验分布中抽取的十个样本。为生成函数 $\mu(x)$ 的后验值，我们从其后验分布 (8.27) 中生成 $\beta'$，从而得到相应的后验值 $\mu'(x) = \sum_1^7 \beta'_j h_j(x)$。图 8.4 展示了十条这样的后验曲线。先验方差 $\tau$ 取了两个不同的值：1 和 1000。注意右图与图 8.2 左下图（原书第 263 页）中的自助法分布有多么相似。这种相似性并非偶然。当 $\tau \to \infty$ 时，后验分布 (8.27) 与自助法分布 (8.7) 重合。另一方面，当 $\tau = 1$ 时，图 8.4 左图中的后验曲线 $\mu(x)$ 比自助法曲线更光滑，因为我们在光滑性上施加了更大的先验权重。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig8-4.pdf}   % book: Figure 8.4
+  \caption{平滑例子：在两个不同先验方差 $\tau$ 下，从函数 $\mu(x)$ 的后验分布中抽取的十个样本。紫色曲线为后验均值。}
+\end{figure}
+
+当 $\tau \to \infty$ 时，分布 (8.25) 称为 $\theta$ 的\term{无信息先验}{noninformative prior}。在 Gaussian 模型中，极大似然分析与参数自助法分析往往与对自由参数采用无信息先验的贝叶斯分析一致。它们之所以趋于一致，是因为在常数先验下，后验分布与似然成正比。这一对应关系还可推广到非参数情形：非参数自助法近似于无信息贝叶斯分析，详见 8.4 节。
+
+然而，我们所做的一些处理从贝叶斯观点来看并不规范。我们对 $\sigma^2$ 使用了无信息（常数）先验，并在后验分布中将其替换为极大似然估计值 $\hat{\sigma}^2$。更标准的贝叶斯分析还会对 $\sigma$ 赋予先验（通常取 $g(\sigma) \propto 1/\sigma$），计算 $\mu(x)$ 与 $\sigma$ 的联合后验分布，然后将 $\sigma$ 积分消去，而不只是提取后验分布的最大值（“MAP”估计）。

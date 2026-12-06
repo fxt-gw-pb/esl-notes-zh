@@ -1,0 +1,9 @@
+% S18 节末（14.7 节之后）：自测（14.4–14.7 节）。提示见 hints/S18.tex。习题在 14.10 节之后（S19）。
+\begin{selftest}[自测与动手（14.4--14.7 节）]
+先自己做，再看书末附录的提示。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item \textbf{理论}：在核主成分 (14.65) 中取线性核 $K(x, x') = x^T x'$。说明这时得到的 $\mathbf{Z}$ 与普通主成分得分相同，并写出新点 $x$ 的第一主成分函数 $g_1(x) = \sum_j \alpha_{j1}\tilde{K}(x, x_j)$ 化简后的形式（$\tilde{K}$ 为按训练数据中心化后的核）。用径向核时，为什么不能这样化简？
+  \item \textbf{动手}：在卷一的 \texttt{SAheart} 数据上，把 9 个变量标准化（\texttt{famhist} 编为 0/1），先做普通 PCA，记下前两个主成分的载荷和解释方差比例。再做稀疏主成分（R 的 \texttt{elasticnet::spca}，或 Python 的 \texttt{sklearn.decomposition.SparsePCA}），调惩罚使每个成分只留 3 个左右的非零载荷。比较两种结果：稀疏以后，载荷是否更容易起名字；解释方差掉了多少，这个比例应该怎样算。
+  \item \textbf{迁移到医学数据}：一项研究对 2000 名重症患者入院时的 30 项化验值，先逐项标准化（减均值、除以标准差），再用 NMF（$r = 4$，随机起点运行一次）得到 4 个“生理表型”；随后在同样标准化的数据上用 10 近邻图做谱聚类，得到 4 个患者亚型，并称这些亚型“稳定、可重复”。指出至少三个问题，并给出修改建议。
+\end{enumerate}
+\end{selftest}

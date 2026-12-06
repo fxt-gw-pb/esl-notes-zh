@@ -1,0 +1,183 @@
+\subsection{径向基函数与核}
+
+在第 5 章中，函数表示为基函数的展开：$f(x) = \sum_{j=1}^M \beta_j h_j(x)$。使用基展开进行灵活建模的艺术在于选取合适的基函数族，然后通过选择、正则化或两者并用，来控制这一表示的复杂度。某些基函数族的元素是局部定义的，例如 B 样条在 $\mathbb{R}$ 上局部定义。如果在特定区域需要更高的灵活性，该区域就需要用更多的基函数来表示（对于 B 样条，这就意味着更多的结点）。$\mathbb{R}$ 上局部基函数的张量积给出 $\mathbb{R}^p$ 中的局部基函数。并非所有基函数都是局部的——例如样条的截断幂基，或神经网络中使用的 sigmoid 基函数 $\sigma(\alpha_0 + \alpha x)$（见第 11 章）。尽管如此，组合得到的函数 $f(x)$ 仍可能表现出局部行为，因为系数的特定符号与取值会使全局效应相互抵消。例如，对于同一函数空间，截断幂基存在等价的 B 样条基；在此情形下，抵消是精确的。
+
+核方法通过在目标点 $x_0$ 的局部区域内拟合简单模型来获得灵活性。局部化通过加权核 $K_\lambda$ 实现，各个观测获得的权重为 $K_\lambda(x_0, x_i)$。
+
+径向基函数将这两种思路结合起来，把核函数 $K_\lambda(\xi, x)$ 视为基函数。由此得到模型
+\begin{align}
+  f(x) &= \sum_{j=1}^M K_{\lambda_j}(\xi_j, x)\beta_j \notag \\
+       &= \sum_{j=1}^M D\left(\frac{\|x - \xi_j\|}{\lambda_j}\right)\beta_j, \tag{6.28}
+\end{align}
+其中每个基元素由一个位置参数或\term{原型}{prototype}参数 $\xi_j$ 以及一个尺度参数 $\lambda_j$ 索引。$D$ 的一个常用选择是标准 Gaussian 密度函数。学习参数 $\{\lambda_j, \xi_j, \beta_j\}$（$j = 1, \ldots, M$）的方法有多种。为简便起见，我们重点关注回归中的最小二乘方法，并使用 Gaussian 核。
+
+\begin{itemize}
+  \item 关于所有参数优化平方和：
+\begin{equation}
+  \min_{\{\lambda_j, \xi_j, \beta_j\}_1^M} \sum_{i=1}^N \left( y_i - \beta_0 - \sum_{j=1}^M \beta_j \exp\left\{ -\frac{(x_i - \xi_j)^T (x_i - \xi_j)}{\lambda_j^2} \right\} \right)^2. \tag{6.29}
+\end{equation}
+  该模型通常称为 RBF 网络，是第 11 章所讨论的 sigmoid 神经网络的一种替代方案；$\xi_j$ 和 $\lambda_j$ 起着权重的作用。这一准则是非凸的，具有多个局部极小值，其优化算法与神经网络所用算法类似。
+
+  \item 将 $\{\lambda_j, \xi_j\}$ 与 $\beta_j$ 分开估计。给定前者后，估计后者只是一个简单的最小二乘问题。核参数 $\lambda_j$ 和 $\xi_j$ 通常仅根据 $X$ 的分布以无监督方式选取。其中一种方法是对训练数据 $x_i$ 拟合 Gaussian 混合密度模型，从而同时给出中心 $\xi_j$ 和尺度 $\lambda_j$。另一些更为权宜的方法则利用聚类方法确定原型 $\xi_j$，并将 $\lambda_j = \lambda$ 视为超参数。这些方法明显的缺点在于，条件分布 $\Pr(Y \mid X)$——尤其是 $\mathrm{E}(Y \mid X)$——对主要变化集中在何处毫无发言权。从积极的一面看，它们实现起来简单得多。
+\end{itemize}
+
+虽然缩减参数集合并假定 $\lambda_j = \lambda$ 为常数看起来颇具吸引力，但这会带来一个不良副作用，即产生\emph{空洞}——也就是 $\mathbb{R}^p$ 中没有任何核具有明显支撑的区域，如图 6.16（上图）所示。\term{重归一化径向基函数}{renormalized radial basis functions}
+\begin{equation}
+  h_j(x) = \frac{D(\|x - \xi_j\|/\lambda)}{\sum_{k=1}^M D(\|x - \xi_k\|/\lambda)}, \tag{6.30}
+\end{equation}
+避免了这一问题（下图）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6-16.pdf}   % book: Figure 6.16
+  \caption{在 $\mathbb{R}$ 中具有固定宽度的 Gaussian 径向基函数可能会留下空洞（上图）。重归一化 Gaussian 径向基函数避免了这一问题，并产生在某些方面类似于 B 样条的基函数。}
+\end{figure}
+
+$\mathbb{R}^p$ 中的 Nadaraya--Watson 核回归估计量 (6.2) 可以看作重归一化径向基函数的展开，
+\begin{align}
+  \hat{f}(x_0) &= \sum_{i=1}^N y_i \frac{K_\lambda(x_0, x_i)}{\sum_{i=1}^N K_\lambda(x_0, x_i)} \notag \\
+               &= \sum_{i=1}^N y_i h_i(x_0) \tag{6.31}
+\end{align}
+其中每个观测处都放置一个基函数 $h_i$，系数为 $y_i$；即 $\xi_i = x_i$，$\hat{\beta}_i = y_i$，$i = 1, \ldots, N$。
+
+注意展开式 (6.31) 与 5.8.1 节（原书第 169 页）中由核 $K$ 导出的正则化问题之解 (5.50) 之间的相似性。径向基函数在现代“核方法”与局部拟合技术之间架起了桥梁。
+
+\begin{supderiv}[补充推导：重归一化 Gaussian 径向基函数 (6.30) 的 softmax 形式及式 (6.31) 与第 5 章 RKHS 解的对比]
+第一步，将标准 Gaussian 核 $D(t) = \phi(t) = (2\pi)^{-1/2} e^{-t^2/2}$ 代入重归一化径向基函数 (6.30) 并化简：
+\begin{align*}
+h_j(x)
+&= \frac{\exp\!\left(-\frac{\|x - \xi_j\|^2}{2\lambda^2}\right)}{\sum_{k=1}^{M} \exp\!\left(-\frac{\|x - \xi_k\|^2}{2\lambda^2}\right)} \tag*{\small （将 $D(t) = \phi(t)$ 代入式 (6.30)，约去 $(2\pi)^{-1/2}$）} \\
+&= \frac{\exp\!\left(-\frac{\|x\|^2}{2\lambda^2} + \frac{\xi_j^T x}{\lambda^2} - \frac{\|\xi_j\|^2}{2\lambda^2}\right)}{\sum_{k=1}^{M} \exp\!\left(-\frac{\|x\|^2}{2\lambda^2} + \frac{\xi_k^T x}{\lambda^2} - \frac{\|\xi_k\|^2}{2\lambda^2}\right)} \tag*{\small （展开 $\|x - \xi_j\|^2 = \|x\|^2 - 2\xi_j^T x + \|\xi_j\|^2$）} \\
+&= \frac{\exp\!\left(\frac{\xi_j^T x}{\lambda^2} - \frac{\|\xi_j\|^2}{2\lambda^2}\right)}{\sum_{k=1}^{M} \exp\!\left(\frac{\xi_k^T x}{\lambda^2} - \frac{\|\xi_k\|^2}{2\lambda^2}\right)}. \tag*{\small （分子分母同约去公因子 $\exp\bigl(-\|x\|^2/(2\lambda^2)\bigr)$）}
+\end{align*}
+公共的二次衰减因子 $\exp\bigl(-\|x\|^2/(2\lambda^2)\bigr)$ 消去后，$h_j(x)$ 化为关于 $x$ 的线性对数比（softmax）形式——与式 (6.18) 及等协方差 Gaussian 混合的后验概率 (6.33)（取 $\alpha_k = 1/M$、$\symbf{\Sigma}_k = \lambda^2 \mathbf{I}$）结构相同。由此可直接解释图 6.16 下图的两个现象（取一维有序中心 $\xi_1 < \cdots < \xi_M$）：
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{消除空洞}：对任意 $x$ 恒有 $h_j(x) \ge 0$ 且 $\sum_{j=1}^{M} h_j(x) = 1$；对相邻中心 $\xi_j, \xi_{j+1}$，上式给出
+  \[
+  \frac{h_j(x)}{h_{j+1}(x)} = \exp\!\left(\frac{\xi_j - \xi_{j+1}}{\lambda^2}\left(x - \frac{\xi_j + \xi_{j+1}}{2}\right)\right).
+  \]
+  在两中心间距较大的中点 $x = (\xi_j + \xi_{j+1})/2$ 处，未归一化的 Gaussian 核均趋近于 $0$（图 6.16 上图的“空洞”），而重归一化后其余项远小于这两项，故 $h_j \approx h_{j+1} \approx 1/2$。
+  \item \textbf{两端平台}：当 $x \to -\infty$ 时，对所有 $k > 1$ 有 $(\xi_k - \xi_1) x / \lambda^2 \to -\infty$，即 $h_k(x)/h_1(x) \to 0$，从而 $h_1(x) \to 1$；同理 $x \to +\infty$ 时 $h_M(x) \to 1$。这正是图 6.16 下图左右两端曲线趋于水平直线 $1$ 而非衰减至 $0$ 的代数原因。
+\end{itemize}
+
+第二步，将式 (6.31) 写成矩阵形式并与第 5 章式 (5.55)--(5.57) 的 RKHS 核岭回归解对比。先记清式 (6.31) 分母的哑指标（原书外层与分母均写作 $i$，改记分母求和指标为 $k$），即 $h_i(x_0) = K_\lambda(x_0, x_i) / \sum_{k=1}^{N} K_\lambda(x_0, x_k)$。定义 $N \times N$ 核矩阵 $\mathbf{K}$（元素 $\{\mathbf{K}\}_{ij} = K_\lambda(x_i, x_j)$）与行和对角矩阵 $\mathbf{D} = \mathrm{diag}\bigl(\sum_{k=1}^{N} K_\lambda(x_1, x_k), \ldots, \sum_{k=1}^{N} K_\lambda(x_N, x_k)\bigr)$。在训练点 $x_1, \ldots, x_N$ 处，式 (6.31) 与第 5 章式 (5.55)--(5.57) 分别为
+\begin{align*}
+\hat{\mathbf{f}}_{\mathrm{NW}}
+&= \mathbf{D}^{-1}\mathbf{K}\mathbf{y}, \tag*{\small （式 (6.31)：基函数行归一化，系数直接取 $\hat{\beta}_i = y_i$）} \\
+\hat{\mathbf{f}}_{\mathrm{KRR}}
+&= \mathbf{K}\hat{\boldsymbol{\alpha}} = \mathbf{K}(\mathbf{K} + \lambda_{\mathrm{reg}}\mathbf{I})^{-1}\mathbf{y}, \tag*{\small （第 5 章式 (5.55)--(5.57)，$\lambda_{\mathrm{reg}}$ 为惩罚参数）}
+\end{align*}
+其中特意用 $\lambda_{\mathrm{reg}}$ 区分第 5 章的粗糙度惩罚参数与本章的核带宽 $\lambda$。两者都将 $\hat{f}(x_0)$ 表示为以训练点 $x_1, \ldots, x_N$ 为中心的 $N$ 个核函数之和，但 Nadaraya--Watson 通过 $\mathbf{D}^{-1}$ 局部归一化权重并直接以响应 $y_i$ 作系数（无需矩阵求逆，单点求值 $O(N)$），而 RKHS 正则化方法用未归一化的核作基，需要全局求解 $N \times N$ 线性方程组 $(\mathbf{K} + \lambda_{\mathrm{reg}}\mathbf{I})\hat{\boldsymbol{\alpha}} = \mathbf{y}$（训练代价 $O(N^3)$）。
+\end{supderiv}
+
+\subsection{用于密度估计与分类的混合模型}
+
+混合模型是密度估计的有用工具，也可视作一种核方法。Gaussian 混合模型具有如下形式
+\begin{equation}
+  f(x) = \sum_{m=1}^M \alpha_m \phi(x; \mu_m, \symbf{\Sigma}_m) \tag{6.32}
+\end{equation}
+其中混合比例 $\alpha_m$ 满足 $\sum_m \alpha_m = 1$，每个 Gaussian 密度具有均值 $\mu_m$ 和协方差矩阵 $\symbf{\Sigma}_m$。一般而言，混合模型可以用任意成分密度替代式 (6.32) 中的 Gaussian 密度，但 Gaussian 混合模型迄今最为常用。
+
+参数通常用极大似然法拟合，采用第 8 章介绍的 EM 算法。其中会出现一些特殊情形：
+\begin{itemize}
+  \item 如果将协方差矩阵约束为标量：$\symbf{\Sigma}_m = \sigma_m \mathbf{I}$，那么式 (6.32) 具有径向基展开的形式。
+  \item 如果进一步固定 $\sigma_m = \sigma > 0$ 且令 $M \uparrow N$，那么式 (6.32) 的极大似然估计趋近于核密度估计 (6.22)，其中 $\hat{\alpha}_m = 1/N$ 且 $\hat{\mu}_m = x_m$。
+\end{itemize}
+利用贝叶斯定理，在每个类别中分别使用混合密度可得到关于 $\Pr(G \mid X)$ 的灵活模型；第 12 章将对此作较为详细的讨论。
+
+图 6.17 展示了混合模型在心脏病危险因素研究中的应用。上排分别是 \texttt{no CHD} 组和 \texttt{CHD} 组的 \texttt{Age} 直方图，右侧为两者合并后的直方图。利用合并后的数据，我们拟合一个形如式 (6.32) 的两成分混合模型，且不约束（标量）$\symbf{\Sigma}_1$ 与 $\symbf{\Sigma}_2$ 相等。拟合通过 EM 算法（第 8 章）完成：注意这一过程并未使用关于 \texttt{CHD} 标签的信息。所得估计结果为
+\[
+\begin{aligned}
+  \hat{\mu}_1 &= 36.4, & \quad \hat{\Sigma}_1 &= 157.7, & \quad \hat{\alpha}_1 &= 0.7, \\
+  \hat{\mu}_2 &= 58.0, & \quad \hat{\Sigma}_2 &= 15.6,  & \quad \hat{\alpha}_2 &= 0.3.
+\end{aligned}
+\]
+成分密度 $\phi(\hat{\mu}_1, \hat{\Sigma}_1)$ 和 $\phi(\hat{\mu}_2, \hat{\Sigma}_2)$ 展示在左下和中下两幅图中。右下图展示了这些成分密度（橙色和蓝色）以及估计的混合密度（绿色）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6-17.pdf}   % book: Figure 6.17
+  \caption{混合模型在心脏病危险因素研究中的应用。（上排）\texttt{no CHD} 组与 \texttt{CHD} 组各自以及合并后的 \texttt{Age} 直方图。（下排）来自 Gaussian 混合模型的估计成分密度（左下、中下）；（右下）估计的成分密度（蓝色和橙色）以及估计的混合密度（绿色）。橙色密度具有非常大的标准差，近似于均匀密度。}
+\end{figure}
+
+混合模型还提供了观测 $i$ 属于成分 $m$ 的概率估计，
+\begin{equation}
+  \hat{r}_{im} = \frac{\hat{\alpha}_m \phi(x_i; \hat{\mu}_m, \hat{\Sigma}_m)}{\sum_{k=1}^M \hat{\alpha}_k \phi(x_i; \hat{\mu}_k, \hat{\Sigma}_k)}, \tag{6.33}
+\end{equation}
+在我们的例子中，$x_i$ 即 \texttt{Age}。假设对每个 $\hat{r}_{i2}$ 按同一阈值作二分，从而定义 $\hat{\delta}_i = I(\hat{r}_{i2} > 0.5)$。于是可以比较按 \texttt{CHD} 与按混合模型对每个观测所作的分类：
+\begin{center}
+\begin{tabular}{llrr}
+  \toprule
+  & & \multicolumn{2}{c}{混合模型} \\
+  \cmidrule(lr){3-4}
+  & & $\hat{\delta} = 0$ & $\hat{\delta} = 1$ \\
+  \midrule
+  CHD & 否 & 232 & 70 \\
+      & 是 & 76  & 84 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+尽管混合模型并未使用 \texttt{CHD} 标签，它在发现这两个 \texttt{CHD} 亚总体方面仍然表现得相当不错。若以 \texttt{CHD} 为响应变量，用极大似然法对这些数据拟合线性 logistic 回归（4.4 节），得到的错误率相同（32\%）。
+
+\begin{supderiv}[补充推导（选读）：Gaussian 混合模型的后验归属概率 (6.33)、径向基对应与固定 $\sigma$ 极大似然的极限条件]
+第一步，由潜变量与贝叶斯定理导出式 (6.32) 和式 (6.33)。对一般观测引入潜类别指示变量 $Z \in \{1, \ldots, M\}$（第 $i$ 个观测记为 $Z_i$），设其先验概率为 $\Pr(Z = m) = \alpha_m$（$\sum_{m=1}^{M} \alpha_m = 1$），给定成分 $Z = m$ 时 $X \mid (Z = m) \sim N(\mu_m, \symbf{\Sigma}_m)$。由全概率公式与贝叶斯定理：
+\begin{align*}
+f(x)
+&= \sum_{m=1}^{M} \Pr(Z = m)\,f(x \mid Z = m) = \sum_{m=1}^{M} \alpha_m \phi(x; \mu_m, \symbf{\Sigma}_m), \tag*{\small （边际密度，即式 (6.32)）} \\
+r_{im}
+&= \Pr(Z_i = m \mid X_i = x_i) = \frac{\Pr(Z_i = m)\,f(x_i \mid Z_i = m)}{\sum_{k=1}^{M} \Pr(Z_i = k)\,f(x_i \mid Z_i = k)} \tag*{\small （贝叶斯定理）} \\
+&= \frac{\alpha_m \phi(x_i; \mu_m, \symbf{\Sigma}_m)}{\sum_{k=1}^{M} \alpha_k \phi(x_i; \mu_k, \symbf{\Sigma}_k)}. \tag*{\small （代入参数估计即得式 (6.33)）}
+\end{align*}
+（原书年龄例子为一维标量，故式 (6.33) 将协方差矩阵 $\symbf{\Sigma}_m$ 改记为非粗体 $\hat{\Sigma}_m$；在 $\mathbb{R}^p$ 中为矩阵 $\hat{\symbf{\Sigma}}_m$。）
+
+第二步，验证标量协方差 $\symbf{\Sigma}_m = \sigma_m \mathbf{I}$ 下式 (6.32) 具有径向基展开 (6.28) 的形式。原书此处写作 $\symbf{\Sigma}_m = \sigma_m \mathbf{I}$（$\sigma_m$ 无平方），故 $\sigma_m > 0$ 表示方差（标准差为 $\sqrt{\sigma_m}$）。由行列式 $|\sigma_m \mathbf{I}| = \sigma_m^p$ 与逆矩阵 $(\sigma_m \mathbf{I})^{-1} = \sigma_m^{-1}\mathbf{I}$：
+\begin{align*}
+f(x)
+&= \sum_{m=1}^{M} \frac{\alpha_m}{(2\pi)^{p/2} |\sigma_m \mathbf{I}|^{1/2}} \exp\!\left(-\frac{1}{2}(x - \mu_m)^T (\sigma_m \mathbf{I})^{-1}(x - \mu_m)\right) \tag*{\small （代入多元正态密度与 $\symbf{\Sigma}_m = \sigma_m \mathbf{I}$）} \\
+&= \sum_{m=1}^{M} \frac{\alpha_m}{\sigma_m^{p/2}} \cdot \frac{1}{(2\pi)^{p/2}} \exp\!\left(-\frac{1}{2}\left(\frac{\|x - \mu_m\|}{\sqrt{\sigma_m}}\right)^2\right) \tag*{\small （$|\sigma_m \mathbf{I}|^{1/2} = \sigma_m^{p/2}$，整理指数）} \\
+&= \sum_{m=1}^{M} D\!\left(\frac{\|x - \xi_m\|}{\lambda_m}\right) \beta_m, \tag*{\small （取 $D(t) = (2\pi)^{-p/2} e^{-t^2/2}$，$\xi_m = \mu_m$，$\lambda_m = \sqrt{\sigma_m}$，$\beta_m = \alpha_m / \sigma_m^{p/2}$）}
+\end{align*}
+即式 (6.28) 的径向基展开形式（附加非负与归一化约束 $\sum_{m=1}^{M} \alpha_m = 1$）。
+
+第三步，推导固定 $\symbf{\Sigma}_m = \sigma \mathbf{I}$（$\sigma > 0$ 固定；不固定方差时似然可发散至 $+\infty$，见习题 6.11）时极大似然估计的驻点方程，并辨明趋近核密度估计 (6.22)/(6.24) 的条件。对观测 $x_1, \ldots, x_N$ 的对数似然施加约束 $\sum_{k=1}^{M} \alpha_k = 1$，构造 Lagrange 函数
+\[
+\mathcal{L}(\alpha, \mu, \gamma) = \sum_{i=1}^{N} \log\!\left(\sum_{k=1}^{M} \alpha_k \phi(x_i; \mu_k, \sigma\mathbf{I})\right) - \gamma\left(\sum_{k=1}^{M} \alpha_k - 1\right).
+\]
+先对内点解 $\alpha_m > 0$ 求偏导置零，并利用式 (6.33) 的归属概率记号 $r_{im}$：
+\begin{align*}
+\frac{\partial \mathcal{L}}{\partial \alpha_m}
+&= \sum_{i=1}^{N} \frac{\phi(x_i; \mu_m, \sigma\mathbf{I})}{\sum_{k=1}^{M} \alpha_k \phi(x_i; \mu_k, \sigma\mathbf{I})} - \gamma = 0, \tag*{\small （对数求导的链式法则）} \\
+\sum_{i=1}^{N} r_{im}
+&= \sum_{i=1}^{N} \frac{\alpha_m \phi(x_i; \mu_m, \sigma\mathbf{I})}{\sum_{k=1}^{M} \alpha_k \phi(x_i; \mu_k, \sigma\mathbf{I})} = \gamma \alpha_m, \tag*{\small （两端同乘 $\alpha_m$ 并代入 $r_{im}$ 定义）} \\
+\gamma
+&= \sum_{m=1}^{M} \gamma \alpha_m = \sum_{i=1}^{N}\sum_{m=1}^{M} r_{im} = N, \tag*{\small （对 $m$ 求和，$\sum_{m=1}^{M} \alpha_m = 1$ 且 $\sum_{m=1}^{M} r_{im} = 1$）} \\
+\hat{\alpha}_m
+&= \frac{1}{N}\sum_{i=1}^{N} \hat{r}_{im}. \tag*{\small （将 $\gamma = N$ 代回解出 $\hat{\alpha}_m$）}
+\end{align*}
+再对 $\mu_m$ 求梯度置零（用到 $\nabla_{\mu_m}\phi(x_i; \mu_m, \sigma\mathbf{I}) = \phi(x_i; \mu_m, \sigma\mathbf{I})\,\frac{x_i - \mu_m}{\sigma}$）：
+\begin{align*}
+\nabla_{\mu_m} \mathcal{L}
+&= \sum_{i=1}^{N} \frac{\alpha_m \phi(x_i; \mu_m, \sigma\mathbf{I})}{\sum_{k=1}^{M} \alpha_k \phi(x_i; \mu_k, \sigma\mathbf{I})} \cdot \frac{x_i - \mu_m}{\sigma} = 0, \tag*{\small （链式法则与多元正态密度对均值求梯度）} \\
+\sum_{i=1}^{N} r_{im}(x_i - \mu_m)
+&= 0, \tag*{\small （乘以 $\sigma > 0$ 并代入 $r_{im}$ 定义）} \\
+\hat{\mu}_m
+&= \frac{\sum_{i=1}^{N} \hat{r}_{im} x_i}{\sum_{i=1}^{N} \hat{r}_{im}}. \tag*{\small （移项解出 $\hat{\mu}_m$，假定 $\sum_{i=1}^{N} \hat{r}_{im} > 0$）}
+\end{align*}
+当 $M = N$ 且 $\sigma$ 远小于样本点间平方距离 $\min_{i \ne m}\|x_i - x_m\|^2$ 时，在 $\mu_m \approx x_m$、$\alpha_m \approx 1/N$ 附近有 $\phi(x_i; \mu_m, \sigma\mathbf{I}) / \phi(x_m; \mu_m, \sigma\mathbf{I}) = \exp\bigl(-\|x_i - x_m\|^2/(2\sigma)\bigr) \approx 0$（$i \ne m$），从而 $\hat{r}_{im} \approx I(i = m)$，近似满足上述两条驻点方程，所得密度 $\hat{f}(x) \approx \frac{1}{N}\sum_{m=1}^{N} \phi(x; x_m, \sigma\mathbf{I})$ 即带宽 $\lambda = \sqrt{\sigma}$ 的 Gaussian 核密度估计 (6.24)。
+
+需要补充一点严格条件：若 $\sigma > 0$ 固定且并不远小于样本间距，则 $\hat{\mu}_m = x_m$ 实际上不可能严格成立——因为 Gaussian 密度处处严格为正，所有 $\hat{r}_{im} > 0$，由 $\hat{\mu}_m = \sum_{i=1}^{N} \hat{r}_{im} x_i / \sum_{i=1}^{N} \hat{r}_{im}$ 可知每个 $\hat{\mu}_m$ 必落在样本凸包严格内部，样本极值点对应的均值会被向内拉拢。以一维两点 $x_1 = -a, x_2 = a$（$a > 0$）的对称模型（$\alpha_1 = \alpha_2 = 1/2$、$\mu_2 = -\mu_1 = \mu$）为例，对数似然驻点方程化为 $\mu = a\tanh(a\mu/\sigma) < a$；当 $a \le \sqrt{\sigma}$ 时，唯一全局极大值甚至坍缩为 $\hat{\mu}_1 = \hat{\mu}_2 = 0$（两成分合二为一）。因此，正文 6.8 节“$M \uparrow N$ 时极大似然估计趋近于 $\hat{\alpha}_m = 1/N, \hat{\mu}_m = x_m$ 的核密度估计”的说法，严格而言需要 $\sigma$ 相对于观测间距足够小。
+\end{supderiv}
+
+\begin{rcheck}[R 复现：6.8 节的混合模型]
+代码见 \texttt{code/S10\_mixture.R}（只用基础 R 手写 EM），数据为 \texttt{ElemStatLearn} 的 \texttt{SAheart}（462 人）。对 \texttt{age} 拟合两成分 Gaussian 混合，两个方差分别估计；从 9 组不同初值出发都收敛到同一个解（对数似然 $-1846.60$）：$\hat{\mu} = 36.4$、58.0，$\hat{\Sigma} = 157.7$、15.6，$\hat{\alpha} = 0.70$、0.30，与原书一致。按 $\hat{r}_{i2} > 0.5$ 分类得到的 $2 \times 2$ 表与原书完全相同（232、70、76、84），错误率 0.316；只用 \texttt{age} 的线性 logistic 回归错误率为 0.320。两者都约为 32\%。
+\end{rcheck}
+
+\begin{supfig}{混合模型的归属概率：不用 CHD 标签，分界点落在哪里}
+\supgraphic[0.98]{S10-mixture.pdf}
+参数用上面复现的 EM 估计。(a) 年龄直方图（组距 5 岁）上画出乘了混合比例的两个成分 $\hat{\alpha}_m \phi(x; \hat{\mu}_m, \hat{\Sigma}_m)$ 和两者之和 $\hat{f}(x)$。(b) 式 (6.33) 的 $\hat{r}_2(x)$ 作为年龄的函数；虚线是只用年龄的线性 logistic 回归；黑点是每 5 岁一组的 CHD 比例，点的大小与人数成正比。阴影是 64 岁以上、超出数据范围的区域。
+\begin{itemize}[leftmargin=1.5em]
+  \item 图 6.17 下排画的成分密度没有乘 $\hat{\alpha}_m$，所以右下图里绿色的混合密度反而比蓝色的成分低。乘上权重后（左图），两个成分相加正好是混合密度。
+  \item $\hat{r}_2(x)$ 在 52.2 岁越过 0.5，logistic 回归在 54.9 岁越过 0.5。两个分界点相近，两种方法把大致同一批人判为 CHD，所以错误率都约为 32\%。但两条曲线的含义不同：$\hat{r}_2$ 是“属于年长那个成分”的概率，在 45--60 岁之间从接近 0 升到 0.87，比 CHD 比例的变化陡得多，不能当作 CHD 风险来读。
+  \item 两个成分的方差相差约 10 倍，$\log[\hat{r}_2/(1 - \hat{r}_2)]$ 是年龄的二次函数，开口向下：$\hat{r}_2$ 在 60.4 岁达到最大（0.875），之后下降，64 岁时为 0.83，到 68.6 岁跌回 0.5 以下。超出数据范围后，宽的成分 1 的尾部又盖过了窄的成分 2。用这个模型给 70 岁的人分类，会把这些人分回“年轻”的那一组。
+\end{itemize}
+\end{supfig}

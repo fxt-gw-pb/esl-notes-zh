@@ -1,0 +1,104 @@
+\section{加性模型、树与相关方法}
+
+本章中，我们开始讨论若干具体的监督学习方法。这些技术各自为未知回归函数假定了一种（不同的）结构化形式，借此巧妙规避维数灾难。当然，它们也可能付出模型误设的代价，因此在每种情形下都必须作出权衡。这些方法承接第 3--6 章的内容继续展开。我们介绍五种相关技术：广义加性模型、树、多元自适应回归样条、耐心规则归纳法以及层级混合专家。
+
+\subsection{广义加性模型}
+
+回归模型在许多数据分析中发挥着重要作用，它们提供预测与分类规则，也为理解不同输入的重要性提供了数据分析工具。
+
+尽管简明且颇具吸引力，传统线性模型在这些情形下往往失效：现实生活中的效应通常并非线性。在前面几章中，我们介绍了利用预定义基函数来实现非线性的方法。本节介绍更为自动、灵活的统计方法，可用于识别并刻画非线性回归效应。这些方法称为\term{广义加性模型}{generalized additive models}。
+
+在回归情形下，广义加性模型具有如下形式：
+\begin{equation}
+  \mathrm{E}(Y \mid X_1, X_2, \ldots, X_p) = \alpha + f_1(X_1) + f_2(X_2) + \cdots + f_p(X_p). \tag{9.1}
+\end{equation}
+按惯例，$X_1, X_2, \ldots, X_p$ 表示预测变量，$Y$ 是结局；$f_j$ 为形式未定的光滑（“非参数”）函数。如果我们用基函数展开对每个函数建模（如第 5 章所述），所得模型便可用简单最小二乘拟合。我们这里的做法有所不同：我们用散点图平滑器（例如三次平滑样条或核平滑器）拟合每个函数，并提供一种同时估计全部 $p$ 个函数的算法（9.1.1 节）。
+
+对于两类分类，回顾 4.4 节讨论的二分类数据 logistic 回归模型。我们通过线性回归模型和 \emph{logit} 连接函数，将二分类响应的均值 $\mu(X) = \Pr(Y = 1 \mid X)$ 与预测变量联系起来：
+\begin{equation}
+  \log\left(\frac{\mu(X)}{1 - \mu(X)}\right) = \alpha + \beta_1 X_1 + \cdots + \beta_p X_p. \tag{9.2}
+\end{equation}
+
+\emph{加性} logistic 回归模型将每个线性项替换为更一般的函数形式：
+\begin{equation}
+  \log\left(\frac{\mu(X)}{1 - \mu(X)}\right) = \alpha + f_1(X_1) + \cdots + f_p(X_p), \tag{9.3}
+\end{equation}
+其中每个 $f_j$ 同样是形式未定的光滑函数。虽然函数 $f_j$ 的非参数形式使模型更为灵活，但可加性得以保留，使我们仍能以与之前大致相同的方式解释模型。加性 logistic 回归模型是广义加性模型的一个例子。一般地，响应变量 $Y$ 的条件均值 $\mu(X)$ 通过\term{连接函数}{link function}$g$ 与预测变量的加性函数相联系：
+\begin{equation}
+  g[\mu(X)] = \alpha + f_1(X_1) + \cdots + f_p(X_p). \tag{9.4}
+\end{equation}
+经典连接函数的示例如下：
+\begin{itemize}
+  \item $g(\mu) = \mu$ 为恒等连接，用于 Gaussian 响应数据的线性模型与加性模型。
+  \item 如上所示的 $g(\mu) = \mathrm{logit}(\mu)$，或 \emph{probit} 连接函数 $g(\mu) = \mathrm{probit}(\mu)$，用于对二项概率建模。probit 函数是 Gaussian 累积分布函数的反函数：$\mathrm{probit}(\mu) = \Phi^{-1}(\mu)$。
+  \item $g(\mu) = \log(\mu)$，用于 Poisson 计数数据的对数线性模型或对数加性模型。
+\end{itemize}
+这三种情形均源于指数族抽样模型，该类模型还包括 gamma 分布与负二项分布。这些分布族生成了著名的广义线性模型族，它们都可以用同样的方式推广为广义加性模型。
+
+函数 $f_j$ 以灵活的方式估计，所用算法的基本构建模块是散点图平滑器。估计出的函数 $\hat{f}_j$ 随后可揭示 $X_j$ 效应中可能存在的非线性。并非所有函数 $f_j$ 都必须是非线性的。我们可以轻松将线性项及其他参数形式与非线性项混合使用；当部分输入为定性变量（因子）时，这种做法也是必需的。非线性项也不限于主效应：我们可以纳入涉及两个或更多变量的非线性成分，也可以对因子 $X_k$ 的每个水平分别采用一条关于 $X_j$ 的曲线。因此，以下每种形式都符合要求：
+\begin{itemize}
+  \item $g(\mu) = X^T \beta + \alpha_k + f(Z)$——一种\term{半参数}{semiparametric}模型，其中 $X$ 是以线性方式建模的预测变量向量，$\alpha_k$ 是定性输入 $V$ 第 $k$ 个水平的效应，预测变量 $Z$ 的效应则以非参数方式建模。
+  \item $g(\mu) = f(X) + g_k(Z)$——同样地，$k$ 索引定性输入 $V$ 的各个水平，从而为 $V$ 与 $Z$ 的效应构造了一个交互作用项 $g(V, Z) = g_k(Z)$。
+  \item $g(\mu) = f(X) + g(Z, W)$，其中 $g$ 是关于两个特征的非参数函数。
+\end{itemize}
+
+加性模型可在多种情形下替代线性模型，例如时间序列的加性分解：
+\begin{equation}
+  Y_t = S_t + T_t + \varepsilon_t, \tag{9.5}
+\end{equation}
+其中 $S_t$ 为季节成分，$T_t$ 为趋势，$\varepsilon_t$ 为误差项。
+
+\subsubsection{拟合加性模型}
+
+本节中，我们介绍一种用于拟合加性模型及其推广形式的模块化算法。其基本构建模块是用于灵活拟合非线性效应的散点图平滑器。具体而言，我们选用第 5 章介绍的三次平滑样条作为散点图平滑器。
+
+加性模型具有如下形式：
+\begin{equation}
+  Y = \alpha + \sum_{j=1}^{p} f_j(X_j) + \varepsilon, \tag{9.6}
+\end{equation}
+其中误差项 $\varepsilon$ 的均值为零。给定观测 $x_i, y_i$，可为该问题指定类似 5.4 节惩罚平方和 (5.9) 的准则：
+\begin{equation}
+  \mathrm{PRSS}(\alpha, f_1, f_2, \ldots, f_p) = \sum_{i=1}^{N} \left( y_i - \alpha - \sum_{j=1}^{p} f_j(x_{ij}) \right)^2 + \sum_{j=1}^{p} \lambda_j \int f_j''(t_j)^2\,dt_j, \tag{9.7}
+\end{equation}
+其中 $\lambda_j \ge 0$ 为调节参数。可以证明，式 (9.7) 的极小值点是一个加性三次样条模型：每个函数 $f_j$ 均为分量 $X_j$ 的三次样条，结点位于 $x_{ij}$（$i = 1, \ldots, N$）的每个互异取值处。然而，若不对模型施加进一步限制，解并不唯一。常数 $\alpha$ 不可识别，因为我们可以对每个函数 $f_j$ 加上或减去任意常数，再相应调整 $\alpha$。标准的约定是假定 $\sum_{1}^{N} f_j(x_{ij}) = 0\;\forall j$——即各函数在数据上的均值为零。容易看出，在这种情形下有 $\hat{\alpha} = \mathrm{ave}(y_i)$。在这一限制之外，如果输入取值矩阵还（其第 $ij$ 个元素为 $x_{ij}$）列满秩，则式 (9.7) 为严格凸准则，且极小值点唯一。若该矩阵奇异，则各分量 $f_j$ 的\emph{线性部分}无法唯一确定（而非线性部分可以！）（Buja 等，1989）。
+
+此外，存在一种简单的迭代过程可用于求得该解。我们令 $\hat{\alpha} = \mathrm{ave}(y_i)$，且此后保持不变。我们将三次平滑样条 $\mathcal{S}_j$ 作用于目标 $\{y_i - \hat{\alpha} - \sum_{k \neq j} \hat{f}_k(x_{ik})\}_1^N$（视其为 $x_{ij}$ 的函数），以获得新的估计值 $\hat{f}_j$。对每个预测变量依次执行这一步，并在计算 $y_i - \hat{\alpha} - \sum_{k \neq j} \hat{f}_k(x_{ik})$ 时使用其余函数当前的估计值 $\hat{f}_k$。这一过程持续进行，直至各估计值 $\hat{f}_j$ 趋于稳定。该过程详见算法 9.1，称为\term{向后拟合}{backfitting}，所得拟合类似于线性模型中的多重回归。
+
+\begin{algobox}{算法 9.1}{加性模型的向后拟合算法}
+\begin{enumerate}
+  \item 初始化：$\hat{\alpha} = \frac{1}{N} \sum_{1}^{N} y_i$，$\hat{f}_j \equiv 0,\ \forall i, j$。
+  \item 循环 $j = 1, 2, \ldots, p, \ldots, 1, 2, \ldots, p, \ldots$，
+  \begin{align*}
+    \hat{f}_j &\leftarrow \mathcal{S}_j \left[ \{ y_i - \hat{\alpha} - \sum_{k \neq j} \hat{f}_k(x_{ik}) \}_1^N \right], \\
+    \hat{f}_j &\leftarrow \hat{f}_j - \frac{1}{N} \sum_{i=1}^{N} \hat{f}_j(x_{ij}).
+  \end{align*}
+  直至各函数 $\hat{f}_j$ 的变化小于预先设定的阈值。
+\end{enumerate}
+\end{algobox}
+
+原则上，算法 9.1 第 (2) 步中的第二步并非必需，因为对零均值响应作平滑样条拟合所得结果的均值仍为零（习题 9.1）。在实践中，机器舍入可能导致漂移，因此建议进行这一调整。
+
+只需指定恰当的平滑算子 $\mathcal{S}_j$，上述算法便能以完全相同的方式适用于其他拟合方法：
+\begin{itemize}
+  \item 其他单变量回归平滑器，例如局部多项式回归和核方法；
+  \item 线性回归算子，可生成多项式拟合、分段常数拟合、参数样条拟合、级数拟合及 Fourier 拟合；
+  \item 更复杂的算子，例如用于二阶或更高阶交互作用的曲面平滑器，或用于季节效应的周期平滑器。
+\end{itemize}
+如果我们仅在训练点处考察平滑器 $\mathcal{S}_j$ 的作用，则它可用一个 $N \times N$ 算子矩阵 $\mathbf{S}_j$ 表示（见 5.4.1 节）。类比第 5 章和第 6 章讨论的平滑器自由度，第 $j$ 项的自由度可（近似）计算为 $\mathrm{df}_j = \mathrm{trace}[\mathbf{S}_j] - 1$。
+
+\begin{supnote}[补充理解：中心化约束、$\hat{\alpha} = \mathrm{ave}(y_i)$ 与 $\mathrm{df}_j = \mathrm{trace}{[\mathbf{S}_j]} - 1$]
+在式 (9.7) 中，对任意常数 $c_j$，将 $f_j$ 改为 $f_j + c_j$、同时将 $\alpha$ 改为 $\alpha - \sum_{j=1}^{p} c_j$，拟合值与曲率惩罚（仅依赖 $f_j''$）均不变；不加约束时常数可在 $\alpha$ 与各 $f_j$ 间任意挪动，参数不可识别。施加中心化约束 $\sum_{i=1}^{N} f_j(x_{ij}) = 0\ (\forall j)$ 后，将式 (9.7) 对 $\alpha$ 求导置零，得 $\sum_{i=1}^{N} y_i - N\hat{\alpha} - \sum_{j=1}^{p}\sum_{i=1}^{N} f_j(x_{ij}) = 0$，末项为零，立即解出 $\hat{\alpha} = \mathrm{ave}(y_i)$。由 5.4.1 节式 (5.16)，单个平滑器的有效自由度 $\mathrm{trace}[\mathbf{S}_j]$ 已含截距（常数）方向的 $1$ 个自由度（如简单线性回归为 $2$）；加性模型中全局截距由 $\alpha$ 统一吸收，中心化消去了各 $f_j$ 的常数项，故每项扣去 $1$ 得 $\mathrm{df}_j = \mathrm{trace}[\mathbf{S}_j] - 1$（线性项为 $1$），全模型总有效自由度约为 $1 + \sum_{j=1}^{p} \mathrm{df}_j$。
+\end{supnote}
+
+对于一大类线性平滑器 $\mathbf{S}_j$，向后拟合等价于求解某一线性方程组的 Gauss--Seidel 算法。细节见习题 9.2。
+
+\begin{supfig}{向后拟合怎样一轮轮“分账”}
+\supgraphic[0.98]{S12-backfit.pdf}
+南非心脏病数据，以收缩压 sbp 为响应变量，按算法 9.1 手写向后拟合，每一项用 df = 4 的平滑样条。代码见 \texttt{code/S12\_supfig\_data.R}。
+\begin{itemize}[leftmargin=1.5em]
+  \item 左图：模型 sbp $\sim f(\text{age}) + f(\text{adiposity})$ 中年龄项的逐轮变化。第 1 轮时 $f_{\text{adiposity}}$ 还是 0，年龄项就是 sbp 对年龄的单独平滑，最老与最年轻者相差 26.9 mmHg。随后几轮，年龄项把和 adiposity 共有的那部分让出去，依次变为 22.2、20.1 mmHg，第 25 轮收敛到 18.3 mmHg。这与线性回归里“调整混杂”是一回事：年龄的斜率单独回归时为 0.545，加入 adiposity 后为 0.382 mmHg/岁。
+  \item 右图：每轮前后拟合值的变化（对数尺度）。两个预测变量越相关，每轮能“分清”的越少，收敛越慢。变化降到第 1 轮的千分之一，相关系数 0.10 的一对（age 与 alcohol）用了 4 轮，0.63 的一对（age 与 adiposity）8 轮，0.72 的一对（obesity 与 adiposity）12 轮。完全共线时，两项怎样分账就无法确定了。
+\end{itemize}
+\end{supfig}
+
+对于 logistic 回归模型和其他广义加性模型，恰当的准则是惩罚对数似然。为将其最大化，需将向后拟合过程与似然最大化算法结合使用。在广义线性模型中，最大化对数似然常用的 Newton--Raphson 过程可改写为 IRLS（迭代加权最小二乘）算法。该算法反复将工作响应变量对协变量作加权线性回归；每次回归得到一组新的参数估计值，进而生成新的工作响应与权重，如此迭代进行（见 4.4.1 节）。在广义加性模型中，只需将加权线性回归替换为加权向后拟合算法即可。我们在下文针对 logistic 回归更详细地介绍该算法，更一般的讨论则见 Hastie 与 Tibshirani（1990）第 6 章。

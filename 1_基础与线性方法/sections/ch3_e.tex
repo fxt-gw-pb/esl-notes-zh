@@ -1,0 +1,205 @@
+\subsection{收缩方法}
+
+通过保留一部分预测变量而舍弃其余变量，子集选择得到的模型易于解释，预测误差也可能低于全模型。然而，由于它是一个离散过程——变量要么保留，要么舍弃——它往往具有高方差，因此不能降低全模型的预测误差。收缩方法更加连续，不会那么严重地受到高变异的影响。
+
+\subsubsection{岭回归}
+
+岭回归通过对回归系数的大小施加惩罚来收缩系数。岭回归系数使如下惩罚残差平方和最小：
+\begin{equation}
+  \hat{\beta}^{\mathrm{ridge}} = \operatorname*{argmin}_{\beta} \left\{ \sum_{i=1}^{N} \Big( y_i - \beta_0 - \sum_{j=1}^{p} x_{ij}\beta_j \Big)^2 + \lambda \sum_{j=1}^{p} \beta_j^2 \right\}. \tag{3.41}
+\end{equation}
+这里 $\lambda \ge 0$ 是控制收缩程度的复杂度参数：$\lambda$ 越大，收缩程度越大。系数向零收缩（也向彼此收缩）。以参数平方和作为惩罚的思想也用于神经网络中，在那里称为\term{权重衰减}{weight decay}（第 11 章）。
+
+岭回归问题还有一种等价写法：
+\begin{equation}
+  \begin{aligned}
+    \hat{\beta}^{\mathrm{ridge}} ={} & \operatorname*{argmin}_{\beta} \sum_{i=1}^{N} \Big( y_i - \beta_0 - \sum_{j=1}^{p} x_{ij}\beta_j \Big)^2, \\
+    \text{满足 }\, & \sum_{j=1}^{p} \beta_j^2 \le t,
+  \end{aligned} \tag{3.42}
+\end{equation}
+这种写法显式地给出了对参数大小的约束。式 (3.41) 中的参数 $\lambda$ 与式 (3.42) 中的参数 $t$ 之间存在一一对应关系。当线性回归模型中存在许多相关变量时，它们的系数往往难以准确确定，且表现出高方差。某个变量上极大的正系数，可能会被与其相关的另一变量上同样极大的负系数抵消。如式 (3.42) 那样对系数大小施加约束，即可缓解这一问题。
+
+\begin{supderiv}[补充推导（选读）：岭回归惩罚形式 (3.41) 与约束形式 (3.42) 的等价性]
+对参数向量 $\beta = (\beta_0, \beta_1, \dots, \beta_p)^T \in \mathbb{R}^{p+1}$，记式 (3.2) 的残差平方和 $\mathrm{RSS}(\beta) = \sum_{i=1}^{N}\big(y_i - \beta_0 - \sum_{j=1}^{p} x_{ij}\beta_j\big)^2$ 与惩罚函数 $P(\beta) = \sum_{j=1}^{p} \beta_j^2$。二者在 $\mathbb{R}^{p+1}$ 上均为可微凸函数。
+
+第一步，由式 (3.41) 推得式 (3.42)。任取 $\lambda \ge 0$，设 $\hat{\beta}$ 为式 (3.41) 的极小点，并令 $t = P(\hat{\beta}) = \sum_{j=1}^{p} \hat{\beta}_j^2$。对任意满足约束 $P(\beta) \le t$ 的 $\beta \in \mathbb{R}^{p+1}$：
+\begin{align*}
+\mathrm{RSS}(\hat{\beta}) + \lambda t
+&= \mathrm{RSS}(\hat{\beta}) + \lambda P(\hat{\beta}) \tag*{\small （代入 $t = P(\hat{\beta})$）} \\
+&\le \mathrm{RSS}(\beta) + \lambda P(\beta) \tag*{\small （$\hat{\beta}$ 最小化式 (3.41)）} \\
+&\le \mathrm{RSS}(\beta) + \lambda t. \tag*{\small （$\lambda \ge 0$ 且 $P(\beta) \le t$）}
+\end{align*}
+两边同减 $\lambda t$ 得 $\mathrm{RSS}(\hat{\beta}) \le \mathrm{RSS}(\beta)$，因此 $\hat{\beta}$ 是式 (3.42) 在该 $t$ 下的最优解。
+
+第二步，由式 (3.42) 推得式 (3.41)。任取 $t > 0$，点 $\beta = 0$ 满足严格不等式 $P(0) = 0 < t$（即 Slater 条件成立）。对于凸优化问题 $\min_\beta \mathrm{RSS}(\beta)$（约束 $P(\beta) - t \le 0$），Karush--Kuhn--Tucker（KKT）条件是全局最优的充要条件：$\hat{\beta}$ 为式 (3.42) 的解当且仅当存在 Lagrange 乘子 $\lambda \ge 0$ 使
+\begin{align*}
+\nabla\mathrm{RSS}(\hat{\beta}) + \lambda\nabla P(\hat{\beta}) &= 0, \tag*{\small （驻点条件）} \\
+P(\hat{\beta}) &\le t, \tag*{\small （原始可行性）} \\
+\lambda\big(P(\hat{\beta}) - t\big) &= 0. \tag*{\small （互补松弛条件）}
+\end{align*}
+因 $\lambda \ge 0$，$\mathrm{RSS}(\beta) + \lambda P(\beta)$ 是 $\mathbb{R}^{p+1}$ 上的可微凸函数，驻点条件 $\nabla\big[\mathrm{RSS}(\hat{\beta}) + \lambda P(\hat{\beta})\big] = 0$ 足以保证 $\hat{\beta}$ 为式 (3.41) 在该 $\lambda$ 下的全局极小点。
+
+第三步，说明 $\lambda$ 与 $t$ 的对应范围（假定 $\mathbf{X}$ 列满秩，无约束最小二乘解 $\hat{\beta}^{\mathrm{ls}}$ 唯一）。若 $t \ge P(\hat{\beta}^{\mathrm{ls}}) = \sum_{j=1}^{p} (\hat{\beta}_j^{\mathrm{ls}})^2$，则 $\hat{\beta}^{\mathrm{ls}}$ 已满足约束且使 $\mathrm{RSS}(\beta)$ 达无约束全局极小，所有这样的 $t$ 都对应 $\lambda = 0$。当 $0 < t < P(\hat{\beta}^{\mathrm{ls}})$ 时，若 $\lambda = 0$ 则驻点条件迫使 $\hat{\beta} = \hat{\beta}^{\mathrm{ls}}$，与 $P(\hat{\beta}) \le t$ 矛盾，故必有 $\lambda > 0$，再由互补松弛条件知约束取紧：$P(\hat{\beta}) = t$。（$\|\hat{\beta}^{\mathrm{ridge}}\|$ 随 $\lambda \to 0$ 单调递增的性质见习题 3.19，由此保证在 $0 < t < \sum_{j=1}^{p} (\hat{\beta}_j^{\mathrm{ls}})^2$ 上 $\lambda > 0$ 与 $t$ 严格一一对应；此外，将 $P(\beta)$ 换为凸函数 $\sum_{j=1}^{p} |\beta_j|$，由凸优化强对偶性同理可得 lasso 式 (3.51) 与式 (3.52) 的等价性。）
+\end{supderiv}
+
+岭回归的解在输入缩放下并非等变的，因此在求解式 (3.41) 之前通常先将输入标准化。此外，注意到截距 $\beta_0$ 未纳入惩罚项中。若对截距施加惩罚，所得方法就会依赖于 $Y$ 的原点选取；即给每个目标 $y_i$ 加上常数 $c$ 后，预测值并不会简单地平移同样的量 $c$。可以证明（习题 3.5），使用\term{中心化}{centered}后的输入重新参数化——将每个 $x_{ij}$ 替换为 $x_{ij} - \bar{x}_j$——之后，式 (3.41) 的解可分解为两部分。我们用 $\bar{y} = \frac{1}{N} \sum_{1}^{N} y_i$ 估计 $\beta_0$。其余系数则使用中心化后的 $x_{ij}$，由无截距的岭回归估计得到。下文假定已完成这一中心化，因此输入矩阵 $\mathbf{X}$ 有 $p$ 列（而非 $p + 1$ 列）。
+
+将式 (3.41) 中的准则写成矩阵形式，
+\begin{equation}
+  \mathrm{RSS}(\lambda) = (\mathbf{y} - \mathbf{X}\beta)^T(\mathbf{y} - \mathbf{X}\beta) + \lambda\beta^T\beta, \tag{3.43}
+\end{equation}
+容易看出，岭回归的解为
+\begin{equation}
+  \hat{\beta}^{\mathrm{ridge}} = (\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I})^{-1}\mathbf{X}^T\mathbf{y}, \tag{3.44}
+\end{equation}
+其中 $\mathbf{I}$ 是 $p \times p$ 单位矩阵。注意到选用二次惩罚 $\beta^T\beta$ 时，岭回归解依然是 $\mathbf{y}$ 的线性函数。该解在求逆之前，先向 $\mathbf{X}^T\mathbf{X}$ 的对角线元素加上一个正常数。即便 $\mathbf{X}^T\mathbf{X}$ 不满秩，这一做法也能使问题变得非奇异；这也是岭回归最初被引入统计学时的主要动机（Hoerl 与 Kennard，1970）。传统的岭回归介绍通常直接从定义式 (3.44) 出发。我们选择通过式 (3.41) 和式 (3.42) 来引出它，因为它们能更深入地揭示其作用机制。
+
+图 3.8 展示了前列腺癌例子的岭回归系数估计，以惩罚 $\lambda$ 所隐含的\term{有效自由度}{effective degrees of freedom}$\mathrm{df}(\lambda)$ 为横轴绘制（定义见式 (3.50)）。在标准正交输入的情形下，岭回归估计只是最小二乘估计的按比例缩放版本，即 $\hat{\beta}^{\mathrm{ridge}} = \hat{\beta}/(1 + \lambda)$。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-8.pdf}   % book: Figure 3.8
+  \caption{调节参数 $\lambda$ 变化时，前列腺癌例子的岭回归系数剖面。各系数以有效自由度 $\mathrm{df}(\lambda)$ 为横轴绘制。在交叉验证选定的 $\mathrm{df} = 5.0$ 处画有一条竖线。}
+\end{figure}
+
+若选取合适的先验分布，岭回归也可作为后验分布的均值或众数导出。具体而言，设 $y_i \sim N(\beta_0 + x_i^T\beta, \sigma^2)$，且各参数 $\beta_j$ 相互独立地服从 $N(0, \tau^2)$。则假定 $\tau^2$ 与 $\sigma^2$ 已知时，$\beta$ 的（负）对数后验密度等于式 (3.41) 中花括号内的表达式，其中 $\lambda = \sigma^2/\tau^2$（习题 3.6）。因此，岭回归估计是后验分布的众数；又由于该分布为 Gaussian 分布，它同时也是后验均值。
+
+中心化输入矩阵 $\mathbf{X}$ 的\term{奇异值分解}{singular value decomposition, SVD}为我们进一步理解岭回归的本质提供了洞见。这一分解在分析许多统计方法时极为有用。$N \times p$ 矩阵 $\mathbf{X}$ 的 SVD 具有如下形式：
+\begin{equation}
+  \mathbf{X} = \mathbf{U}\mathbf{D}\mathbf{V}^T. \tag{3.45}
+\end{equation}
+这里 $\mathbf{U}$ 和 $\mathbf{V}$ 分别是 $N \times p$ 和 $p \times p$ 正交矩阵，其中 $\mathbf{U}$ 的各列张成 $\mathbf{X}$ 的列空间，$\mathbf{V}$ 的各列张成 $\mathbf{X}$ 的行空间。$\mathbf{D}$ 是 $p \times p$ 对角矩阵，其对角元素 $d_1 \ge d_2 \ge \cdots \ge d_p \ge 0$ 称为 $\mathbf{X}$ 的奇异值。若有一个或多个 $d_j = 0$，则 $\mathbf{X}$ 是奇异的。
+
+利用奇异值分解，经过一定化简，我们可以将最小二乘拟合向量写作
+\begin{align}
+  \mathbf{X}\hat{\beta}^{\mathrm{ls}} &= \mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y} \notag \\
+  &= \mathbf{U}\mathbf{U}^T\mathbf{y}. \tag{3.46}
+\end{align}
+注意到 $\mathbf{U}^T\mathbf{y}$ 是 $\mathbf{y}$ 关于标准正交基 $\mathbf{U}$ 的坐标。同时注意它与式 (3.33) 的相似性：$\mathbf{Q}$ 和 $\mathbf{U}$ 通常是 $\mathbf{X}$ 列空间的两个不同正交基（习题 3.8）。
+
+现在，岭回归的解为
+\begin{align}
+  \mathbf{X}\hat{\beta}^{\mathrm{ridge}} &= \mathbf{X}(\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I})^{-1}\mathbf{X}^T\mathbf{y} \notag \\
+  &= \mathbf{U}\,\mathbf{D}(\mathbf{D}^2 + \lambda\mathbf{I})^{-1}\mathbf{D}\,\mathbf{U}^T\mathbf{y} \notag \\
+  &= \sum_{j=1}^{p} \mathbf{u}_j \frac{d_j^2}{d_j^2 + \lambda} \mathbf{u}_j^T\mathbf{y}, \tag{3.47}
+\end{align}
+其中 $\mathbf{u}_j$ 为 $\mathbf{U}$ 的各列。注意到由于 $\lambda \ge 0$，我们有 $d_j^2/(d_j^2 + \lambda) \le 1$。与线性回归类似，岭回归计算 $\mathbf{y}$ 关于标准正交基 $\mathbf{U}$ 的坐标。随后，它将这些坐标按因子 $d_j^2/(d_j^2 + \lambda)$ 收缩。这意味着，$d_j^2$ 越小的基向量，其对应坐标受到的收缩程度越大。
+
+\begin{supderiv}[补充推导：用奇异值分解推导最小二乘拟合 (3.46) 与岭回归拟合 (3.47)]
+按原书设定，中心化后的 $N \times p$ 矩阵 $\mathbf{X}$（$N \ge p$）具有奇异值分解 (3.45)：$\mathbf{X} = \mathbf{U}\mathbf{D}\mathbf{V}^T$。其中 $\mathbf{U} \in \mathbb{R}^{N \times p}$ 的各列标准正交，满足 $\mathbf{U}^T\mathbf{U} = \mathbf{I}$（$\mathbf{I}$ 为 $p \times p$ 单位矩阵；当 $N > p$ 时 $\mathbf{U}\mathbf{U}^T \neq \mathbf{I}_N$，$\mathbf{I}_N$ 为 $N \times N$ 单位矩阵）；$\mathbf{V} \in \mathbb{R}^{p \times p}$ 为方阵正交矩阵，满足 $\mathbf{V}^T\mathbf{V} = \mathbf{V}\mathbf{V}^T = \mathbf{I}$ 且 $\mathbf{V}^{-1} = \mathbf{V}^T$；$\mathbf{D} = \mathrm{diag}(d_1, \dots, d_p)$ 为对角矩阵（$\mathbf{D}^T = \mathbf{D}$）。
+
+先由式 (3.45) 计算 $\mathbf{X}^T\mathbf{X}$（即下文式 (3.48)）：
+\begin{align*}
+\mathbf{X}^T\mathbf{X}
+&= (\mathbf{U}\mathbf{D}\mathbf{V}^T)^T(\mathbf{U}\mathbf{D}\mathbf{V}^T) \tag*{\small （代入式 (3.45)）} \\
+&= \mathbf{V}\mathbf{D}^T\mathbf{U}^T\mathbf{U}\mathbf{D}\mathbf{V}^T \tag*{\small （乘积转置规则）} \\
+&= \mathbf{V}\mathbf{D}\mathbf{I}\mathbf{D}\mathbf{V}^T = \mathbf{V}\mathbf{D}^2\mathbf{V}^T. \tag*{\small （$\mathbf{D}^T = \mathbf{D}$ 且 $\mathbf{U}^T\mathbf{U} = \mathbf{I}$）}
+\end{align*}
+
+第一步，推导最小二乘拟合 (3.46)。假定 $\mathbf{X}$ 列满秩，即全部 $d_j > 0$，从而 $\mathbf{D}$ 与 $\mathbf{X}^T\mathbf{X}$ 均可逆，且 $(\mathbf{X}^T\mathbf{X})^{-1} = (\mathbf{V}\mathbf{D}^2\mathbf{V}^T)^{-1} = (\mathbf{V}^T)^{-1}\mathbf{D}^{-2}\mathbf{V}^{-1} = \mathbf{V}\mathbf{D}^{-2}\mathbf{V}^T$。代入拟合向量：
+\begin{align*}
+\mathbf{X}\hat{\beta}^{\mathrm{ls}}
+&= \mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y} \tag*{\small （最小二乘拟合值）} \\
+&= (\mathbf{U}\mathbf{D}\mathbf{V}^T)(\mathbf{V}\mathbf{D}^{-2}\mathbf{V}^T)(\mathbf{V}\mathbf{D}\mathbf{U}^T)\mathbf{y} \tag*{\small （代入 $\mathbf{X}$、$\mathbf{X}^T$ 与 $(\mathbf{X}^T\mathbf{X})^{-1}$）} \\
+&= \mathbf{U}\mathbf{D}(\mathbf{V}^T\mathbf{V})\mathbf{D}^{-2}(\mathbf{V}^T\mathbf{V})\mathbf{D}\mathbf{U}^T\mathbf{y} \tag*{\small （矩阵乘法结合律）} \\
+&= \mathbf{U}\mathbf{D}\mathbf{D}^{-2}\mathbf{D}\mathbf{U}^T\mathbf{y} \tag*{\small （$\mathbf{V}^T\mathbf{V} = \mathbf{I}$）} \\
+&= \mathbf{U}\mathbf{U}^T\mathbf{y}. \tag*{\small （$\mathbf{D}\mathbf{D}^{-2}\mathbf{D} = \mathbf{I}$，即式 (3.46)）}
+\end{align*}
+
+第二步，推导岭回归拟合 (3.47)。对 $\lambda > 0$，利用 $\mathbf{I} = \mathbf{V}\mathbf{V}^T$ 提出 $\mathbf{V}$ 与 $\mathbf{V}^T$：
+\begin{align*}
+\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I}
+&= \mathbf{V}\mathbf{D}^2\mathbf{V}^T + \lambda\mathbf{V}\mathbf{V}^T \tag*{\small （代入 $\mathbf{X}^T\mathbf{X} = \mathbf{V}\mathbf{D}^2\mathbf{V}^T$ 与 $\mathbf{I} = \mathbf{V}\mathbf{V}^T$）} \\
+&= \mathbf{V}(\mathbf{D}^2 + \lambda\mathbf{I})\mathbf{V}^T. \tag*{\small （矩阵乘法分配律）}
+\end{align*}
+对角矩阵 $\mathbf{D}^2 + \lambda\mathbf{I}$ 的第 $j$ 个对角元为 $d_j^2 + \lambda \ge \lambda > 0$，因此即使部分 $d_j = 0$（$\mathbf{X}$ 秩亏），$\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I}$ 仍严格正定可逆，其逆为
+\[
+(\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I})^{-1} = \mathbf{V}(\mathbf{D}^2 + \lambda\mathbf{I})^{-1}\mathbf{V}^T.
+\]
+（对一般 $N, p$ 与非零 $u \in \mathbb{R}^p$，直接检验二次型亦有 $u^T(\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I})u = \|\mathbf{X}u\|^2 + \lambda\|u\|^2 > 0$，故在 $p > N$ 时 $\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I}$ 同样可逆。）将上述逆矩阵代入岭回归拟合：
+\begin{align*}
+\mathbf{X}\hat{\beta}^{\mathrm{ridge}}
+&= \mathbf{X}(\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I})^{-1}\mathbf{X}^T\mathbf{y} \tag*{\small （代入式 (3.44)）} \\
+&= (\mathbf{U}\mathbf{D}\mathbf{V}^T)\big[\mathbf{V}(\mathbf{D}^2 + \lambda\mathbf{I})^{-1}\mathbf{V}^T\big](\mathbf{V}\mathbf{D}\mathbf{U}^T)\mathbf{y} \tag*{\small （代入 SVD 与逆矩阵）} \\
+&= \mathbf{U}\,\mathbf{D}(\mathbf{D}^2 + \lambda\mathbf{I})^{-1}\mathbf{D}\,\mathbf{U}^T\mathbf{y}. \tag*{\small （两处 $\mathbf{V}^T\mathbf{V} = \mathbf{I}$ 消去）}
+\end{align*}
+中间矩阵 $\mathbf{D}(\mathbf{D}^2 + \lambda\mathbf{I})^{-1}\mathbf{D} = \mathrm{diag}\!\left(\frac{d_1^2}{d_1^2 + \lambda}, \dots, \frac{d_p^2}{d_p^2 + \lambda}\right)$ 为对角矩阵，而 $\mathbf{U}^T\mathbf{y}$ 的第 $j$ 个分量为 $\mathbf{u}_j^T\mathbf{y}$。将 $\mathbf{U}$ 按列写为 $[\mathbf{u}_1, \dots, \mathbf{u}_p]$ 并做分块乘法：
+\begin{align*}
+\mathbf{U}\,\mathbf{D}(\mathbf{D}^2 + \lambda\mathbf{I})^{-1}\mathbf{D}\,\mathbf{U}^T\mathbf{y}
+&= \begin{bmatrix} \mathbf{u}_1 & \cdots & \mathbf{u}_p \end{bmatrix}
+   \begin{bmatrix}
+     \dfrac{d_1^2}{d_1^2 + \lambda}\,\mathbf{u}_1^T\mathbf{y} \\[6pt]
+     \vdots \\[4pt]
+     \dfrac{d_p^2}{d_p^2 + \lambda}\,\mathbf{u}_p^T\mathbf{y}
+   \end{bmatrix} \tag*{\small （对角矩阵乘列向量 $\mathbf{U}^T\mathbf{y}$）} \\
+&= \sum_{j=1}^{p} \mathbf{u}_j \frac{d_j^2}{d_j^2 + \lambda} \mathbf{u}_j^T\mathbf{y}. \tag*{\small （按列分块矩阵乘法，即式 (3.47)）}
+\end{align*}
+（若 $N < p$，对 $\mathbf{X}$ 取紧致奇异值分解，只需将上式求和上限改为 $\min(N, p)$。）
+由此还可直接读出后文的式 (3.50)：对 $\mathbf{H}_\lambda = \mathbf{U}\,\mathbf{D}(\mathbf{D}^2 + \lambda\mathbf{I})^{-1}\mathbf{D}\,\mathbf{U}^T$ 用迹的循环性质和 $\mathbf{U}^T\mathbf{U} = \mathbf{I}$，$\mathrm{tr}(\mathbf{H}_\lambda) = \sum_{j} d_j^2/(d_j^2 + \lambda)$。每一项随 $\lambda$ 增大而严格减小，$\lambda \to 0$ 时趋于 1（$d_j > 0$），$\lambda \to \infty$ 时趋于 0，所以 $\mathrm{df}(\lambda)$ 从 $p$ 单调降到 0。
+\end{supderiv}
+
+$d_j^2$ 较小意味着什么？中心化矩阵 $\mathbf{X}$ 的 SVD 是表示 $\mathbf{X}$ 中各变量\term{主成分}{principal components}的另一种方式。样本协方差矩阵由 $\mathbf{S} = \mathbf{X}^T\mathbf{X}/N$ 给出，从式 (3.45) 我们有
+\begin{equation}
+  \mathbf{X}^T\mathbf{X} = \mathbf{V}\mathbf{D}^2\mathbf{V}^T, \tag{3.48}
+\end{equation}
+这正是 $\mathbf{X}^T\mathbf{X}$ 的\term{特征分解}{eigen decomposition}（在相差因子 $N$ 的意义下，也是 $\mathbf{S}$ 的特征分解）。特征向量 $v_j$（$\mathbf{V}$ 的各列）也称为 $\mathbf{X}$ 的\emph{主成分}（或 Karhunen--Loeve）方向。第一主成分方向 $v_1$ 具有如下性质：在 $\mathbf{X}$ 各列的所有归一化线性组合中，$\mathbf{z}_1 = \mathbf{X}v_1$ 具有最大的样本方差。容易看出，这一样本方差为
+\begin{equation}
+  \mathrm{Var}(\mathbf{z}_1) = \mathrm{Var}(\mathbf{X}v_1) = \frac{d_1^2}{N}, \tag{3.49}
+\end{equation}
+而且事实上，$\mathbf{z}_1 = \mathbf{X}v_1 = \mathbf{u}_1 d_1$。派生变量 $\mathbf{z}_1$ 称为 $\mathbf{X}$ 的第一主成分，因此 $\mathbf{u}_1$ 是归一化的第一主成分。后续各主成分 $\mathbf{z}_j$ 在与先前主成分保持正交的约束下，具有最大方差 $d_j^2/N$。相反，最后一个主成分具有\emph{最小}方差。因此，较小的奇异值 $d_j$ 对应于 $\mathbf{X}$ 列空间中方差较小的方向，而岭回归正是在这些方向上收缩得最多。
+
+图 3.9 展示了二维空间中若干数据点的主成分。如果我们考虑在这一区域上拟合一个线性曲面（$Y$ 轴垂直于纸面伸出），数据的分布形态使我们在长方向上比短方向上能更准确地确定其梯度。岭回归可以防范在短方向上估计梯度时可能出现的高方差。其中的隐含假定是：响应变量倾向于在输入方差较大的方向上变化最大。这一假定通常是合理的，因为研究中选取预测变量往往正是因为它们随响应变量而变化；但一般而言，这一假定未必成立。
+
+\begin{supderiv}[补充推导：由奇异值分解推导主成分方向与最大样本方差性质 (3.48)--(3.49)]
+矩阵 $\mathbf{X} \in \mathbb{R}^{N \times p}$ 已按列中心化，即 $\mathbf{1}^T\mathbf{X} = 0$（$\mathbf{1}$ 为全 $1$ 的 $N$ 维列向量）。对任意单位向量 $v \in \mathbb{R}^p$（$\|v\|^2 = v^T v = 1$），线性组合 $\mathbf{X}v$ 的样本均值为 $\frac{1}{N}\mathbf{1}^T\mathbf{X}v = 0$，因此其样本方差（以 $N$ 为分母，与原书 $\mathbf{S} = \mathbf{X}^T\mathbf{X}/N$ 一致）为
+\[
+\mathrm{Var}(\mathbf{X}v) = \frac{1}{N}\|\mathbf{X}v\|^2 = \frac{1}{N}\,v^T\mathbf{X}^T\mathbf{X}v = v^T\mathbf{S}v.
+\]
+
+第一步，证明第一主成分方向 $v_1$ 最大化 $\mathrm{Var}(\mathbf{X}v)$ 并导出式 (3.49)。由奇异值分解 (3.45) 得 $\mathbf{X}^T\mathbf{X} = \mathbf{V}\mathbf{D}^2\mathbf{V}^T$（式 (3.48)），其中 $\mathbf{V} = [v_1, \dots, v_p]$ 为 $p \times p$ 正交矩阵（$\mathbf{V}^T\mathbf{V} = \mathbf{V}\mathbf{V}^T = \mathbf{I}$），奇异值满足 $d_1 \ge d_2 \ge \cdots \ge d_p \ge 0$。对任意单位向量 $v \in \mathbb{R}^p$，令 $c = \mathbf{V}^T v = (c_1, \dots, c_p)^T$，则 $v = \mathbf{V}c$ 且 $\|c\|^2 = c^T c = v^T\mathbf{V}\mathbf{V}^T v = v^T v = 1$。代入 $\mathrm{Var}(\mathbf{X}v)$：
+\begin{align*}
+\mathrm{Var}(\mathbf{X}v)
+&= \frac{1}{N}\,v^T\mathbf{V}\mathbf{D}^2\mathbf{V}^T v \tag*{\small （代入式 (3.48)）} \\
+&= \frac{1}{N}\,c^T\mathbf{D}^2 c \tag*{\small （代入 $c = \mathbf{V}^T v$）} \\
+&= \frac{1}{N}\sum_{j=1}^{p} d_j^2 c_j^2 \tag*{\small （$\mathbf{D}^2 = \mathrm{diag}(d_1^2, \dots, d_p^2)$）} \\
+&\le \frac{d_1^2}{N}\sum_{j=1}^{p} c_j^2 = \frac{d_1^2}{N}. \tag*{\small （$d_j \le d_1$ 且 $\sum_{j=1}^{p} c_j^2 = 1$）}
+\end{align*}
+当 $v = v_1$（对应 $c_1 = 1$，其余 $c_j = 0$）时上界取等，即得式 (3.49)：$\mathrm{Var}(\mathbf{z}_1) = \mathrm{Var}(\mathbf{X}v_1) = d_1^2/N$。
+
+第二步，验证 $\mathbf{z}_j = \mathbf{X}v_j = \mathbf{u}_j d_j$ 与各主成分的正交性。记 $e_j \in \mathbb{R}^p$ 为第 $j$ 个标准单位向量（第 $j$ 个分量为 $1$，其余为 $0$）。由 $\mathbf{V}^T\mathbf{V} = \mathbf{I}$ 知 $\mathbf{V}^T v_j = e_j$，于是
+\begin{align*}
+\mathbf{z}_j = \mathbf{X}v_j
+&= \mathbf{U}\mathbf{D}\mathbf{V}^T v_j \tag*{\small （代入式 (3.45)）} \\
+&= \mathbf{U}\mathbf{D}e_j \tag*{\small （$\mathbf{V}^T v_j = e_j$）} \\
+&= \mathbf{U}(d_j e_j) = \mathbf{u}_j d_j. \tag*{\small （$\mathbf{D}$ 为对角矩阵，$\mathbf{U}e_j = \mathbf{u}_j$）}
+\end{align*}
+特别地，$\mathbf{z}_1 = \mathbf{X}v_1 = \mathbf{u}_1 d_1$。对 $k \neq j$，因 $\mathbf{U}^T\mathbf{U} = \mathbf{I}$，有 $\langle \mathbf{z}_k, \mathbf{z}_j \rangle = d_k d_j \mathbf{u}_k^T\mathbf{u}_j = 0$，故 $\mathbf{z}_1, \dots, \mathbf{z}_p$ 两两正交。
+
+第三步，证明后续主成分的最大方差性质。对 $j \ge 2$，设单位向量 $v = \mathbf{V}c$ 满足 $\mathbf{X}v$ 与前 $j - 1$ 个主成分正交，即 $\langle \mathbf{z}_k, \mathbf{X}v \rangle = 0$（$k = 1, \dots, j - 1$）。展开该正交条件：
+\begin{align*}
+0 = \langle \mathbf{z}_k, \mathbf{X}v \rangle
+&= (\mathbf{X}v_k)^T(\mathbf{X}v) = v_k^T\mathbf{V}\mathbf{D}^2\mathbf{V}^T v \tag*{\small （代入式 (3.48)）} \\
+&= e_k^T\mathbf{D}^2 c = d_k^2 c_k. \tag*{\small （$\mathbf{V}^T v_k = e_k$ 与 $c = \mathbf{V}^T v$）}
+\end{align*}
+由此对所有 $k = 1, \dots, j - 1$ 均有 $d_k^2 c_k^2 = 0$，从而
+\begin{align*}
+\mathrm{Var}(\mathbf{X}v)
+&= \frac{1}{N}\sum_{k=j}^{p} d_k^2 c_k^2 \tag*{\small （前 $j - 1$ 项均为 $0$）} \\
+&\le \frac{d_j^2}{N}\sum_{k=j}^{p} c_k^2 \le \frac{d_j^2}{N}\sum_{k=1}^{p} c_k^2 = \frac{d_j^2}{N}. \tag*{\small （$d_k \le d_j\ (k \ge j)$ 且 $\|c\|^2 = 1$）}
+\end{align*}
+取 $v = v_j$ 满足正交约束并使上界取等，故 $\mathbf{z}_j = \mathbf{X}v_j$ 在与前 $j - 1$ 个主成分正交的线性组合中具有最大样本方差 $d_j^2/N$。
+\end{supderiv}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-9.pdf}   % book: Figure 3.9
+  \caption{若干输入数据点的主成分。最大主成分是使投影数据方差最大的方向，最小主成分是使该方差最小的方向。岭回归将 $\mathbf{y}$ 投影到这些主成分上，随后相比高方差成分，对低方差成分的系数收缩得更多。}
+\end{figure}
+
+在图 3.7 中，我们以如下量为横轴绘制了预测误差估计值：
+\begin{align}
+  \mathrm{df}(\lambda) &= \mathrm{tr}[\mathbf{X}(\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I})^{-1}\mathbf{X}^T] \notag \\
+  &= \mathrm{tr}(\mathbf{H}_\lambda) \notag \\
+  &= \sum_{j=1}^{p} \frac{d_j^2}{d_j^2 + \lambda}. \tag{3.50}
+\end{align}
+这一关于 $\lambda$ 的单调递减函数是岭回归拟合的\emph{有效自由度}。通常在包含 $p$ 个变量的线性回归拟合中，拟合的自由度为 $p$，即自由参数的个数。其思想在于，尽管岭回归拟合中的全部 $p$ 个系数均非零，但它们是在由 $\lambda$ 控制的约束下拟合得到的。注意到当 $\lambda = 0$（无正则化）时有 $\mathrm{df}(\lambda) = p$，而当 $\lambda \to \infty$ 时 $\mathrm{df}(\lambda) \to 0$。当然，截距始终还对应一个额外的自由度，只是事先已将其去除。这一定义的动机将在 3.4.4 节和 7.4--7.6 节中更详细地说明。在图 3.7 中，最小值出现在 $\mathrm{df}(\lambda) = 5.0$ 处。表 3.3 表明，岭回归略微降低了全最小二乘估计的测试误差。

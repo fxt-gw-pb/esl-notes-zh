@@ -1,0 +1,9 @@
+% S08 节末：自测（5.1–5.5 节）。样条在临床研究中的用法见第 5 章章末的配套译读（Harrell RMS 2.4 节），这里不另设延伸框。
+\begin{selftest}[自测与动手（5.1--5.5 节）]
+先自己做，再看书末附录的提示。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item \textbf{理论}：平滑样条 (5.9) 中，$\lambda \to \infty$ 和 $\lambda \to 0$ 时 $\mathrm{df}_\lambda$ 分别趋于多少，拟合各是什么样子？为什么 $\lambda$ 再大，得到的也是一条斜线而不是一条水平线？
+  \item \textbf{动手}：在骨密度数据（\texttt{bone}，只取男生）上，用 \texttt{smooth.spline(age, spnbmd, cv = TRUE)} 以留一交叉验证选 $\mathrm{df}_\lambda$；再对 \texttt{lm(spnbmd \textasciitilde{} ns(age, df = k))}，$k = 3, \ldots, 15$，用 10 折交叉验证选 $k$。两种方法选出的自由度相差多少？把两条拟合曲线画在一起，看哪里不同。
+  \item \textbf{迁移到医学数据}：一篇论文把年龄按四分位数分成 4 组放进 logistic 回归，报告各组相对最低组的比值比。审稿人建议改用 \texttt{ns(age, df = 4)}。用本节的概念比较两种做法：各用几个自由度，组内或结点之间分别假设了什么，两端的行为如何。改用样条后，结果应该怎样画、怎样报告？
+\end{enumerate}
+\end{selftest}

@@ -1,0 +1,10 @@
+% 第 5 章习题解答提要：只写标“推荐”的几道，每道几句思路（见 STYLE.md 第 6 节末）
+\subsection*{第 5 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[5.4] $X < \xi_1$ 时只剩 $\sum_{j} \beta_j X^j$，要线性就得 $\beta_2 = \beta_3 = 0$。$X > \xi_K$ 时把 $\sum_k \theta_k (X - \xi_k)^3$ 展开，$X^3$、$X^2$ 的系数分别是 $\sum_k \theta_k$ 和 $-3\sum_k \theta_k \xi_k$，令它们为 0。用这两个约束消去 $\theta_{K-1}$、$\theta_K$，整理成 $d_k(X) - d_{K-1}(X)$ 的组合，就是 (5.4)--(5.5)。
+  \item[5.7] (a) 分部积分两次：边界项因 $g''(a) = g''(b) = 0$ 消失；$g'''$ 在每个区间上是常数，剩下的和式含 $h(x_{j+1}) - h(x_j)$，而插值条件给出 $h(x_j) = 0$。(b) 展开 $\int (g'' + h'')^2$，交叉项由 (a) 为 0，故 $\int \tilde{g}''^2 \ge \int g''^2$；取等号要求 $h$ 是线性函数，又在 $N \ge 2$ 个点上为 0，只能 $h \equiv 0$。(c) 任取一个候选函数，换成在 $x_i$ 处与它取值相同的自然三次样条：残差平方和不变，罚项不增，所以极小值点必是自然三次样条。
+  \item[5.9] 从式 (5.14) 出发，$x_i$ 互异时 $\mathbf{N}$ 是可逆方阵，把 $\mathbf{N}$ 和 $\mathbf{N}^T$ 移进逆号：$\mathbf{S}_\lambda = \{\mathbf{N}^{-T}(\mathbf{N}^T\mathbf{N} + \lambda\symbf{\Omega}_N)\mathbf{N}^{-1}\}^{-1} = (\mathbf{I} + \lambda\mathbf{K})^{-1}$，其中 $\mathbf{K} = \mathbf{N}^{-T}\symbf{\Omega}_N\mathbf{N}^{-1}$，与 $\lambda$ 无关。
+  \item[5.10] $\hat{f}_\lambda(x_0) = n(x_0)^T(\mathbf{N}^T\mathbf{N} + \lambda\symbf{\Omega}_N)^{-1}\mathbf{N}^T\mathbf{y}$ （$n(x_0)$ 是各基函数在 $x_0$ 处的值）是 $\mathbf{y}$ 的线性组合 $s(x_0)^T\mathbf{y}$，所以方差为 $\sigma^2\|s(x_0)\|^2$，偏倚为 $f(x_0) - s(x_0)^T\mathbf{f}$。作图时固定 $x$，按 (5.22) 反复生成 $\mathbf{y}$ 并拟合，逐点取均值和分位数；可与 5.5.2 节的补充图（$\pm 2$ SE 带的覆盖率）对照着看。
+  \item[5.13] 先说明加入 $(x_0, \hat{f}_\lambda(x_0))$ 后拟合不变：新点上残差为 0，而对任何候选函数，新的目标函数都不小于原来的。把它用在去掉第 $i$ 个点的拟合上，取 $x_0 = x_i$，得 $\hat{f}^{(-i)}(x_i) = \sum_{j \ne i} S_\lambda(i, j)y_j + S_\lambda(i, i)\hat{f}^{(-i)}(x_i)$，解出 $y_i - \hat{f}^{(-i)}(x_i) = (y_i - \hat{f}_\lambda(x_i))/(1 - S_\lambda(i, i))$，即 (5.27)。
+  \item[5.15] (a)(b) 由 (5.45)，$K(\cdot, x_i) = \sum_j \gamma_j\phi_j(x_i)\phi_j$，系数为 $\gamma_j\phi_j(x_i)$，代入内积 $\sum_j c_j d_j/\gamma_j$ 即得。(c) 由内积的双线性和 (b)，$J(g) = \boldsymbol{\alpha}^T\mathbf{K}\boldsymbol{\alpha}$。(d) $\rho$ 与各 $K(\cdot, x_i)$ 正交，由 (a) 得 $\rho(x_i) = 0$，损失项不变；而 $J(g + \rho) = J(g) + J(\rho) \ge J(g)$。这就是表示定理 (5.50)。
+\end{description}

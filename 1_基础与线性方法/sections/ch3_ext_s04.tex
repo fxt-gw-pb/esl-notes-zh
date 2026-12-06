@@ -1,0 +1,25 @@
+% 第 3 章章末（S04）：延伸、自测与动手（3.5–3.9 节）。3.1–3.4 节的自测由 S03 负责。
+\begin{extbox}[延伸：样本量小时，收缩并不可靠（Van Calster 等，2020；Riley 等，2021）]
+本章的岭回归、lasso、主成分回归和偏最小二乘，都要用交叉验证选调节参数。临床预测模型的方法学文献常建议：样本量小、候选预测变量多时，用这类收缩或惩罚方法来对付过拟合。两项研究专门检验了这条建议。
+
+Van Calster 等（2020）模拟二分类结局的 logistic 模型，比较极大似然估计与几种收缩方法（整体收缩、岭回归、lasso、自适应 lasso、Firth 校正），主要看校准斜率（斜率小于 1 说明预测过于极端）。结论有三条：平均而言，收缩确实改善了校准斜率；但校准斜率在不同样本之间的变异往往比极大似然还大；估计出的收缩量与实际需要的收缩量通常\emph{负}相关（Firth 校正例外），也就是越需要收缩的数据集，收缩得反而越不够。作者因此认为，收缩方法解决不了样本量小或每个变量对应的事件数少的问题。
+
+Riley 等（2021）用实例和模拟考察了整体收缩、岭回归、lasso 和弹性网，发现调节参数本身的估计有很大的不确定性；开发数据的有效样本量小、模型的 Cox--Snell $R^2$ 低时尤其严重，可能使模型在新个体上明显校准失准。他们的建议是：惩罚方法不是“万能许可”，最好在样本量足够大（满足为控制过拟合而设计的样本量计算）时使用。
+
+下图用 prostate 训练集（67 例）看同一现象。数据不变，只把 10 折交叉验证的随机分折方式换 200 种（代码 \texttt{code/supfig\_S04.py}）。岭回归的 df 取整数网格（同图 3.7）：按一倍标准误规则，选出 df $=3$、4、5 的分别有 48、134、18 种，与图 3.7 相同的 df $=5$ 只占 18 种；按 CV 误差最小，选出的 df 在 6 到 8 之间。lasso 按一倍标准误规则选入的变量数在 2 到 5 之间，选 4 个（表 3.3 的结果）的只有 37 种。表 3.3 报告的只是其中一次分折的结果。
+\supgraphic[0.9]{S04-cv-variability.pdf}
+
+\textbf{文献}　Van Calster B, van Smeden M, De Cock B, Steyerberg EW. Regression shrinkage methods for clinical prediction models do not guarantee improved performance: simulation study. \emph{Statistical Methods in Medical Research}, 2020, 29(11): 3166--3178.
+Riley RD, Snell KIE, Martin GP, et al. Penalization and shrinkage methods produced unreliable clinical prediction models especially when sample size was small. \emph{Journal of Clinical Epidemiology}, 2021, 132: 88--96.
+
+本章末另有两份配套译读：CASI 第 7 章从经验贝叶斯的角度讲 James--Stein 估计与岭回归，SLS 第 2 章系统讲 lasso。
+\end{extbox}
+
+\begin{selftest}[自测与动手（3.5--3.9 节）]
+先自己做，再看书末附录的提示。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item \textbf{理论}　（原书习题 3.29）对单个变量 $X$ 做参数为 $\lambda$ 的岭回归，得系数 $a$。加入一个完全相同的副本 $X^*=X$ 后重新拟合，两个系数是否相等？各是多少？与习题 3.28 中 lasso 的情形比较，这说明两种惩罚对高度相关的变量有什么不同？
+  \item \textbf{动手}　按式 (3.84) 写出 lasso 的坐标下降，从 $\lambda_{\max}$ 开始，在一列递减的 $\lambda$ 上用热启动算出整条路径。在 prostate 数据上与 \texttt{glmnet} 或 \texttt{lars}（\texttt{type = "lasso"}）的结果对照，并记下每个 $\lambda$ 上用了几轮循环。
+  \item \textbf{迁移到医学数据}　某研究想用 40 个彼此高度相关的血液生化指标预测 eGFR，共 120 例。(a) 研究者用主成分回归，按“前 $M$ 个主成分解释了 90\% 的输入方差”来定 $M$，这样可能出什么问题？(b) 这些指标按器官系统分成 6 组，临床希望一组指标要么整组进入模型，要么整组不进，该用什么准则？(c) 如果只有 60 例，交叉验证选出的调节参数可靠吗？
+\end{enumerate}
+\end{selftest}

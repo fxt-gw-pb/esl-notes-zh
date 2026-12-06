@@ -1,0 +1,642 @@
+% C11：CS229 讲义第 5–6 章 核方法与支持向量机（5.1–5.4、6.5–6.8 全译；放第 12 章末）
+\compstart{CS229 讲义第 5–6 章}{核方法与支持向量机}{Kernel Methods; Support Vector Machines}
+
+\begin{supnote}[导读]
+\textbf{出处}：Andrew Ng \& Tengyu Ma, \emph{CS229 Lecture Notes}（斯坦福大学，2023 年 6 月版），第 5 章（核方法，第 48--58 页）和第 6 章（支持向量机，第 59--78 页）。
+
+\textbf{收了哪些}：第 5 章 5.1--5.4 节、第 6 章 6.5--6.8 节全译。第 6 章章首和 6.1--6.4 节不收，它们与 ESL 4.5.2 节、12.2 节重复：6.1 节从“离决策边界越远，分类越有把握”引出间隔；6.2 节约定类别取 $y \in \{-1, 1\}$，分类器写成 $w^T x + b$，截距 $b$ 与 $w$ 分开写；6.3 节定义\emph{函数间隔} $\hat{\gamma}^{(i)} = y^{(i)}(w^T x^{(i)} + b)$ 和\emph{几何间隔} $\gamma^{(i)} = \hat{\gamma}^{(i)} / \|w\|$（点到超平面的带符号距离，即 ESL 式 (4.46) 的左边），前者随 $(w, b)$ 同乘一个常数而变，后者不变；6.4 节把“使最小几何间隔最大”通过令函数间隔为 1 化成 $\min \frac{1}{2}\|w\|^2$，约束 $y^{(i)}(w^T x^{(i)} + b) \ge 1$，即 ESL 式 (4.48)，与 ESL 式 (12.4) 等价，6.6 节开头的式 (6.8) 就是它。
+
+\textbf{为什么读}：ESL 12.2--12.3 节直接写出 Lagrange 原问题函数、Wolfe 对偶和 KKT 条件，没有交代这套工具从哪里来；核函数怎样保证对应一个特征空间，ESL 放在 5.8 节用再生核 Hilbert 空间讲，篇幅短、门槛高；对偶问题实际怎样求解，ESL 只讲了路径算法（12.3.5 节）。CS229 这两章正好补上这三处：5.3 节从最小二乘的梯度下降出发，一步步推出核技巧；5.4 节证明核矩阵必须半正定；6.5 节讲一般的 Lagrange 对偶和 KKT 条件；6.8 节讲 libsvm 等软件用的 SMO 算法。
+
+\textbf{与 ESL 的对应}：
+\begin{itemize}[leftmargin=1.5em]
+  \item CS229 5.1--5.3 节 ↔ ESL 5.8 节（式 (5.48)--(5.50)）、12.3.1 节（式 (12.19)--(12.21)）和 12.3.7 节（回归与核，式 (12.46)--(12.49)）。两条路得到同一个结论：解可以写成 $\sum_i \beta_i K(x^{(i)}, x)$ 的形式［CS229 式 (5.12)，ESL 式 (5.50)］。ESL 靠表示定理；CS229 靠一个更初等的观察：梯度下降从 $\theta = 0$ 出发，每一步都只加上 $\phi(x^{(i)})$ 的线性组合，所以 $\theta$ 始终在这些向量张成的空间里［式 (5.6)--(5.7)］。
+  \item CS229 5.4 节 ↔ ESL 12.3.1 节式 (12.22) 的三种核和 5.8 节的正定核。CS229 给出了“核矩阵对称半正定”这一必要条件的完整证明。
+  \item CS229 6.5 节 ↔ ESL 4.5.2 节式 (4.49)--(4.53) 和 12.2.1 节式 (12.9)--(12.16) 背后的理论：弱对偶 $d^* \le p^*$，凸问题加上严格可行时的强对偶 $d^* = p^*$，以及 KKT 条件。
+  \item CS229 6.6 节 ↔ ESL 4.5.2 节：可分情形下的同一套推导，式 (6.10)、(6.11)、(6.12) 依次对应 ESL 式 (4.50)、(4.51)、(4.52)。把式 (6.12) 和 (6.15) 中的内积换成核，就是 ESL 12.3.1 节的式 (12.19)、(12.21) 和 (12.24)。
+  \item CS229 6.7 节 ↔ ESL 12.2.1 节：同一个问题，CS229 式 (6.16)--(6.18) 是 ESL 式 (12.14)--(12.16) 按 $\alpha_i$ 取值分三类的写法。
+  \item CS229 6.8 节（SMO）是 ESL 没有的内容。
+\end{itemize}
+
+\textbf{记号}：
+\begin{itemize}[leftmargin=1.5em]
+  \item 第 $i$ 个样本写上标 $x^{(i)}$、$y^{(i)}$，共 $n$ 个样本，输入为 $d$ 维；ESL 写下标 $x_i$，样本量 $N$，维数 $p$。
+  \item 分类器 $w^T x + b$ ↔ ESL 的 $x^T \beta + \beta_0$；特征映射 $\phi(x)$ ↔ ESL 的 $h(x)$。5.2 节里 $\phi$ 映到 $\mathbb{R}^p$，这个 $p$ 是特征维数，不是 ESL 的输入维数。
+  \item 同一字母两用：5.2--5.3 节的 $\alpha$ 是梯度下降的学习率，6.5 节起的 $\alpha_i$ 是 Lagrange 乘子（与 ESL 相同）；5.3 节的 $\beta_i$ 是 $\theta$ 的表示系数（相当于 ESL 式 (5.50) 的 $\alpha_i$），6.5 节的 $\beta_i$ 是等式约束的乘子，都不是 ESL 的回归系数 $\beta$。
+  \item 6.7 节说的“$\ell_1$ 正则化”指对松弛变量之和 $\sum_i \xi_i$ 加罚（即合页损失，ESL 式 (12.25)），对 $w$ 的罚仍是 $\frac{1}{2}\|w\|^2$，不是 lasso 那样对系数加 $\ell_1$ 罚。
+  \item 6.7 节的乘子 $r_i$ ↔ ESL 式 (12.12) 的 $\mu_i$；对偶目标 $W(\alpha)$ ↔ ESL 的 $L_D$［式 (12.13)］。CS229 求最大值时用“坐标上升”，ESL 3.8.6 节求最小值时叫“坐标下降”，是同一种算法。
+  \item Gaussian 核 $\exp(-\|x - z\|^2 / (2\sigma^2))$ 即 ESL 式 (12.22) 的径向基核，$\gamma = 1/(2\sigma^2)$。5.4 节的 $K \ge 0$ 指核矩阵半正定，不是每个元素非负。
+\end{itemize}
+
+\textbf{原书疑误}：15 处已在脚注或图注里说明。正文已改正的 8 处：5.4 节末的一句残句略去；6.5 节 $d^*$ 定义中的 $\theta_{\mathcal{D}}(w)$ 应为 $\theta_{\mathcal{D}}(\alpha, \beta)$，式 (6.7) 漏下标 $i$，脚注里 Rockafellar 拼错；式 (6.11) 漏负号；6.7 节目标函数下的 $\min_{\gamma, w, b}$ 应为 $\min_{\xi, w, b}$，“$\xi > 0$”漏下标，Lagrange 函数里的 $x^T w$ 漏上标 $(i)$。照原书加说明的 7 处：5.3 节“每次更新 $O(n)$”的含义；5.4 节多项式核默认 $c \ge 0$，$\binom{d+k}{k}$ 维与前面 13 维例子的口径不同（两条）；5.4 节所说的“Mercer 定理”的通常名称；6.5 节严格可行条件漏了等式约束；6.6 节末“下一节把核用到分类问题中”与现在的章节顺序不符；6.8.2 节插图里直线的斜率。另有几处英文排印小问题（6.6 节标题“option reading”、“primary and dual variables”、6.8 节“some subject of the $\alpha_i$'s”等），按原意译出，不另出注。
+
+\textbf{与医学的联系}：
+\begin{itemize}[leftmargin=1.5em]
+  \item SVM 和核方法常用于影像组学、基因表达谱等变量很多的分类问题。变量数大于样本量时，线性核一般就能把训练集完全分开，这时错误率往往对 $C$ 不太敏感（ESL 18.3.3 节）；样本量一般或改用非线性核时，$C$ 和核参数要一起用交叉验证选（12.3.5 节的补充图，卷一第 7 章）。
+  \item SVM 输出的 $w^T x + b$ 不是概率。用于临床风险预测时，要另做校准（常用 Platt 缩放：在验证集上对 $w^T x + b$ 拟合一个 logistic 回归），SVM 输出与概率的差别见 12.3.2 节末的补充图，校准的评价见卷一末专题“模型性能的评价与验证”（Steyerberg 第 15 章）。
+  \item 生物统计里核矩阵还有另一种用法：把它当作随机效应的协方差矩阵，在线性混合模型里用方差成分的得分检验来检验一组基因（一条通路、一个基因区域）的总体效应。这就是最小二乘核机器回归（Liu、Lin、Ghosh，2007，\emph{Biometrics} 63: 1079--1088）和遗传关联研究常用的 SKAT（Wu 等，2011，\emph{Am J Hum Genet} 89: 82--93）。同一个 $K$，SVM 拿它做预测，SKAT 拿它做检验。
+  \item 5.4 节末的字符串核说明，核也是把领域知识放进模型的一种方式：蛋白质序列、DNA 序列、病程记录都可以设计专门的核，只要核矩阵半正定。
+\end{itemize}
+
+\textbf{怎么读}：读完 ESL 12.2--12.3 节以后读，约 2 小时。5.3 节和 6.5 节是重点，5.3 节后附一张补充图，说明不加罚的核化 LMS 为什么要早停；6.6、6.7 节可以对照 ESL 4.5.2 节和 12.2.1 节快读；6.8 节先看思路，再看节末的补充推导和补充图。
+\end{supnote}
+
+
+\compsub{CS229 5.1}{特征映射}
+
+回顾在线性回归的讨论中，我们曾考虑根据房屋居住面积（记为 $x$）预测房价（记为 $y$）的问题，并对训练数据拟合了关于 $x$ 的线性函数。如果用 $x$ 的\emph{非线性}函数能更准确地表示房价 $y$ 呢？这时，我们需要比线性模型表达能力更强的模型族。
+
+我们先考虑拟合三次函数 $y = \theta_3 x^3 + \theta_2 x^2 + \theta_1 x + \theta_0$。事实上，可以把这个三次函数看作另一组特征变量（定义见下）上的线性函数。具体而言，定义函数 $\phi : \mathbb{R} \to \mathbb{R}^4$ 为
+\begin{equation}
+  \phi(x) =
+  \begin{bmatrix}
+    1 \\
+    x \\
+    x^2 \\
+    x^3
+  \end{bmatrix}
+  \in \mathbb{R}^4. \tag{CS229 5.1}
+\end{equation}
+
+设 $\theta \in \mathbb{R}^4$ 为以 $\theta_0, \theta_1, \theta_2, \theta_3$ 为分量的向量。于是我们可以将这个关于 $x$ 的三次函数改写为：
+\[
+  \theta_3 x^3 + \theta_2 x^2 + \theta_1 x + \theta_0 = \theta^T \phi(x)
+\]
+因此，变量 $x$ 的三次函数可以看作变量 $\phi(x)$ 上的线性函数。为区分这两组变量，在核方法的语境中，我们将“原始”输入值称为问题的输入\term{属性}{attributes}（此处即居住面积 $x$）。
+将原始输入映射到一组新量 $\phi(x)$ 后，我们称这些新量为\term{特征}{features}变量。（遗憾的是，不同作者在不同语境下会用不同的术语来称呼这两者。）我们称 $\phi$ 为\term{特征映射}{feature map}，它将属性映射为特征。
+
+\compsub{CS229 5.2}{带特征的 LMS（最小均方）}
+
+下面我们推导用于拟合模型 $\theta^T \phi(x)$ 的梯度下降算法。首先回顾，对于拟合 $\theta^T x$ 的普通最小二乘问题，批量梯度下降的更新规则为（推导见 CS229 讲义第 1 章）：
+\begin{align}
+  \theta &:= \theta + \alpha \sum_{i=1}^n \left(y^{(i)} - h_\theta(x^{(i)})\right) x^{(i)} \notag \\
+         &:= \theta + \alpha \sum_{i=1}^n \left(y^{(i)} - \theta^T x^{(i)}\right) x^{(i)}. \tag{CS229 5.2}
+\end{align}
+
+设 $\phi : \mathbb{R}^d \to \mathbb{R}^p$ 为特征映射，它将属性 $x$（位于 $\mathbb{R}^d$ 中）映射为 $\mathbb{R}^p$ 中的特征 $\phi(x)$。（在上一小节的引入示例中，$d = 1$ 且 $p = 4$。）现在我们的目标是拟合函数 $\theta^T \phi(x)$，其中 $\theta$ 是 $\mathbb{R}^p$ 而非 $\mathbb{R}^d$ 中的向量。将上述算法中出现的所有 $x^{(i)}$ 替换为 $\phi(x^{(i)})$，即可得到新的更新规则：
+\begin{equation}
+  \theta := \theta + \alpha \sum_{i=1}^n \left(y^{(i)} - \theta^T \phi(x^{(i)})\right) \phi(x^{(i)}) \tag{CS229 5.3}
+\end{equation}
+类似地，相应的随机梯度下降更新规则为
+\begin{equation}
+  \theta := \theta + \alpha \left(y^{(i)} - \theta^T \phi(x^{(i)})\right) \phi(x^{(i)}) \tag{CS229 5.4}
+\end{equation}
+
+\compsub{CS229 5.3}{带核技巧的 LMS}
+
+当特征 $\phi(x)$ 维数很高时，上述梯度下降更新或随机梯度更新的计算代价会很高。例如，考虑将式 (5.1) 中的特征映射直接推广到高维输入 $x$：设 $x \in \mathbb{R}^d$，令 $\phi(x)$ 为由 $x$ 所有次数 $\le 3$ 的单项式构成的向量
+\begin{equation}
+  \phi(x) =
+  \begin{bmatrix}
+    1 \\
+    x_1 \\
+    x_2 \\
+    \vdots \\
+    x_1^2 \\
+    x_1 x_2 \\
+    x_1 x_3 \\
+    \vdots \\
+    x_2 x_1 \\
+    \vdots \\
+    x_1^3 \\
+    x_1^2 x_2 \\
+    \vdots
+  \end{bmatrix}. \tag{CS229 5.5}
+\end{equation}
+特征 $\phi(x)$ 的维数为 $d^3$ 量级。\footnote{此处为简便起见，我们纳入了所有单项式并允许重复（例如，$x_1 x_2 x_3$ 与 $x_2 x_3 x_1$ 均出现在 $\phi(x)$ 中）。因此，$\phi(x)$ 中共有 $1 + d + d^2 + d^3$ 个分量。}在计算上，这是一个长到难以承受的向量——当 $d = 1000$ 时，每次更新至少需要计算并存储 $1000^3 = 10^9$ 维向量，比普通最小二乘更新规则 (5.2) 慢 $10^6$ 倍。
+
+乍看之下，每次更新达到 $d^3$ 量级的运行时间和内存开销似乎难以避免，因为向量 $\theta$ 本身的维数就是 $p \approx d^3$，我们可能需要更新并存储 $\theta$ 的每一个分量。然而，下文将介绍核技巧：借助它，我们无需显式存储 $\theta$，运行时间也能显著缩短。
+
+为简便起见，假定初始值设为 $\theta = 0$，并重点考虑迭代更新式 (5.3)。核心观察在于，在任意时刻，$\theta$ 都可以表示为向量 $\phi(x^{(1)}), \dots, \phi(x^{(n)})$ 的线性组合。事实上，这可以用归纳法证明如下。初始化时，$\theta = 0 = \sum_{i=1}^n 0 \cdot \phi(x^{(i)})$。假设在某一时刻，$\theta$ 可表示为
+\begin{equation}
+  \theta = \sum_{i=1}^n \beta_i \phi(x^{(i)}) \tag{CS229 5.6}
+\end{equation}
+其中 $\beta_1, \dots, \beta_n \in \mathbb{R}$。那么我们断言，在下一轮迭代中，$\theta$ 仍然是 $\phi(x^{(1)}), \dots, \phi(x^{(n)})$ 的线性组合，因为
+\begin{align}
+  \theta &:= \theta + \alpha \sum_{i=1}^n \left(y^{(i)} - \theta^T \phi(x^{(i)})\right) \phi(x^{(i)}) \notag \\
+         &= \sum_{i=1}^n \beta_i \phi(x^{(i)}) + \alpha \sum_{i=1}^n \left(y^{(i)} - \theta^T \phi(x^{(i)})\right) \phi(x^{(i)}) \notag \\
+         &= \sum_{i=1}^n \underbrace{\Bigl(\beta_i + \alpha \bigl(y^{(i)} - \theta^T \phi(x^{(i)})\bigr)\Bigr)}_{\text{新的 }\beta_i} \phi(x^{(i)}) \tag{CS229 5.7}
+\end{align}
+你或许已经意识到，我们的总体策略是用一组系数 $\beta_1, \dots, \beta_n$ 隐式表示 $p$ 维向量 $\theta$。为此，我们推导系数 $\beta_1, \dots, \beta_n$ 的更新规则。由上式可得，新的 $\beta_i$ 通过下式依赖于旧的 $\beta_i$：
+\begin{equation}
+  \beta_i := \beta_i + \alpha \left(y^{(i)} - \theta^T \phi(x^{(i)})\right) \tag{CS229 5.8}
+\end{equation}
+此处方程右端仍含有旧的 $\theta$。将 $\theta$ 替换为 $\theta = \sum_{j=1}^n \beta_j \phi(x^{(j)})$，得到
+\[
+  \forall i \in \{1, \dots, n\},\ \beta_i := \beta_i + \alpha \left(y^{(i)} - \sum_{j=1}^n \beta_j \phi(x^{(j)})^T \phi(x^{(i)})\right)
+\]
+我们常将 $\phi(x^{(j)})^T \phi(x^{(i)})$ 改写为 $\langle \phi(x^{(j)}), \phi(x^{(i)}) \rangle$，以强调这是两个特征向量的内积。将各 $\beta_i$ 视为 $\theta$ 的新表示后，我们就把批量梯度下降算法成功转化为迭代更新 $\beta$ 取值的算法。乍看之下，在每次迭代中似乎仍需对每一对 $i, j$ 计算 $\langle \phi(x^{(j)}), \phi(x^{(i)}) \rangle$，每次计算大约需要 $O(p)$ 次运算。但有两个重要性质化解了这一困难：
+\begin{enumerate}
+  \item 我们可以在循环开始前，对每一对 $i, j$ 预先计算两两内积 $\langle \phi(x^{(j)}), \phi(x^{(i)}) \rangle$。
+  \item 对于式 (5.5) 中定义的特征映射 $\phi$（以及许多其他有趣的特征映射），计算 $\langle \phi(x^{(j)}), \phi(x^{(i)}) \rangle$ 可以很高效，并不一定需要显式计算 $\phi(x^{(i)})$。这是因为：
+  \begin{align}
+    \langle \phi(x), \phi(z) \rangle
+    &= 1 + \sum_{i=1}^d x_i z_i + \sum_{i, j \in \{1, \dots, d\}} x_i x_j z_i z_j + \sum_{i, j, k \in \{1, \dots, d\}} x_i x_j x_k z_i z_j z_k \notag \\
+    &= 1 + \sum_{i=1}^d x_i z_i + \left(\sum_{i=1}^d x_i z_i\right)^2 + \left(\sum_{i=1}^d x_i z_i\right)^3 \notag \\
+    &= 1 + \langle x, z \rangle + \langle x, z \rangle^2 + \langle x, z \rangle^3 \tag{CS229 5.9}
+  \end{align}
+  因此，要计算 $\langle \phi(x), \phi(z) \rangle$，我们可以先用 $O(d)$ 时间计算 $\langle x, z \rangle$，再花费常数次运算求出 $1 + \langle x, z \rangle + \langle x, z \rangle^2 + \langle x, z \rangle^3$。
+\end{enumerate}
+
+正如你将看到的，特征之间的内积 $\langle \phi(x), \phi(z) \rangle$ 在此处至关重要。我们将对应于特征映射 $\phi$ 的\term{核}{kernel}定义为映射 $\mathcal{X} \times \mathcal{X} \to \mathbb{R}$ 且满足下式的函数：\footnote{回顾 $\mathcal{X}$ 是输入 $x$ 所在的空间。在本节一直沿用的例子中，$\mathcal{X} = \mathbb{R}^d$。}
+\begin{equation}
+  K(x, z) \triangleq \langle \phi(x), \phi(z) \rangle \tag{CS229 5.10}
+\end{equation}
+
+为总结上述讨论，我们将最终算法写为如下形式：
+
+\par\medskip\noindent\rule{\linewidth}{0.4pt}\par
+\begin{enumerate}
+  \item 对所有 $i, j \in \{1, \dots, n\}$，利用式 (5.9) 计算所有取值 $K(x^{(i)}, x^{(j)}) \triangleq \langle \phi(x^{(i)}), \phi(x^{(j)}) \rangle$。令 $\beta := 0$。
+  \item \textbf{循环：}
+  \begin{equation}
+    \forall i \in \{1, \dots, n\},\ \beta_i := \beta_i + \alpha \left(y^{(i)} - \sum_{j=1}^n \beta_j K(x^{(i)}, x^{(j)})\right) \tag{CS229 5.11}
+  \end{equation}
+  或写成向量记号，设 $K$ 为 $n \times n$ 矩阵，其元素为 $K_{ij} = K(x^{(i)}, x^{(j)})$，则有
+  \[
+    \beta := \beta + \alpha (\vec{y} - K \beta)
+  \]
+\end{enumerate}
+\noindent\rule{\linewidth}{0.4pt}\par\medskip
+
+借助上述算法，我们能够以每次更新 $O(n)$ 的时间高效地更新向量 $\theta$ 的表示 $\beta$。\footnote{译注：照原书。这里的 $O(n)$ 指更新一个 $\beta_i$（核矩阵已预先算好）；按式 (5.11) 把 $n$ 个 $\beta_i$ 都更新一遍要 $O(n^2)$，与特征维数 $p$ 无关。}
+最后，我们还需要证明，仅凭表示 $\beta$ 就足以计算预测值 $\theta^T \phi(x)$。事实上，
+\begin{equation}
+  \theta^T \phi(x) = \sum_{i=1}^n \beta_i \phi(x^{(i)})^T \phi(x) = \sum_{i=1}^n \beta_i K(x^{(i)}, x) \tag{CS229 5.12}
+\end{equation}
+你或许已经意识到，从根本上说，关于特征映射 $\phi(\cdot)$ 所需了解的全部信息，都已蕴含在对应的核函数 $K(\cdot, \cdot)$ 之中。我们将在下一节对此展开讨论。
+
+
+\begin{supnote}[补充理解：式 (5.11) 一直迭代下去会怎样]
+原书的 LMS 没有罚项。把核矩阵分解为 $K = \sum_j \lambda_j u_j u_j^T$（$\lambda_j \ge 0$），由 $\beta := \beta + \alpha(\vec{y} - K\beta)$ 从 $\beta = 0$ 递推 $t$ 步，训练点上的拟合值为
+\[
+  K\beta_t = \sum_j \bigl[1 - (1 - \alpha\lambda_j)^t\bigr] u_j u_j^T \vec{y}
+\]
+（步长满足 $\alpha\lambda_j < 2$ 时收敛）。若 $K$ 可逆，$t \to \infty$ 时方括号都趋于 1，$K\beta_t \to \vec{y}$：训练数据被逐点插值，噪声也一起拟合进去。核岭回归［ESL 式 (12.48)--(12.49)］把方括号换成 $\lambda_j / (\lambda_j + \lambda)$，与 ESL 式 (3.47) 中岭回归的收缩因子同形。两者都保留大特征值方向、压掉小特征值方向，分界大约在 $\lambda_j \approx 1/(\alpha t)$ 和 $\lambda_j \approx \lambda$ 处，所以迭代 $t$ 步大致相当于 $\lambda = 1/(\alpha t)$ 的核岭回归。迭代步数本身就是调节参数，要用验证集或交叉验证来选。
+
+补充图用 40 个点、$\sigma = 0.1$ 的 Gaussian 核、$\alpha = 1/\lambda_{\max}$ 演示。与真函数的均方误差在第 13 步最小（0.023），按 $\lambda = 1/(\alpha t)$ 对应的核岭回归误差曲线形状相近（最小 0.027）。迭代 $10^9$ 步时训练误差降到 0.028，低于噪声方差 0.09，与真函数的误差升到 0.156，是最优时的 7 倍。这里 $K$ 有 20 个特征值小于 $10^{-6}$，这些方向要 $10^7$ 步以上才开始动 (c)，所以实际跑不到插值；但步数越多，拟合越贴近噪声。
+\end{supnote}
+
+\begin{supfig}{核化 LMS 的早停与核岭回归}
+\supgraphic[0.98]{C11-kgd.pdf}
+代码 \texttt{code/supfig\_C11.py}，几秒钟。$y = \sin(2\pi x) + 0.5x\cos(6\pi x) + \varepsilon$，$\varepsilon \sim \mathcal{N}(0, 0.3^2)$，$x$ 在 $(0, 1)$ 上均匀抽 40 个。(a) 训练数据、真函数（点线）和三种拟合。(b) 训练均方误差（虚线）和与真函数的均方误差随迭代步数的变化，核岭回归按 $\lambda = 1/(\alpha t)$ 画在同一横轴上；灰色点线为噪声方差。(c) 各特征值方向在拟合中保留的比例，实线为梯度下降、虚线为核岭回归；底部短竖线为核矩阵的特征值（只画大于 $10^{-12}$ 的）。
+\end{supfig}
+
+\compsub{CS229 5.4}{核的性质}
+
+在上一小节中，我们从一个显式定义的特征映射 $\phi$ 出发，由它导出核函数 $K(x, z) \triangleq \langle \phi(x), \phi(z) \rangle$。随后我们看到，核函数是如此根本：只要定义了核函数，整个训练算法便可完全用核的语言写出，无需提及特征映射 $\phi$；对测试样本 $x$ 的预测也是如此（式 (5.12)）。
+
+因此，人们很自然会想定义其他核函数 $K(\cdot, \cdot)$，并运行算法 (5.11)。注意到算法 (5.11) 并不需要显式访问特征映射 $\phi$，因此我们只需确保特征映射 $\phi$ 存在，未必需要能够将 $\phi$ 显式写出。
+
+什么样的函数 $K(\cdot, \cdot)$ 能对应于某个特征映射 $\phi$？换言之，我们能否判断是否存在某个特征映射 $\phi$，使得对所有 $x, z$ 均有 $K(x, z) = \phi(x)^T \phi(z)$？
+
+如果能给出有效核函数的精确刻画来回答这一问题，我们就能把选择特征映射 $\phi$ 的接口彻底转变为选择核函数 $K$ 的接口。具体而言，我们可以选取一个函数 $K$，验证它满足这一刻画（从而确保存在与 $K$ 对应的特征映射 $\phi$），然后运行更新规则 (5.11)。这样做的好处在于，我们不必能够计算 $\phi$ 或写出其解析形式，只需知道它存在即可。在讨论几个具体的核例子之后，我们将在本小节末尾回答这一问题。
+
+设 $x, z \in \mathbb{R}^d$，先考虑如下定义的函数 $K(\cdot, \cdot)$：
+\[
+  K(x, z) = (x^T z)^2.
+\]
+我们也可以将其写作
+\begin{align*}
+  K(x, z) &= \left( \sum_{i=1}^d x_i z_i \right) \left( \sum_{j=1}^d x_j z_j \right) \\
+          &= \sum_{i=1}^d \sum_{j=1}^d x_i x_j z_i z_j \\
+          &= \sum_{i,j=1}^d (x_i x_j)(z_i z_j)
+\end{align*}
+因此，我们看到 $K(x, z) = \langle \phi(x), \phi(z) \rangle$ 正是对应于如下特征映射 $\phi$ 的核函数（此处以 $d = 3$ 为例）
+\[
+  \phi(x) = \begin{bmatrix}
+    x_1 x_1 \\
+    x_1 x_2 \\
+    x_1 x_3 \\
+    x_2 x_1 \\
+    x_2 x_2 \\
+    x_2 x_3 \\
+    x_3 x_1 \\
+    x_3 x_2 \\
+    x_3 x_3
+  \end{bmatrix}.
+\]
+回到核的计算效率这一视角，注意到计算高维的 $\phi(x)$ 需要 $O(d^2)$ 时间，而求 $K(x, z)$ 只需 $O(d)$ 时间——与输入属性的维数呈线性关系。
+
+再看一个相关的例子，考虑如下定义的 $K(\cdot, \cdot)$：
+\begin{align*}
+  K(x, z) &= (x^T z + c)^2 \\
+          &= \sum_{i,j=1}^d (x_i x_j)(z_i z_j) + \sum_{i=1}^d (\sqrt{2c} x_i)(\sqrt{2c} z_i) + c^2.
+\end{align*}
+（请自行验证。）\footnote{译注：这里默认 $c \ge 0$；$c < 0$ 时 $\sqrt{2c}$ 不是实数，$K$ 也不再半正定。}该函数 $K$ 是对应于如下特征映射的核函数（同样以 $d = 3$ 为例）
+\[
+  \phi(x) = \begin{bmatrix}
+    x_1 x_1 \\
+    x_1 x_2 \\
+    x_1 x_3 \\
+    x_2 x_1 \\
+    x_2 x_2 \\
+    x_2 x_3 \\
+    x_3 x_1 \\
+    x_3 x_2 \\
+    x_3 x_3 \\
+    \sqrt{2c} x_1 \\
+    \sqrt{2c} x_2 \\
+    \sqrt{2c} x_3 \\
+    c
+  \end{bmatrix},
+\]
+且参数 $c$ 控制 $x_i$（一阶）项与 $x_i x_j$（二阶）项之间的相对权重。
+
+更一般地，核 $K(x, z) = (x^T z + c)^k$ 对应一个取值于 $\binom{d+k}{k}$ 维特征空间的特征映射，该空间由所有形如 $x_{i_1} x_{i_2} \ldots x_{i_k}$、阶数不超过 $k$ 的单项式构成。然而，尽管是在这个 $O(d^k)$ 维空间中工作，计算 $K(x, z)$ 仍然只需 $O(d)$ 时间，因此我们从不需要在这个极高维的特征空间中显式表示特征向量。\footnote{译注：$\binom{d+k}{k}$ 是合并重复项后、次数不超过 $k$ 的不同单项式个数，要求 $c > 0$（$c = 0$ 时只剩 $k$ 次项）。上面 $d = 3$、$k = 2$ 的例子把 $x_1 x_2$ 和 $x_2 x_1$ 分开列，共 13 维；合并后是 $\binom{5}{2} = 10$ 维。}
+
+\paragraph{作为相似度度量的核}
+
+现在我们来谈谈对核的一种略有不同的视角。直观上（这种直觉存在一些问题，不过先不必在意），如果 $\phi(x)$ 与 $\phi(z)$ 相距很近，我们可能会预期 $K(x, z) = \phi(x)^T \phi(z)$ 较大。反之，如果 $\phi(x)$ 与 $\phi(z)$ 相距很远——例如彼此几乎正交——那么 $K(x, z) = \phi(x)^T \phi(z)$ 就会很小。因此，我们可以将 $K(x, z)$ 看作对 $\phi(x)$ 与 $\phi(z)$ 相似程度、或对 $x$ 与 $z$ 相似程度的某种度量。
+
+基于这一直觉，假设在你正在处理的某个学习问题中，你想出了某个函数 $K(x, z)$，认为它可能是衡量 $x$ 与 $z$ 相似程度的合理度量。例如，你或许选择了
+\[
+  K(x, z) = \exp\left( - \frac{\|x - z\|^2}{2\sigma^2} \right).
+\]
+这是对 $x$ 与 $z$ 相似度的一个合理度量：当 $x$ 与 $z$ 接近时，它接近于 1；当 $x$ 与 $z$ 相距很远时，它接近于 0。是否存在一个特征映射 $\phi$，使得上述定义的核 $K$ 满足 $K(x, z) = \phi(x)^T \phi(z)$？在这个具体的例子中，答案是肯定的。该核称为 \term{Gaussian 核}{Gaussian kernel}，对应于一个无穷维的特征映射 $\phi$。我们将精确刻画函数 $K$ 需要满足哪些性质，才能成为对应于某个特征映射 $\phi$ 的有效核函数。
+
+\paragraph{有效核的必要条件}
+
+暂且假设 $K$ 确实是对应于某个特征映射 $\phi$ 的有效核，我们先来看看它满足哪些性质。现在考虑任意有限的 $n$ 个点构成的集合（不必是训练集）$\{x^{(1)}, \ldots, x^{(n)}\}$，并定义一个 $n \times n$ 方阵 $K$，使其第 $(i, j)$ 个元素为 $K_{ij} = K(x^{(i)}, x^{(j)})$。该矩阵称为\term{核矩阵}{kernel matrix}。注意到，由于核函数 $K(x, z)$ 与核矩阵 $K$ 之间有显然的紧密联系，我们重载了记号，用 $K$ 同时表示核函数 $K(x, z)$ 与核矩阵 $K$。
+
+现在，如果 $K$ 是有效核，则有 $K_{ij} = K(x^{(i)}, x^{(j)}) = \phi(x^{(i)})^T \phi(x^{(j)}) = \phi(x^{(j)})^T \phi(x^{(i)}) = K(x^{(j)}, x^{(i)}) = K_{ji}$，因而 $K$ 必须是对称的。此外，令 $\phi_k(x)$ 表示向量 $\phi(x)$ 的第 $k$ 个坐标，则对任意向量 $z$，都有
+\begin{align*}
+  z^T K z &= \sum_i \sum_j z_i K_{ij} z_j \\
+          &= \sum_i \sum_j z_i \phi(x^{(i)})^T \phi(x^{(j)}) z_j \\
+          &= \sum_i \sum_j z_i \sum_k \phi_k(x^{(i)}) \phi_k(x^{(j)}) z_j \\
+          &= \sum_k \sum_i \sum_j z_i \phi_k(x^{(i)}) \phi_k(x^{(j)}) z_j \\
+          &= \sum_k \left( \sum_i z_i \phi_k(x^{(i)}) \right)^2 \\
+          &\ge 0.
+\end{align*}
+倒数第二步用到了如下事实：对 $a_i = z_i \phi_k(x^{(i)})$，有 $\sum_{i,j} a_i a_j = (\sum_i a_i)^2$。由于 $z$ 是任意的，这表明 $K$ 是半正定的（$K \ge 0$）。
+
+因此，我们证明了：如果 $K$ 是有效核（即它对应于某个特征映射 $\phi$），那么相应的核矩阵 $K \in \mathbb{R}^{n \times n}$ 是对称半正定的。
+
+\paragraph{有效核的充分条件}
+
+更一般地，上述条件不仅是 $K$ 成为有效核（也称 Mercer 核）的必要条件，而且还是充分条件。以下结果归功于 Mercer。\footnote{许多教材会以涉及 $L^2$ 函数的略复杂形式表述 Mercer 定理，但当输入属性取值于 $\mathbb{R}^d$ 时，此处给出的版本与之等价。}
+
+\medskip
+\noindent\textbf{定理（Mercer）}\quad 设 $K : \mathbb{R}^d \times \mathbb{R}^d \mapsto \mathbb{R}$ 为给定函数。则 $K$ 是有效（Mercer）核的充要条件是：对任意 $\{x^{(1)}, \ldots, x^{(n)}\}$（$n < \infty$），相应的核矩阵都是对称半正定的。\footnote{译注：机器学习文献常把上面的结论称为 Mercer 定理。数学上的说法是：任意有限点集上的核矩阵都对称半正定的函数称为正定核，每个正定核都对应一个再生核 Hilbert 空间（Moore--Aronszajn 定理），特征映射可取 $\phi(x) = K(\cdot, x)$；Mercer 定理本身讲的是连续正定核在紧集上的特征展开，即 ESL 式 (5.45)。两种表述的条件并不相同，原书脚注说它们在 $\mathbb{R}^d$ 上等价，并不严格。}\par
+\medskip
+
+因此，给定一个函数 $K$，除了尝试寻找与之对应的特征映射 $\phi$ 之外，该定理提供了另一种检验它是否为有效核的方法。你还将有机会在习题集 2 中进一步体会这些思想。
+
+在课堂上，我们还简要讨论了另外几个核的例子。例如，考虑数字识别问题：给定一张手写数字（0--9）的图像（$16 \times 16$ 像素），我们要辨认出它是哪一个数字。无论是使用简单的多项式核 $K(x, z) = (x^T z)^k$ 还是 Gaussian 核，SVM 都能在这个问题上取得极佳的表现。这一点尤其令人惊讶，因为输入属性 $x$ 仅仅是由图像像素强度值构成的 256 维向量，系统对视觉没有任何先验知识，甚至不知道哪些像素彼此相邻。我们在课上简要讨论过的另一个例子是：如果待分类的对象 $x$ 是字符串（例如 $x$ 是一列氨基酸，串联起来构成一个蛋白质），那么对大多数学习算法而言，似乎很难构造出一组合理的、“小规模”的特征，尤其是当不同字符串长度各异时。然而，考虑将 $\phi(x)$ 取为一个特征向量，用于统计每个长度为 $k$ 的子串在 $x$ 中出现的次数。如果考虑由英文字母构成的字符串，这样的子串共有 $26^k$ 个。因此，$\phi(x)$ 是一个 $26^k$ 维向量；即使 $k$ 取值适中，这一维数对于高效计算而言恐怕也过于庞大（例如 $26^4 \approx 460000$）。不过，借助（类似动态规划的）字符串匹配算法，可以高效地计算 $K(x, z) = \phi(x)^T \phi(z)$，从而使我们能够在这个 $26^k$ 维特征空间中隐式地工作，而始终无需显式计算该空间中的特征向量。
+
+\paragraph{核方法的应用}
+
+我们已经看到核在线性回归中的应用。在下一部分中，我们将介绍支持向量机，核可以直接应用于其中。事实上，核的思想具有远超线性回归和 SVM 的适用范围。具体而言，如果你有任意一个学习算法，能够仅用输入属性向量之间的内积 $\langle x, z \rangle$ 来写出，那么只要把内积替换为 $K(x, z)$（其中 $K$ 是一个核），就能“神奇地”让你的算法在 $K$ 所对应的高维特征空间中高效工作。例如，可以将这一核技巧应用于感知机，从而导出核感知机算法。我们在本课程后续将看到的许多算法也同样适用于这种方法，它就是通常所称的“核技巧”。\footnote{译注：原书本段第 2 句后多出半句残句“dwell too much longer on it here.”，是旧版讲义改写时留下的，略去不译。}
+
+\medskip\noindent［第 6 章章首和 6.1--6.4 节不收，见导读。］
+
+\compsub{CS229 6.5}{Lagrange 对偶（选读）}
+
+我们先暂且把 SVM 和最大间隔分类器放在一边，来讨论如何求解约束优化问题。
+
+考虑如下形式的问题：
+\[
+  \begin{aligned}
+    \min\nolimits_w \quad & f(w) \\
+    \text{满足} \quad & h_i(w) = 0, \quad i = 1, \ldots, l.
+  \end{aligned}
+\]
+有些读者可能记得如何用 Lagrange 乘子法求解这一问题。（如果之前没有见过，也不必担心。）在此方法中，我们定义 \term{Lagrange 函数}{Lagrangian}为
+\[
+  \mathcal{L}(w, \beta) = f(w) + \sum_{i=1}^{l} \beta_i h_i(w)
+\]
+这里，$\beta_i$ 称为 \term{Lagrange 乘子}{Lagrange multipliers}。随后，我们求出 $\mathcal{L}$ 的偏导数并令其为零：
+\[
+  \frac{\partial \mathcal{L}}{\partial w_i} = 0; \quad \frac{\partial \mathcal{L}}{\partial \beta_i} = 0,
+\]
+然后求解 $w$ 和 $\beta$。
+
+本节中，我们将把这一方法推广到既可含不等式约束也可含等式约束的约束优化问题。受限于时间，我们无法在本课程中对 Lagrange 对偶理论作充分展开，\footnote{有兴趣深入了解这一主题的读者，建议阅读例如 R. T. Rockafellar（1970）（译注：原书误作 Rockarfeller），Convex Analysis，Princeton University Press。}但我们会给出主要思想和结论，随后将其应用于最优间隔分类器的优化问题。
+
+考虑如下问题，我们称之为\term{原优化问题}{primal optimization problem}：
+\[
+  \begin{aligned}
+    \min\nolimits_w \quad & f(w) \\
+    \text{满足} \quad & g_i(w) \le 0, \quad i = 1, \ldots, k \\
+    & h_i(w) = 0, \quad i = 1, \ldots, l.
+  \end{aligned}
+\]
+为求解该问题，我们首先定义\term{广义 Lagrange 函数}{generalized Lagrangian}
+\[
+  \mathcal{L}(w, \alpha, \beta) = f(w) + \sum_{i=1}^{k} \alpha_i g_i(w) + \sum_{i=1}^{l} \beta_i h_i(w).
+\]
+这里，$\alpha_i$ 和 $\beta_i$ 是 Lagrange 乘子。考虑如下量
+\[
+  \theta_{\mathcal{P}}(w) = \max_{\alpha, \beta : \alpha_i \ge 0} \mathcal{L}(w, \alpha, \beta).
+\]
+这里，下标“$\mathcal{P}$”代表“原问题”（primal）。给定某个 $w$。若 $w$ 违反任一原问题约束（即存在某个 $i$，使得 $g_i(w) > 0$ 或 $h_i(w) \ne 0$），则读者应能验证
+\begin{align}
+  \theta_{\mathcal{P}}(w) &= \max_{\alpha, \beta : \alpha_i \ge 0} f(w) + \sum_{i=1}^{k} \alpha_i g_i(w) + \sum_{i=1}^{l} \beta_i h_i(w) \tag{CS229 6.1} \\
+  &= \infty. \tag{CS229 6.2}
+\end{align}
+反之，若对某个具体的 $w$ 值，约束均得到满足，则 $\theta_{\mathcal{P}}(w) = f(w)$。因此，
+\[
+  \theta_{\mathcal{P}}(w) = \begin{cases}
+    f(w) & \text{若 } w \text{ 满足原问题约束} \\
+    \infty & \text{否则}.
+  \end{cases}
+\]
+于是，对所有满足原问题约束的 $w$ 值，$\theta_{\mathcal{P}}$ 与我们问题中的目标函数取值相同；若违反约束，则取正无穷。因此，若我们考虑如下最小化问题
+\[
+  \min_w \theta_{\mathcal{P}}(w) = \min_w \max_{\alpha, \beta : \alpha_i \ge 0} \mathcal{L}(w, \alpha, \beta),
+\]
+就会看到，它与我们最初的原问题是同一个问题（即二者具有相同的解）。为后文使用起见，我们还将目标函数的最优值定义为 $p^* = \min_w \theta_{\mathcal{P}}(w)$，并称之为原问题的\textbf{值}。
+
+现在来看一个略有不同的问题。我们定义
+\[
+  \theta_{\mathcal{D}}(\alpha, \beta) = \min_w \mathcal{L}(w, \alpha, \beta).
+\]
+这里，下标“$\mathcal{D}$”代表“对偶”（dual）。还要注意，在定义 $\theta_{\mathcal{P}}$ 时，我们是关于 $\alpha, \beta$ 优化（最大化）；而在这里，我们是关于 $w$ 最小化。
+
+现在，我们可以提出\term{对偶优化问题}{dual optimization problem}：
+\[
+  \max_{\alpha, \beta : \alpha_i \ge 0} \theta_{\mathcal{D}}(\alpha, \beta) = \max_{\alpha, \beta : \alpha_i \ge 0} \min_w \mathcal{L}(w, \alpha, \beta).
+\]
+该问题与上面给出的原问题完全相同，只是现在“max”和“min”的次序互换了。我们同样定义对偶问题目标函数的最优值为 $d^* = \max_{\alpha, \beta : \alpha_i \ge 0} \theta_{\mathcal{D}}(\alpha, \beta)$。\footnote{译注：原书作 $\theta_{\mathcal{D}}(w)$。}
+
+原问题与对偶问题之间有什么关系？容易证明
+\[
+  d^* = \max_{\alpha, \beta : \alpha_i \ge 0} \min_w \mathcal{L}(w, \alpha, \beta) \le \min_w \max_{\alpha, \beta : \alpha_i \ge 0} \mathcal{L}(w, \alpha, \beta) = p^*.
+\]
+（读者应自行确信这一点；它源于函数的“max min”总是小于或等于其“min max”。）然而，在一定条件下，我们将有
+\[
+  d^* = p^*,
+\]
+从而可以转而求解对偶问题来代替原问题。下面我们来看这些条件是什么。
+
+假设 $f$ 和 $g_i$ 均为凸函数，\footnote{当 $f$ 存在 Hessian 矩阵时，它是凸函数当且仅当该 Hessian 矩阵半正定。例如，$f(w) = w^T w$ 是凸函数；类似地，所有线性（及仿射）函数也都是凸函数。（函数 $f$ 即使不可微也可以是凸的，但这里我们不需要那些更一般的凸性定义。）}且 $h_i$ 均为仿射函数。\footnote{即存在 $a_i$、$b_i$，使得 $h_i(w) = a_i^T w + b_i$。“仿射”的含义与线性相同，只是还允许包含额外的截距项 $b_i$。}进一步假设约束 $g_i$ 是（严格）可行的；这意味着存在某个 $w$，使得对所有 $i$ 都有 $g_i(w) < 0$。\footnote{译注：这就是凸优化里的 Slater 条件；完整的说法还要求这个 $w$ 同时满足所有等式约束 $h_i(w) = 0$。}
+
+在上述假设下，必存在 $w^*, \alpha^*, \beta^*$，使得 $w^*$ 是原问题的解，$\alpha^*, \beta^*$ 是对偶问题的解，且 $p^* = d^* = \mathcal{L}(w^*, \alpha^*, \beta^*)$。此外，$w^*$、$\alpha^*$ 和 $\beta^*$ 满足 \term{Karush--Kuhn--Tucker（KKT）条件}{Karush--Kuhn--Tucker (KKT) conditions}，具体如下：\footnote{译注：式 (6.7) 原书作 $\alpha^* \ge 0$。}
+\begin{align}
+  \frac{\partial}{\partial w_i} \mathcal{L}(w^*, \alpha^*, \beta^*) &= 0, \quad i = 1, \ldots, d \tag{CS229 6.3} \\
+  \frac{\partial}{\partial \beta_i} \mathcal{L}(w^*, \alpha^*, \beta^*) &= 0, \quad i = 1, \ldots, l \tag{CS229 6.4} \\
+  \alpha_i^* g_i(w^*) &= 0, \quad i = 1, \ldots, k \tag{CS229 6.5} \\
+  g_i(w^*) &\le 0, \quad i = 1, \ldots, k \tag{CS229 6.6} \\
+  \alpha_i^* &\ge 0, \quad i = 1, \ldots, k \tag{CS229 6.7}
+\end{align}
+而且，若某组 $w^*, \alpha^*, \beta^*$ 满足 KKT 条件，则它们也是原问题和对偶问题的解。
+
+我们特别关注式 (6.5)，它称为 KKT \term{对偶互补}{dual complementarity}条件。具体而言，它意味着若 $\alpha_i^* > 0$，则 $g_i(w^*) = 0$。（即约束“$g_i(w) \le 0$”是\term{活跃}{active}的，也就是说它取等号而非不等号。）后文中，这将是证明 SVM 仅含少量“支持向量”的关键；在讨论 SMO 算法时，KKT 对偶互补条件还将为我们提供收敛检验。
+
+\compsub{CS229 6.6}{最优间隔分类器：对偶形式（选读）}
+
+\textbf{注：}\emph{优化问题 (6.8) 与优化问题 (6.12) 的等价性，以及式 (6.10) 中原变量与对偶变量之间的关系，是本节最重要的核心要点。}
+
+前文我们提出了如下寻找最优间隔分类器的（原）优化问题：
+\begin{align}
+  \min_{w, b} \quad & \frac{1}{2} \|w\|^2 \tag{CS229 6.8} \\
+  \text{满足} \quad & y^{(i)} (w^T x^{(i)} + b) \ge 1, \quad i = 1, \ldots, n \notag
+\end{align}
+我们可以将约束写为
+\[
+  g_i(w) = -y^{(i)} (w^T x^{(i)} + b) + 1 \le 0.
+\]
+每个训练样本都对应这样一条约束。注意到，由 KKT 对偶互补条件可知，仅对函数间隔恰好等于 1 的训练样本（即对应约束取等号，$g_i(w) = 0$），才有 $\alpha_i > 0$。考虑下图，其中实线表示最大间隔分离超平面。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{cs229-6-1.pdf}   % book: unnumbered figure (page 69)
+  \caption*{\textbf{CS229 插图}\quad（原书第 69 页）}
+\end{figure}
+
+间隔最小的点恰好最靠近决策边界；在这里，它们是三个点（一个负样本和两个正样本），落在与决策边界平行的虚线上。因此，在优化问题的最优解处，只有三个 $\alpha_i$——即对应于这三个训练样本的 $\alpha_i$——非零。这三个点称为该问题中的\textbf{支持向量}。支持向量的个数可以远小于训练集规模，这一事实稍后会派上用场。
+
+我们继续往下看。展望后续，在推导问题的对偶形式时，有一个关键思路需要留意：我们将设法仅用输入特征空间中点与点之间的内积 $\langle x^{(i)}, x^{(j)} \rangle$（可理解为 $(x^{(i)})^T x^{(j)}$）来写出我们的算法。能够用这些内积表达我们的算法，将在我们应用核技巧时起关键作用。
+
+为我们的优化问题构造 Lagrange 函数，我们有：
+\begin{equation}
+  \mathcal{L}(w, b, \alpha) = \frac{1}{2} \|w\|^2 - \sum_{i=1}^{n} \alpha_i \left[ y^{(i)} (w^T x^{(i)} + b) - 1 \right]. \tag{CS229 6.9}
+\end{equation}
+注意到，这里只有“$\alpha_i$”而没有“$\beta_i$”这类 Lagrange 乘子，因为该问题只有不等式约束。
+
+下面我们求该问题的对偶形式。为此，我们需要先关于 $w$ 和 $b$ 最小化 $\mathcal{L}(w, b, \alpha)$（固定 $\alpha$），以得到 $\theta_{\mathcal{D}}$；我们将令 $\mathcal{L}$ 关于 $w$ 和 $b$ 的导数为零来实现这一点。我们有：
+\[
+  \nabla_w \mathcal{L}(w, b, \alpha) = w - \sum_{i=1}^{n} \alpha_i y^{(i)} x^{(i)} = 0
+\]
+这意味着
+\begin{equation}
+  w = \sum_{i=1}^{n} \alpha_i y^{(i)} x^{(i)}. \tag{CS229 6.10}
+\end{equation}
+至于关于 $b$ 的导数，我们得到\footnote{译注：原书式 (6.11) 漏了负号。}
+\begin{equation}
+  \frac{\partial}{\partial b} \mathcal{L}(w, b, \alpha) = -\sum_{i=1}^{n} \alpha_i y^{(i)} = 0. \tag{CS229 6.11}
+\end{equation}
+
+如果将式 (6.10) 中 $w$ 的定义代回 Lagrange 函数（式 (6.9)）并化简，我们得到
+\[
+  \mathcal{L}(w, b, \alpha) = \sum_{i=1}^{n} \alpha_i - \frac{1}{2} \sum_{i, j=1}^{n} y^{(i)} y^{(j)} \alpha_i \alpha_j (x^{(i)})^T x^{(j)} - b \sum_{i=1}^{n} \alpha_i y^{(i)}.
+\]
+但由式 (6.11) 可知，最后一项必为零，于是我们得到
+\[
+  \mathcal{L}(w, b, \alpha) = \sum_{i=1}^{n} \alpha_i - \frac{1}{2} \sum_{i, j=1}^{n} y^{(i)} y^{(j)} \alpha_i \alpha_j (x^{(i)})^T x^{(j)}.
+\]
+回顾一下，上式是通过关于 $w$ 和 $b$ 最小化 $\mathcal{L}$ 得到的。将这一结果与约束 $\alpha_i \ge 0$（这是我们一直有的约束）以及约束 (6.11) 结合起来，我们得到如下对偶优化问题：
+\begin{align}
+  \max_{\alpha} \quad & W(\alpha) = \sum_{i=1}^{n} \alpha_i - \frac{1}{2} \sum_{i, j=1}^{n} y^{(i)} y^{(j)} \alpha_i \alpha_j \langle x^{(i)}, x^{(j)} \rangle \tag{CS229 6.12} \\
+  \text{满足} \quad & \alpha_i \ge 0, \quad i = 1, \ldots, n \notag \\
+                    & \sum_{i=1}^{n} \alpha_i y^{(i)} = 0. \notag
+\end{align}
+
+你应当也能验证，我们的优化问题确实满足使 $p^* = d^*$ 与 KKT 条件（式 (6.3)--(6.7)）成立所需的条件。因此，我们可以求解对偶问题来代替求解原问题。具体而言，上述对偶问题是一个以 $\alpha_i$ 为参数的最大化问题。后文我们将讨论用来求解对偶问题的具体算法；不过，只要我们确实能够求得该问题的解（即找出在约束条件下使 $W(\alpha)$ 最大化的 $\alpha$），就可以利用式 (6.10) 反过来求得作为 $\alpha$ 函数的最优 $w$。求出 $w^*$ 后，考虑原问题，也很容易求出截距项 $b$ 的最优值：
+\begin{equation}
+  b^* = -\frac{\max_{i: y^{(i)} = -1} w^{*T} x^{(i)} + \min_{i: y^{(i)} = 1} w^{*T} x^{(i)}}{2}. \tag{CS229 6.13}
+\end{equation}
+（请自行验证这一结果。）
+
+在继续之前，我们也更仔细地考察式 (6.10)，它用 $\alpha$（的最优值）给出了 $w$ 的最优值。假设我们已经在训练集上拟合了模型参数，现在希望在新的输入点 $x$ 处作预测。此时我们计算 $w^T x + b$，当且仅当该量大于零时预测 $y = 1$。但利用式 (6.10)，该量也可以写成：
+\begin{align}
+  w^T x + b &= \left( \sum_{i=1}^{n} \alpha_i y^{(i)} x^{(i)} \right)^T x + b \tag{CS229 6.14} \\
+            &= \sum_{i=1}^{n} \alpha_i y^{(i)} \langle x^{(i)}, x \rangle + b. \tag{CS229 6.15}
+\end{align}
+因此，一旦我们求得了 $\alpha_i$，为了作预测，我们需要计算的量仅依赖于 $x$ 与训练集中各点之间的内积。此外，我们前文已经看到，除支持向量外，其余 $\alpha_i$ 将全部为零。因此，上述求和中会有许多项为零，我们实际上只需要求出 $x$ 与支持向量（通常只有少数几个）之间的内积，即可计算式 (6.15) 并作出预测。
+
+通过考察该优化问题的对偶形式，我们对问题的结构获得了深刻洞见，并且得以仅用输入特征向量之间的内积来写出整个算法。在下一节中，我们将利用这一性质把核应用到我们的分类问题中。\footnote{译注：照原书。这句话沿自旧版讲义；现在核方法已前移到第 5 章，下一节 6.7 讲的是不可分情形。把式 (6.15) 和对偶问题 (6.12) 里的内积 $\langle x^{(i)}, x \rangle$ 换成 $K(x^{(i)}, x)$，就得到使用核的 SVM。}由此得到的算法——\textbf{支持向量机}——将能够在极高维空间中高效学习。
+
+\compsub{CS229 6.7}{正则化与不可分情形（选读）}
+
+到目前为止，我们对 SVM 的推导均假定数据线性可分。虽然通过 $\phi$ 将数据映射到高维特征空间通常会提高数据可分的可能性，但我们无法保证总是如此。此外，在有些情形下，寻找分离超平面也未必正是我们想做的，因为这可能容易受离群值影响。例如，下面左图展示了一个最优间隔分类器；当左上方区域加入单个离群值后（右图），决策边界会发生剧烈摆动，所得分类器的间隔小得多。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{cs229-6-2.pdf}   % book: p. 72 (unnumbered)
+  \caption*{\textbf{CS229 插图}\quad（原书第 72 页）}
+\end{figure}
+
+为使算法既适用于线性不可分数据集，又降低对离群值的敏感度，我们采用 \term{$\ell_1$ 正则化}{$\ell_1$ regularization}，将优化问题重新表述如下：\footnote{译注：原书目标函数下写作 $\min_{\gamma, w, b}$，$\gamma$ 应为 $\xi$。}
+\[
+  \begin{aligned}
+    \min_{\xi, w, b}\quad & \frac{1}{2}\|w\|^2 + C \sum_{i=1}^{n} \xi_i \\
+    \text{满足}\quad & y^{(i)}(w^T x^{(i)} + b) \ge 1 - \xi_i, \quad i = 1, \ldots, n \\
+    & \xi_i \ge 0, \quad i = 1, \ldots, n.
+  \end{aligned}
+\]
+
+因此，现在允许样本的（函数）间隔小于 1；如果某个样本的函数间隔为 $1 - \xi_i$（其中 $\xi_i > 0$），我们就要付出目标函数增加 $C\xi_i$ 的代价。\footnote{译注：“$\xi_i > 0$”原书作 $\xi > 0$。}参数 $C$ 控制着两个目标之间的相对权重：一是使 $\|w\|^2$ 较小（我们之前已看到这会使间隔变大），二是确保大多数样本的函数间隔至少为 1。
+
+与之前一样，我们可以构造 Lagrange 函数：\footnote{译注：原书式中写作 $x^T w$，漏了上标 $(i)$。}
+\[
+  \mathcal{L}(w, b, \xi, \alpha, r) = \frac{1}{2} w^T w + C \sum_{i=1}^{n} \xi_i - \sum_{i=1}^{n} \alpha_i \bigl[ y^{(i)}(w^T x^{(i)} + b) - 1 + \xi_i \bigr] - \sum_{i=1}^{n} r_i \xi_i.
+\]
+
+这里，$\alpha_i$ 与 $r_i$ 为我们的 Lagrange 乘子（均约束为 $\ge 0$）。我们不再详细重复对偶问题的推导，但像之前一样令关于 $w$ 和 $b$ 的导数为零、代回并化简后，即可得到该问题的如下对偶形式：
+\[
+  \begin{aligned}
+    \max_{\alpha}\quad & W(\alpha) = \sum_{i=1}^{n} \alpha_i - \frac{1}{2} \sum_{i,j=1}^{n} y^{(i)} y^{(j)} \alpha_i \alpha_j \langle x^{(i)}, x^{(j)} \rangle \\
+    \text{满足}\quad & 0 \le \alpha_i \le C, \quad i = 1, \ldots, n \\
+    & \sum_{i=1}^{n} \alpha_i y^{(i)} = 0,
+  \end{aligned}
+\]
+
+与之前一样，$w$ 仍可按式 (6.10) 用 $\alpha_i$ 表示，因此求解对偶问题后，我们仍可继续使用式 (6.15) 做预测。注意到，颇令人意外的是，加入 $\ell_1$ 正则化后，对偶问题的唯一变化只是原来的约束 $0 \le \alpha_i$ 变成了 $0 \le \alpha_i \le C$。$b^*$ 的计算也须作相应修改（式 (6.13) 不再成立）；参见下一节的说明／Platt 的论文。
+
+此外，KKT 对偶互补条件（下一节将用它来检验 SMO 算法的收敛性）为：
+\begin{align}
+  \alpha_i = 0 &\Rightarrow y^{(i)}(w^T x^{(i)} + b) \ge 1 \tag{CS229 6.16} \\
+  \alpha_i = C &\Rightarrow y^{(i)}(w^T x^{(i)} + b) \le 1 \tag{CS229 6.17} \\
+  0 < \alpha_i < C &\Rightarrow y^{(i)}(w^T x^{(i)} + b) = 1. \tag{CS229 6.18}
+\end{align}
+
+现在，剩下的就是给出一个实际求解该对偶问题的算法，我们将在下一节讨论。
+
+\begin{supderiv}[补充推导：箱形约束和式 (6.16)--(6.18) 从哪里来]
+原书跳过了对 $\xi_i$ 求导这一步。由 $\partial \mathcal{L} / \partial \xi_i = C - \alpha_i - r_i = 0$ 得 $r_i = C - \alpha_i$；因为 $r_i \ge 0$，所以 $\alpha_i \le C$，这就是对偶问题里多出来的上界。把 $r_i = C - \alpha_i$ 代回 $\mathcal{L}$，含 $\xi_i$ 的项正好全部抵消，剩下的与可分情形相同。这一步就是 ESL 式 (12.12)，那里的 $\mu_i$ 即这里的 $r_i$。
+
+式 (6.16)--(6.18) 来自两个互补松弛条件：$\alpha_i [y^{(i)}(w^T x^{(i)} + b) - 1 + \xi_i] = 0$ 和 $r_i \xi_i = 0$。$\alpha_i = 0$ 时 $r_i = C > 0$，故 $\xi_i = 0$，原约束给出 $y^{(i)}(w^T x^{(i)} + b) \ge 1$；$\alpha_i = C$ 时 $r_i = 0$，$\xi_i$ 可以为正，第一个条件给出 $y^{(i)}(w^T x^{(i)} + b) = 1 - \xi_i \le 1$；$0 < \alpha_i < C$ 时 $r_i > 0$，故 $\xi_i = 0$，第一个条件给出 $y^{(i)}(w^T x^{(i)} + b) = 1$。这正是 ESL 式 (12.14)--(12.16) 按 $\alpha_i$ 的取值分成的三类点。
+\end{supderiv}
+
+
+\compsub{CS229 6.8}{SMO 算法（选读）}
+
+由 John Platt 提出的\term{序列最小优化}{sequential minimal optimization, SMO}算法，为求解 SVM 推导中出现的对偶问题提供了一种高效方法。一部分是为了引出 SMO 算法，另一部分也是因为它本身很有意思，我们先再暂且岔开话题，讨论坐标上升算法。
+
+\paragraph{6.8.1\quad 坐标上升}
+
+考虑求解如下无约束优化问题：
+\[
+  \max_{\alpha} W(\alpha_1, \alpha_2, \ldots, \alpha_n).
+\]
+
+这里，我们只把 $W$ 看作关于参数 $\alpha_i$ 的某个函数，暂时忽略该问题与 SVM 之间的任何联系。我们此前已经见过两种优化算法：梯度上升和 Newton 法。这里将要考虑的新算法称为\term{坐标上升}{coordinate ascent}：
+
+\begin{quote}
+\noindent 循环直至收敛：\{\\[0.4em]
+\hspace*{2em}对 $i = 1, \ldots, n$，\{\\[0.3em]
+\hspace*{4em}$\alpha_i := \arg\max_{\hat{\alpha}_i} W(\alpha_1, \ldots, \alpha_{i-1}, \hat{\alpha}_i, \alpha_{i+1}, \ldots, \alpha_n).$\\[0.3em]
+\hspace*{2em}\}\\[0.4em]
+\}
+\end{quote}
+
+因此，在该算法的最内层循环中，我们固定除某个 $\alpha_i$ 之外的所有变量，仅关于参数 $\alpha_i$ 重新优化 $W$。在这里给出的这一版本中，内层循环按 $\alpha_1, \alpha_2, \ldots, \alpha_n, \alpha_1, \alpha_2, \ldots$ 的顺序重新优化各变量。（更精细的版本可能会选用其他顺序；例如，我们可以按预期哪个变量能使 $W(\alpha)$ 增大最多来选择下一个待更新的变量。）
+
+当函数 $W$ 的形式恰好使内层循环中的“$\arg\max$”能够高效计算时，坐标上升便可以是一种相当高效的算法。下图展示了坐标上升的运行过程：
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{cs229-6-3.pdf}   % book: p. 75 (unnumbered)
+  \caption*{\textbf{CS229 插图}\quad（原书第 75 页）}
+\end{figure}
+
+图中的椭圆是我们待优化二次函数的等高线。坐标上升在 $(2, -2)$ 处初始化，图中同时绘出了它通向全局最大值的路径。注意到，每一步中坐标上升都沿平行于某条坐标轴的方向移动，因为每次只优化一个变量。
+
+\paragraph{6.8.2\quad SMO}
+
+我们简述 SMO 算法的推导，以此结束关于 SVM 的讨论。
+
+我们要解的（对偶）优化问题如下：
+\begin{align}
+  \max\nolimits_\alpha \quad & W(\alpha) = \sum_{i=1}^{n} \alpha_i - \frac{1}{2} \sum_{i,j=1}^{n} y^{(i)} y^{(j)} \alpha_i \alpha_j \langle x^{(i)}, x^{(j)} \rangle. \tag{CS229 6.19} \\
+  \text{满足} \quad & 0 \le \alpha_i \le C, \quad i = 1, \ldots, n \tag{CS229 6.20} \\
+  & \sum_{i=1}^{n} \alpha_i y^{(i)} = 0. \tag{CS229 6.21}
+\end{align}
+
+设有一组满足约束 (6.20)--(6.21) 的 $\alpha_i$。现在，假设我们想固定 $\alpha_2, \ldots, \alpha_n$，执行一步坐标上升，关于 $\alpha_1$ 重新优化目标函数。我们能取得任何进展吗？答案是否定的，因为约束 (6.21) 保证了
+\[
+  \alpha_1 y^{(1)} = -\sum_{i=2}^{n} \alpha_i y^{(i)}.
+\]
+或者，将两边同乘以 $y^{(1)}$，等价地有
+\[
+  \alpha_1 = -y^{(1)} \sum_{i=2}^{n} \alpha_i y^{(i)}.
+\]
+（这一步用到了 $y^{(1)} \in \{-1, 1\}$，因而 $(y^{(1)})^2 = 1$。）因此，$\alpha_1$ 完全由其余 $\alpha_i$ 决定；如果固定 $\alpha_2, \ldots, \alpha_n$，我们就无法在不违反优化问题约束 (6.21) 的情况下对 $\alpha_1$ 做任何改动。
+
+因此，如果我们要更新 $\alpha_i$ 的某个子集，就必须至少同时更新其中两个，才能保持约束始终成立。这就引出了 SMO 算法，它只需按如下步骤执行：
+\begin{quote}
+重复直到收敛 \{
+\begin{enumerate}
+  \item 选择下一对要更新的 $\alpha_i$ 和 $\alpha_j$（采用一种启发式方法，尽量挑出能使我们向全局最大值迈出最大进展的那一对）。
+  \item 在固定其余所有 $\alpha_k$（$k \neq i, j$）的同时，关于 $\alpha_i$ 和 $\alpha_j$ 重新优化 $W(\alpha)$。
+\end{enumerate}
+\noindent\}
+\end{quote}
+
+为了检验该算法是否收敛，我们可以检查 KKT 条件（式 (6.16)--(6.18)）是否在某个 \emph{tol} 范围内得到满足。这里，\emph{tol} 是收敛容差参数，通常设为 0.01 到 0.001 左右。（详见论文与伪代码。）
+
+SMO 是一种高效算法，关键原因在于 $\alpha_i, \alpha_j$ 的更新可以非常高效地计算。下面我们简要勾勒推导这一高效更新的主要思路。
+
+假设当前有一组满足约束 (6.20)--(6.21) 的 $\alpha_i$ 取值，我们决定固定 $\alpha_3, \ldots, \alpha_n$，并在满足约束的前提下，关于 $\alpha_1$ 和 $\alpha_2$ 重新优化 $W(\alpha_1, \alpha_2, \ldots, \alpha_n)$。由式 (6.21)，我们要求
+\[
+  \alpha_1 y^{(1)} + \alpha_2 y^{(2)} = -\sum_{i=3}^{n} \alpha_i y^{(i)}.
+\]
+由于右端固定不变（因为我们已经固定了 $\alpha_3, \ldots, \alpha_n$），我们可以直接将其记为某个常数 $\zeta$：
+\begin{equation}
+  \alpha_1 y^{(1)} + \alpha_2 y^{(2)} = \zeta. \tag{CS229 6.22}
+\end{equation}
+由此，我们可以将 $\alpha_1$ 和 $\alpha_2$ 上的约束图示如下：
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{cs229-6-4.pdf}   % book: unnumbered figure (page 77)
+  \caption*{\textbf{CS229 插图}\quad（原书第 77 页）（译注：画的是 $y^{(1)} \ne y^{(2)}$ 的情形，直线 $\alpha_1 y^{(1)} + \alpha_2 y^{(2)} = \zeta$ 的斜率应为 1，原图画得偏平。）}
+\end{figure}
+
+由约束 (6.20) 可知，$\alpha_1$ 和 $\alpha_2$ 必须落在图中所示的箱形区域 $[0, C] \times [0, C]$ 内。图中还画出了直线 $\alpha_1 y^{(1)} + \alpha_2 y^{(2)} = \zeta$，我们知道 $\alpha_1$ 和 $\alpha_2$ 也必须落在这条直线上。同时注意到，由这些约束可知 $L \le \alpha_2 \le H$；否则，$(\alpha_1, \alpha_2)$ 无法同时满足箱形约束与直线约束。在这个例子中，$L = 0$。但视直线 $\alpha_1 y^{(1)} + \alpha_2 y^{(2)} = \zeta$ 的具体形态而定，情况并不总是如此；更一般地，$\alpha_2$ 的容许取值总存在某个下界 $L$ 和某个上界 $H$，以保证 $\alpha_1, \alpha_2$ 落在箱形区域 $[0, C] \times [0, C]$ 内。
+
+利用式 (6.22)，我们还可以将 $\alpha_1$ 写成 $\alpha_2$ 的函数：
+\[
+  \alpha_1 = (\zeta - \alpha_2 y^{(2)}) y^{(1)}.
+\]
+（请自行检验这一推导；这里我们再次用到了 $y^{(1)} \in \{-1, 1\}$，因而 $(y^{(1)})^2 = 1$。）于是，目标函数 $W(\alpha)$ 可以写作
+\[
+  W(\alpha_1, \alpha_2, \ldots, \alpha_n) = W((\zeta - \alpha_2 y^{(2)}) y^{(1)}, \alpha_2, \ldots, \alpha_n).
+\]
+把 $\alpha_3, \ldots, \alpha_n$ 视为常数，你应当可以验证，这不过是关于 $\alpha_2$ 的某个二次函数。也就是说，对适当选取的 $a$、$b$ 和 $c$，它也可以表示为 $a\alpha_2^2 + b\alpha_2 + c$ 的形式。如果忽略“箱形”约束 (6.20)（或等价地，忽略 $L \le \alpha_2 \le H$），我们只需令该二次函数的导数为零并求解，就能轻松将其最大化。我们用 $\alpha_2^{\mathrm{new,unclipped}}$ 表示由此得到的 $\alpha_2$ 取值。你应当也能确信，如果改为在箱形约束下关于 $\alpha_2$ 最大化 $W$，只需对 $\alpha_2^{\mathrm{new,unclipped}}$ 作“截断”，使其落入 $[L, H]$ 区间内，就能得到相应的最优值，即
+\[
+  \alpha_2^{\mathrm{new}} =
+  \begin{cases}
+    H & \text{若 } \alpha_2^{\mathrm{new,unclipped}} > H \\
+    \alpha_2^{\mathrm{new,unclipped}} & \text{若 } L \le \alpha_2^{\mathrm{new,unclipped}} \le H \\
+    L & \text{若 } \alpha_2^{\mathrm{new,unclipped}} < L
+  \end{cases}
+\]
+最后，求出 $\alpha_2^{\mathrm{new}}$ 之后，我们可以利用式 (6.22) 回代得到 $\alpha_1^{\mathrm{new}}$ 的最优值。
+
+还有另外两个相当简单的细节，我们留给你自行查阅 Platt 的论文：其一是选取何种启发式方法来挑出下一对待更新的 $\alpha_i, \alpha_j$；其二是在运行 SMO 算法的过程中如何更新 $b$。
+
+\begin{supderiv}[补充推导：SMO 一步更新的显式公式]
+原书把 $\alpha_2$ 的更新公式留给读者。记 $f(x) = \sum_{j} \alpha_j y^{(j)} K(x^{(j)}, x) + b$，$E_i = f(x^{(i)}) - y^{(i)}$ 为第 $i$ 个点的预测误差，$\eta = K_{11} + K_{22} - 2K_{12} = \|\phi(x^{(1)}) - \phi(x^{(2)})\|^2 \ge 0$。把 $\alpha_1 = (\zeta - \alpha_2 y^{(2)}) y^{(1)}$ 代入 $W$，二次项系数为 $-\eta/2$，令导数为零得（Platt，1998）
+\[
+  \alpha_2^{\mathrm{new,unclipped}} = \alpha_2 + \frac{y^{(2)}(E_1 - E_2)}{\eta}.
+\]
+$\eta > 0$ 时这是最大值点；$\eta = 0$ 只在两个点的特征向量重合时出现，要另行处理。式 (6.22) 的直线与箱形区域相交的范围是：$y^{(1)} \ne y^{(2)}$ 时 $L = \max(0, \alpha_2 - \alpha_1)$，$H = \min(C, C + \alpha_2 - \alpha_1)$；$y^{(1)} = y^{(2)}$ 时 $L = \max(0, \alpha_1 + \alpha_2 - C)$，$H = \min(C, \alpha_1 + \alpha_2)$。截断得到 $\alpha_2^{\mathrm{new}}$ 后，$\alpha_1^{\mathrm{new}} = \alpha_1 + y^{(1)} y^{(2)} (\alpha_2 - \alpha_2^{\mathrm{new}})$。原书把二次函数写成 $a\alpha_2^2 + b\alpha_2 + c$，那里的 $b$ 只是系数，不是截距，$a = -\eta/2$。$E_1 - E_2$ 里截距 $b$ 抵消了，所以迭代过程中不必知道 $b$；收敛后由任一满足 $0 < \alpha_i < C$ 的点按式 (6.18) 求 $b = y^{(i)} - \sum_j \alpha_j y^{(j)} K(x^{(j)}, x^{(i)})$，实际取这些点的平均（ESL 式 (12.20) 后的做法相同）。
+
+选哪一对：Platt 的原文用两层启发式，先找违反 KKT 条件的 $\alpha_i$，再选使 $|E_i - E_j|$ 最大的 $\alpha_j$。Keerthi 等（2001，\emph{Neural Computation} 13: 637--649）改用“最大违反对”：在 $I_{\mathrm{up}} = \{t : \alpha_t < C, y^{(t)} = 1 \text{ 或 } \alpha_t > 0, y^{(t)} = -1\}$ 中取 $E_t$ 最小的点作 $i$，在 $I_{\mathrm{low}} = \{t : \alpha_t < C, y^{(t)} = -1 \text{ 或 } \alpha_t > 0, y^{(t)} = 1\}$ 中取 $E_t$ 最大的点作 $j$；$E_j - E_i$ 小于容差时，KKT 条件在容差内成立，停止。libsvm 早期版本用的就是它，2.8 版起 $i$ 照旧，$j$ 改按目标函数增量的二阶近似来选（Fan、Chen、Lin，2005，\emph{JMLR} 6: 1889--1918）。
+\end{supderiv}
+
+\begin{supnote}[补充理解：SMO 实际怎样收敛]
+补充图用自己写的 SMO（numpy，选对用最大违反对）解对偶问题 (6.19)--(6.21)：60 个二维点，$y = -1$ 的在原点附近，$y = +1$ 的在半径约 2.6 的环上，线性分不开；用 $\sigma = 1$ 的 Gaussian 核，$C = 1$。每一步记下对偶目标 $W(\alpha)$ 和原问题目标（$w = \sum_i \alpha_i y^{(i)} \phi(x^{(i)})$，$b$ 取使原问题目标最小的值）。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 对偶目标从 0 单调上升，原问题目标从 60 下降，两者在 13.14 处相遇，这就是 6.5 节的强对偶 $p^* = d^*$。两者之差（对偶间隙）始终非负，可以当作停止准则。
+  \item (b) 用最大违反对，对偶间隙降到 $10^{-3}$ 用了 128 步，降到 $10^{-6}$ 用了 254 步；第二个点随机选时分别要 979 步和 2610 步。选对规则对速度影响很大。
+  \item (c) 最终解里，32 个点 $\alpha_i = 0$，都在间隔带以外（$y f(x) \ge 1.009$）；16 个点 $0 < \alpha_i < C$，恰好落在 $f(x) = \pm 1$ 的边界上；12 个点 $\alpha_i = C$，在间隔带内或被分错（2 个）。三类点与式 (6.16)--(6.18) 一一对应，支持向量共 28 个。这个解与 scikit-learn 的 \texttt{SVC}（调用 libsvm）相同，$\alpha$ 的最大差为 $2.5 \times 10^{-7}$。
+\end{itemize}
+\end{supnote}
+
+\begin{supfig}{SMO 求解软间隔 SVM 的对偶问题}
+\supgraphic[0.98]{C11-smo.pdf}
+代码 \texttt{code/supfig\_C11.py}，几秒钟。(a) 原问题目标与对偶目标随迭代步数的变化（最大违反对；只画前 150 步），点线为最优值。(b) 对偶间隙的常用对数，两种选对规则。(c) 最终解：叉为 $y = +1$，圈为 $y = -1$；实线为 $f(x) = 0$，虚线为 $f(x) = \pm 1$；灰色 $\alpha_i = 0$，蓝色 $0 < \alpha_i < C$，橙色 $\alpha_i = C$。
+\end{supfig}

@@ -1,0 +1,90 @@
+\subsubsection{自然三次样条}
+
+我们知道，拟合到数据上的多项式在边界附近往往很不稳定，外推也可能十分危险。这些问题在样条中会进一步加剧。在边界结点之外拟合出的多项式，比该区域内对应的全局多项式波动得更为剧烈。这一点可以很方便地用最小二乘拟合样条函数的逐点方差来概括（这些方差计算的细节见下一节的例子）。图 5.3 比较了多种不同模型的逐点方差。边界附近方差的急剧增大十分明显，且对三次样条而言不可避免地最为严重。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-3.pdf}   % book: Figure 5.3
+  \caption{四种不同模型的逐点方差曲线，其中 $X$ 由从 $U[0, 1]$ 随机抽取的 50 个点组成，且假定误差模型具有恒定方差。线性与三次多项式拟合的自由度分别为 2 和 4，而三次样条与自然三次样条的自由度均为 6。三次样条在 0.33 和 0.66 处有两个结点，而自然样条的边界结点位于 0.1 和 0.9，其间均匀分布着四个内结点。}
+\end{figure}
+
+\term{自然三次样条}{natural cubic spline}加入了额外的约束，即要求函数在边界结点之外为线性函数。这释放出四个自由度（两个边界区域各有两条约束），这些自由度可以更有效地用于在内部区域布置更多结点。图 5.3 从方差的角度展示了这种权衡。这样做会在边界附近付出偏倚的代价，但在边界附近（本来就信息较少）假定函数呈线性，通常被认为是合理的。
+
+含 $K$ 个结点的自然三次样条由 $K$ 个基函数表示。我们可以从三次样条的一组基出发，通过施加边界约束推导出缩减后的基。例如，从 5.2 节所述的截断幂基（truncated power series basis）出发，可得（习题 5.4）：
+\begin{equation}
+  N_1(X) = 1, \quad N_2(X) = X, \quad N_{k+2}(X) = d_k(X) - d_{K-1}(X), \tag{5.4}
+\end{equation}
+其中
+\begin{equation}
+  d_k(X) = \frac{(X - \xi_k)_+^3 - (X - \xi_K)_+^3}{\xi_K - \xi_k}. \tag{5.5}
+\end{equation}
+可以看出，当 $X \ge \xi_K$ 时，其中每个基函数的二阶导数和三阶导数均为零。
+
+\begin{supnote}[补充理解：自然三次样条的自由度计数与 R 中 \texttt{ns(x, df = 4)} 的结点数]
+自然三次样条的 $K$ 个结点 $\xi_1 < \cdots < \xi_K$ 包含两端的 $2$ 个边界结点（$\xi_1, \xi_K$）与中间的 $K - 2$ 个内结点。按 5.2 节计数，含这 $K$ 个结点的普通三次样条有 $K + 4$ 个自由度；自然三次样条额外要求在两端边界外（$X < \xi_1$ 与 $X > \xi_K$）退化为线性函数，这迫使每端三次多项式的二次项与三次项系数均为零（即 $f'' = f''' = 0$），两端各减 $2$ 个自由度，故剩余 $(K + 4) - 2 - 2 = K$ 个自由度（含常数项）。例如图 5.3 中 $6$ 自由度的普通三次样条只有 $2$ 个结点，而同为 $6$ 自由度的自然三次样条有 $6$ 个结点（$2$ 个边界结点加 $4$ 个内结点）。在 5.2.2 节式 (5.6) 这类已含全局截距 $\theta_0$ 的模型中，每个 $h_j(X_j)$ 须去掉常数项，因此 R 的 \texttt{ns()} 默认 \texttt{intercept = FALSE}、返回 $\mathrm{df} = K - 1$ 列；调用 \texttt{ns(x, df = 4)} 对应总结点数 $K = 4 + 1 = 5$，即数据两端的 $2$ 个边界结点加上均匀分位数（25\%、50\%、75\%）处的 $3$ 个内结点（若设 \texttt{intercept = TRUE}，则 $K = \mathrm{df} = 4$，含 $2$ 个内结点）。
+\end{supnote}
+
+\subsubsection{例：南非心脏病（续）}
+
+在 4.4.2 节中，我们对南非心脏病数据拟合了线性 logistic 回归模型。这里我们用自然样条探索函数中的非线性关系。模型的函数形式为
+\begin{equation}
+  \mathrm{logit}[\Pr(\texttt{chd} \mid X)] = \theta_0 + h_1(X_1)^T \theta_1 + h_2(X_2)^T \theta_2 + \cdots + h_p(X_p)^T \theta_p, \tag{5.6}
+\end{equation}
+其中每个 $\theta_j$ 都是系数向量，与各自对应的自然样条基函数向量 $h_j$ 相乘。
+
+我们为模型中的每一项使用四个自然样条基函数。例如，当 $X_1$ 表示 \texttt{sbp} 时，$h_1(X_1)$ 是由四个基函数构成的基。由于我们从每个 $h_j$ 中排除了常数项，这实际上意味着有三个（而非两个）内结点（取在 \texttt{sbp} 的均匀分位数处），外加位于数据两端的两个边界结点。
+
+由于 \texttt{famhist} 是两水平因子，它用一个简单的二分类变量或哑变量编码，并在模型拟合中对应单个系数。
+
+更紧凑地，我们可以把全部 $p$ 个基函数向量（连同常数项）合并为一个大向量 $h(X)$，此时模型简写为 $h(X)^T \theta$，总参数个数为 $\mathrm{df} = 1 + \sum_{j=1}^p \mathrm{df}_j$，即各分量项参数个数之和。将每个基函数在全部 $N$ 个样本上求值，得到一个 $N \times \mathrm{df}$ 的基矩阵 $\mathbf{H}$。至此，该模型与任何其他线性 logistic 模型无异，4.4.1 节介绍的算法均可直接适用。
+
+我们执行了向后逐步删除过程，在从模型中剔除项时保留每一项的分组结构，而不是一次只删去一个系数。剔除项时采用 AIC 统计量（7.5 节），最终模型中保留的所有项一旦被删去，都会使 AIC 增大（见表 5.1）。图 5.4 绘制了逐步回归选出的最终模型。图中展示的是每个变量 $X_j$ 对应的函数 $\hat{f}_j(X_j) = h_j(X_j)^T \hat{\theta}_j$。协方差矩阵 $\mathrm{Cov}(\hat{\theta}) = \symbf{\Sigma}$ 由 $\hat{\symbf{\Sigma}} = (\mathbf{H}^T \mathbf{W} \mathbf{H})^{-1}$ 估计，其中 $\mathbf{W}$ 是 logistic 回归中的对角权重矩阵。因此，$v_j(X_j) = \mathrm{Var}[\hat{f}_j(X_j)] = h_j(X_j)^T \hat{\symbf{\Sigma}}_{jj} h_j(X_j)$ 是 $\hat{f}_j$ 的逐点方差函数，其中 $\mathrm{Cov}(\hat{\theta}_j) = \hat{\symbf{\Sigma}}_{jj}$ 是 $\hat{\symbf{\Sigma}}$ 中相应的子矩阵。每幅子图中的阴影区域由 $\hat{f}_j(X_j) \pm 2\sqrt{v_j(X_j)}$ 给出。
+
+\begin{supnote}[补充理解：式 (5.6) 逐点方差 $v_j(X_j) = h_j(X_j)^T \hat{\symbf{\Sigma}}_{jj} h_j(X_j)$ 的来源]
+将全部基函数与截距合并为 $h(X)$ 后，模型 (5.6) 就是以 $N \times \mathrm{df}$ 基矩阵 $\mathbf{H}$ 为设计矩阵、以 $\theta$ 为参数向量的普通二分类 logistic 回归。对照 4.4.1 节式 (4.25)，对数似然的 Hessian 矩阵为 $-\mathbf{H}^T \mathbf{W}\mathbf{H}$，其不含随机响应 $\mathbf{y}$，因此 Fisher 信息矩阵即为 $\mathbf{H}^T \mathbf{W}\mathbf{H}$（$\mathbf{W}$ 的对角元为 $p_i(1 - p_i)$）。由极大似然估计的大样本理论，$\hat{\theta}$ 的渐近协方差矩阵 $\symbf{\Sigma}$ 为 Fisher 信息之逆，代入拟合概率对应的权重矩阵即得估计 $\hat{\symbf{\Sigma}} = (\mathbf{H}^T \mathbf{W}\mathbf{H})^{-1}$，从中取出对应子向量 $\hat{\theta}_j$ 的主对角子块便是 $\mathrm{Cov}(\hat{\theta}_j)$ 的估计 $\hat{\symbf{\Sigma}}_{jj}$。对给定的 $X_j$，向量 $h_j(X_j)$ 非随机，故线性组合 $\hat{f}_j(X_j) = h_j(X_j)^T \hat{\theta}_j$ 的方差由二次型法则直接给出：$v_j(X_j) = \mathrm{Var}[h_j(X_j)^T \hat{\theta}_j] = h_j(X_j)^T \hat{\symbf{\Sigma}}_{jj} h_j(X_j)$（图 5.3 的最小二乘回归同理，只须将 $\hat{\symbf{\Sigma}}$ 换作 $\sigma^2 (\mathbf{H}^T \mathbf{H})^{-1}$）。
+\end{supnote}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-4.pdf}   % book: Figure 5.4
+  \caption{逐步选择过程选出的最终模型中各项的拟合自然样条函数。图中包含了逐点标准误带。每幅图底部的\term{轴须图}{rug plot}标出了该变量各个样本值的位置（经抖动处理以区分重合值）。}
+\end{figure}
+
+AIC 统计量比似然比检验（偏差检验）略宽松一些。\texttt{sbp} 和 \texttt{obesity} 均被纳入了该模型，而它们在线性模型中并未入选。图 5.4 解释了原因，因为它们的贡献本质上是非线性的。这些效应乍看之下可能令人意外，但其原因在于数据的回顾性特征。这些指标是在患者经历心脏病发作一段时间后测量的，许多患者当时已经从更健康的饮食和生活方式中受益，因而出现了在 \texttt{obesity} 和 \texttt{sbp} 较低取值处风险看似\emph{上升}的现象。表 5.1 给出了所选模型的汇总结果。
+
+\begin{supfig}{换成医学论文常见的画法：以参照点为基准的比值比曲线}
+\supgraphic[0.98]{S08-saheart-or.pdf}
+仍用表 5.1 的最终模型（各连续变量取 \texttt{ns(x, df = 4)}），把 sbp 和 obesity 的拟合函数画成相对临床参照点（sbp 取 120 mmHg，BMI 取 25）的比值比 $\exp\{\hat{f}_j(x) - \hat{f}_j(x_{\text{ref}})\}$。蓝色带为 95\% 置信带；红色虚线是第 4 章 7 个变量都取线性项时的比值比；底部短线灰色为对照、红色为病例。代码见 \texttt{code/S08\_supfig\_data.R}。
+\begin{itemize}[leftmargin=1.5em]
+  \item 图 5.4 画的是 $\hat{f}_j(x)$ 本身，它只确定到差一个常数（水平被截距吸收），逐点标准误 $\sqrt{h_j(x)^T \hat{\symbf{\Sigma}}_{jj} h_j(x)}$ 处处不为零。对数比值比只看差值，方差是 $(h_j(x) - h_j(x_{\text{ref}}))^T \hat{\symbf{\Sigma}}_{jj} (h_j(x) - h_j(x_{\text{ref}}))$，在参照点处恰为 0，所以带子在那里收成一点。用 R 的 \texttt{rms} 包画限制性立方样条，得到的就是这种图。
+  \item 线性项把曲线压成一条直线。sbp 取 106 mmHg（1\% 分位数）时，相对 120 的比值比样条给出 4.3（95\% CI 1.2--15），线性模型只给出 0.92；obesity 的线性比值比甚至随 BMI 增大而下降。两端都高的形状被一条直线平均掉，所以在第 4 章的线性模型里两者都不显著。
+  \item 低值端风险升高，正是正文说的回顾性数据的问题：许多病例是在心脏病发作后才测量的，已经降了血压、减了体重。低值端的观测也少（看底部短线），带子很宽。不能把这条曲线读成“血压低有害”。
+\end{itemize}
+\end{supfig}
+
+\begin{table}[htbp]
+  \centering
+  \caption{经逐步删除自然样条项后的最终 logistic 回归模型。标为“LRT”的一列为从模型中删去该项时的似然比检验统计量，即相对于全模型（标为“none”）的偏差变化量。} % book: Table 5.1
+  \small
+  \begin{tabular}{lrrrrr}
+    \toprule
+    项 & 自由度 & 偏差 & AIC & LRT & P 值 \\
+    \midrule
+    \texttt{none}    &     & $458.09$ & $502.09$ &          &         \\
+    \texttt{sbp}     & $4$ & $467.16$ & $503.16$ &  $9.076$ & $0.059$ \\
+    \texttt{tobacco} & $4$ & $470.48$ & $506.48$ & $12.387$ & $0.015$ \\
+    \texttt{ldl}     & $4$ & $472.39$ & $508.39$ & $14.307$ & $0.006$ \\
+    \texttt{famhist} & $1$ & $479.44$ & $521.44$ & $21.356$ & $0.000$ \\
+    \texttt{obesity} & $4$ & $466.24$ & $502.24$ &  $8.147$ & $0.086$ \\
+    \texttt{age}     & $4$ & $481.86$ & $517.86$ & $23.768$ & $0.000$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{rcheck}[R 复现：表 5.1]
+代码见 \texttt{code/S08\_tables.R}，数据为 \texttt{ElemStatLearn} 的 \texttt{SAheart}。除 famhist 外，每个连续变量用 \texttt{splines::ns(x, df = 4)}（4 个基函数，结点取分位数），从 sbp、tobacco、ldl、famhist、obesity、alcohol、age 出发，用 \texttt{step()} 按 AIC 逐组向后删除，再用 \texttt{drop1(test = "LRT")} 做似然比检验。
+结果：只删去了 alcohol；表 5.1 的偏差、AIC、LRT 和 P 值全部一致（例如全模型偏差 458.09、AIC 502.09，age 的 LRT 为 23.768）。
+
+表里也能看出正文说的“AIC 比似然比检验宽松”：删去一个含 4 个参数的项，AIC 只在偏差增加超过 $2 \times 4 = 8$ 时才变大，而 5\% 水平的似然比检验要求超过 $\chi^2_{4,\,0.95} = 9.49$。sbp（LRT 9.08，P = 0.059）和 obesity（8.15，P = 0.086）正好落在 8 与 9.49 之间，所以 AIC 留下了它们，而按 0.05 的检验会删掉。
+\end{rcheck}
+

@@ -1,0 +1,90 @@
+\subsection{数据挖掘的“现成”方法}
+
+预测学习是数据挖掘的一个重要方面。如本书所见，人们已发展出多种基于数据的预测学习方法。每种具体方法都有尤为适用的情形，也有表现远不及该数据最佳水平的情形。我们在讨论各种方法时，都力图刻画它们各自的适用情形。然而，面对任意给定问题，很少能事先预知哪种过程表现最优，甚至能否表现良好。表 10.1 总结了若干学习方法的部分特性。
+
+\begin{table}[htbp]
+  \centering
+  \caption{不同学习方法的部分特性。图例：\textcolor{green!55!black}{$\bigblacktriangleup$} = 好，\textcolor{orange!75!yellow!95!black}{$\vardiamondsuit$} = 一般，\textcolor{red!75!black}{$\bigblacktriangledown$} = 差。} % book: Table 10.1
+  \small
+  \begin{tabular}{lccccc}
+    \toprule
+    特性 & 神经网络 & SVM & 树 & MARS & $k$-NN、核方法 \\
+    \midrule
+    自然处理“混合”类型数据 & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{red!75!black}{$\bigblacktriangledown$} \\
+    处理缺失值 & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{green!55!black}{$\bigblacktriangleup$} \\
+    对输入空间离群值的稳健性 & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{green!55!black}{$\bigblacktriangleup$} \\
+    对输入单调变换的不敏感性 & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{red!75!black}{$\bigblacktriangledown$} \\
+    计算可扩展性（大 $N$） & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{red!75!black}{$\bigblacktriangledown$} \\
+    应对无关输入的能力 & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{red!75!black}{$\bigblacktriangledown$} \\
+    提取特征线性组合的能力 & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{orange!75!yellow!95!black}{$\vardiamondsuit$} \\
+    可解释性 & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{orange!75!yellow!95!black}{$\vardiamondsuit$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{red!75!black}{$\bigblacktriangledown$} \\
+    预测能力 & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{green!55!black}{$\bigblacktriangleup$} & \textcolor{red!75!black}{$\bigblacktriangledown$} & \textcolor{orange!75!yellow!95!black}{$\vardiamondsuit$} & \textcolor{green!55!black}{$\bigblacktriangleup$} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+工业与商业领域的数据挖掘应用对学习过程的要求往往格外严苛。无论观测数量还是每条观测上测量的变量数量，数据集往往都十分庞大。因此，计算方面的考量起着重要作用。此外，这类数据通常十分\emph{杂乱}：输入往往混杂着定量变量、二分类变量和分类变量，且分类变量常具有众多水平。数据中普遍存在大量缺失值，完整观测十分稀少。数值型预测变量与响应变量的分布往往长尾且高度偏态。spam 数据就是如此（9.1.2 节）；在拟合广义加性模型时，我们首先对每个预测变量作对数变换，以获得合理的拟合。此外，数据中通常还包含相当比例的严重误测值（离群值）。各预测变量的测量尺度通常相差甚远。
+
+在数据挖掘应用中，纳入分析的大量预测变量里，真正与预测有关的通常仅占一小部分。而且，与模式识别等许多应用不同，数据挖掘中很少有可靠的领域知识，能帮助构造尤为有关的特征和／或筛除无关特征；而纳入无关特征会大幅降低许多方法的性能。
+
+此外，数据挖掘应用通常需要可解释的模型。仅仅给出预测是不够的。人们还希望获得相关信息，以定性理解输入变量联合取值与相应预测响应值之间的关系。因此，神经网络这类\term{黑箱}{black box}方法虽然在模式识别等纯预测场景中可能颇有用处，在数据挖掘中却远没有那么实用。
+
+速度与可解释性方面的要求，加上数据本身的杂乱特性，极大限制了大多数学习过程作为数据挖掘现成方法的实用性。所谓“现成”（off-the-shelf）方法，是指无需大量耗时的数据预处理，也无需精细调节学习过程，就能直接应用于数据的方法。
+
+在所有广为人知的学习方法中，决策树最接近数据挖掘现成过程的要求。它们构建起来相对迅速，并且（在树较小时）能生成可解释的模型。如 9.2 节所述，它们自然兼容数值型与分类预测变量的混合以及缺失值。它们对单个预测变量的（严格单调）变换具有不变性。因此，缩放和／或更一般的变换均不成问题，且它们不受预测变量离群值的影响。它们将内部特征选择作为算法的固有组成部分。由此，即便纳入大量无关预测变量，它们虽非完全免疫，也颇具耐抗性。决策树的这些性质，很大程度上正是它们成为数据挖掘中最流行学习方法的原因。
+
+\begin{supnote}[补充理解：表 10.1 的几行怎么读]
+\begin{itemize}[leftmargin=1.5em]
+  \item “对输入空间离群值稳健”“对输入单调变换不敏感”说的都是预测变量 $X$：树只用变量取值的\emph{顺序}找切分点，取对数、换单位都不改变切分出的观测集合，极端值也只落在最外侧的一个区域里。响应 $Y$ 的离群值则不同，平方误差下的回归树照样受影响，所以 10.6 节要换用绝对损失或 Huber 损失。
+  \item 树“处理缺失值”靠的是 9.2.4 节的代理切分，或把缺失单独作为一类；其他方法通常要先插补。
+\end{itemize}
+\end{supnote}
+
+树有一个缺陷使其难以成为预测学习的理想工具，即准确性欠佳。它们很少能提供与手头数据所能达到的最佳水平相媲美的预测准确率。如 10.1 节所见，对决策树做 boosting 可提高其准确率，且改善幅度往往十分显著。同时，它保留了决策树在数据挖掘中的大多数优良性质。boosting 牺牲了树的部分优势，包括速度、可解释性，以及（对 AdaBoost 而言）面对类别分布重叠——尤其是训练数据标签错误——时的稳健性。梯度 boosting 模型（GBM）是树 boosting 的一种推广，力图缓解这些问题，从而为数据挖掘提供一种准确而有效的现成过程。
+
+\subsection{例：垃圾邮件数据}
+
+在深入探讨梯度 boosting 的细节之前，我们先在一个两类分类问题上展示它的能力。spam 数据已在第 1 章介绍过，并用作第 9 章中许多过程的示例（9.1.2、9.2.5、9.3.1 与 9.4.1 节）。
+
+使用与 9.1.2 节相同的测试集，将梯度 boosting 应用于该数据得到 4.5\% 的测试错误率。相比之下，加性 logistic 回归达到 5.5\%，充分生长并经交叉验证剪枝的 CART 树为 8.7\%，\footnote{译注：9.1.2 节正文写加性 logistic 回归为 5.3\%，表 9.1 表题为 5.5\%（见该处译注）；9.2.5 节表 9.3 中交叉验证选出的 17 结点树为 9.3\%，第 9 章没有 8.7\% 这个数。这里照原书。}MARS 为 5.5\%。这些估计值的标准误约为 0.6\%，不过按 McNemar 检验，梯度 boosting 仍显著优于上述所有方法（习题 10.6）。
+
+\begin{rcheck}[复现：spam 数据上的梯度 boosting]
+代码 \texttt{code/S14\_boost.py} 第 (4) 部分，数据取卷一导出的 \texttt{S04\_spam.csv}（4601 封，57 个输入）。原书所用的训练/测试划分文件下载不到，这里随机划分：训练 3065、测试 1536，与原书的规模相同。
+\begin{itemize}[leftmargin=1.5em]
+  \item 梯度 boosting（sklearn，二项偏差，5 个终端结点的树，学习率 0.1；注意要设 \texttt{max\_depth=None}，否则默认的深度上限 3 会截断 5 叶树）：只在训练集内做 5 折交叉验证选迭代次数，选出 $M = 700$，测试错误率 0.049（标准误 0.006），原书 0.045。
+  \item 单棵 CART，代价复杂度剪枝，10 折交叉验证选复杂度（取交叉验证误差最小者，不是原书的一倍标准误规则）：30 个终端结点，测试错误率 0.081（原书 8.7\%）。线性 logistic 回归（输入取 $\log(x + 0.1)$）为 0.066；原书的 5.5\% 是加性 logistic 回归，这里没有重拟。
+  \item 划分不同，数字只能比大致水平；“boosting 明显好于单棵树”的结论是稳定的。
+\end{itemize}
+\end{rcheck}
+
+在下文 10.13 节中，我们将为每个预测变量建立相对重要性度量，并引入描述预测变量对拟合模型贡献的偏依赖图。下面我们以 spam 数据为例加以说明。
+
+图 10.6 展示了全部 57 个预测变量的相对重要性谱。显然，在区分 \texttt{spam} 与 \texttt{email} 时，某些预测变量比其他变量更重要。据估计，字符串 \texttt{!}、\texttt{\$}、\texttt{hp} 和 \texttt{remove} 的出现频率是与预测最有关的四个预测变量。在重要性谱的另一端，字符串 \texttt{857}、\texttt{415}、\texttt{table} 和 \texttt{3d} 则几乎与预测无关。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-6.pdf}   % book: Figure 10.6
+  \caption{\texttt{spam} 数据的预测变量重要性谱。变量名称标于纵轴。}
+\end{figure}
+
+此处建模的量是 \texttt{spam} 相对于 \texttt{email} 的对数比值
+\begin{equation}
+  f(x) = \log \frac{\Pr(\texttt{spam} \mid x)}{\Pr(\texttt{email} \mid x)} \tag{10.24}
+\end{equation}
+（见下文 10.13 节）。\footnote{译注：10.13.2 节式 (10.52) 用对称参数化，$K = 2$ 时得到的 $f$ 是对数比值的一半（与式 (10.16)、(10.17) 一致），与这里式 (10.24) 的写法差一个因子 2。读图 10.7、10.8 的纵轴时留意。}图 10.7 展示了该对数比值对所选重要预测变量的偏依赖，其中两个与 \texttt{spam} 正相关（\texttt{!} 和 \texttt{remove}），两个负相关（\texttt{edu} 和 \texttt{hp}）。这些具体的偏依赖关系呈现出基本单调的形态。它们与加性 logistic 回归模型求得的对应函数大体一致；见图 9.1（原书第 303 页）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-7.pdf}   % book: Figure 10.7
+  \caption{\texttt{spam} 的对数比值对四个重要预测变量的偏依赖。各图底部的红色刻度线为输入变量的十分位数。}
+\end{figure}
+
+在该数据上使用含 $J = 2$ 个终端结点的树运行梯度 boosting 模型，会得到关于对数比值的纯加性（主效应）模型，相应错误率为 4.7\%；相比之下，完整梯度 boosting 模型（含 $J = 5$ 个终端结点的树）的错误率为 4.5\%。虽然这一差异并不显著，但略高的错误率提示部分重要预测变量之间可能存在交互作用。这可以通过双变量偏依赖图加以诊断。图 10.8 展示了呈现出强交互作用的若干此类图形之一。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-8.pdf}   % book: Figure 10.8
+  \caption{\texttt{spam} 相对于 \texttt{email} 的对数比值关于 \texttt{hp} 与字符 \texttt{!} 联合频率的偏依赖。}
+\end{figure}
+
+可以看出，当 \texttt{hp} 的频率极低时，\texttt{spam} 的对数比值大幅升高。当 \texttt{hp} 的频率较高时，\texttt{spam} 的对数比值往往低得多，且作为 \texttt{!} 的函数大致保持恒定。随着 \texttt{hp} 频率降低，\texttt{spam} 的对数比值与 \texttt{!} 的函数关系不断增强。

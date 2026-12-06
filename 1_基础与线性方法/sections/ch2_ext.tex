@@ -1,0 +1,46 @@
+% 2.4 节末：延伸与自测（S01，覆盖 2.1–2.4 节；原书习题 2.1、2.2 在章末习题中）
+\begin{extbox}[延伸：非对称损失与临床决策阈值（Steyerberg，2019，16.1.2 节）]
+式 (2.21) 允许不同的误分类有不同的代价。考虑两类问题，记 $p(x)=\Pr(\text{病例}\mid X=x)$；把病例判为非病例（漏诊）的代价为 $L_{\mathrm{FN}}$，
+把非病例判为病例（误诊）的代价为 $L_{\mathrm{FP}}$，判对的代价为 0。由式 (2.21)，判为“病例”的期望损失是 $L_{\mathrm{FP}}[1-p(x)]$，
+判为“非病例”的是 $L_{\mathrm{FN}}\,p(x)$，所以应当在
+\[
+  p(x) > p_t=\frac{L_{\mathrm{FP}}}{L_{\mathrm{FP}}+L_{\mathrm{FN}}},\qquad\text{即}\qquad \frac{p_t}{1-p_t}=\frac{L_{\mathrm{FP}}}{L_{\mathrm{FN}}}
+\]
+时判为病例。0--1 损失取 $L_{\mathrm{FP}}=L_{\mathrm{FN}}$，得 $p_t=1/2$，就是贝叶斯分类器 (2.23)。Steyerberg 允许判对也有代价，
+得到同样形式的结论：阈值对应的比值（odds）等于“对本不会发病者过度治疗的净害处”与“对会发病者漏治的净害处”之比。
+
+由此可以看出两点。第一，阈值反映的是对害处和获益的权衡，属于临床判断，不是模型的一部分；同一个模型用在不同场合，阈值可以不同。
+例如漏诊的害处是误诊的 9 倍，阈值就是 $p_t=0.1$。第二，这条规则要成立，模型给出的 $\hat p(x)$ 必须接近真实的 $p(x)$，即校准良好；
+只看区分度（如 AUC）是不够的。Steyerberg 16.1.4 节的决策曲线分析，就是让 $p_t$ 在一段临床上合理的范围内变化，比较各模型的净获益。
+卷末的“记分牌”同时报告区分度、校准和净获益。
+
+下图用图 2.5 的模拟数据，把 ORANGE 当作“病例”，画出同一个真实的 $p(x)$ 在三个阈值下的决策边界。模型没有变，只是阈值变了，边界就大幅移动。
+\supgraphic[0.62]{ch2-threshold.pdf}
+\end{extbox}
+
+\begin{selftest}[自测与动手（2.1–2.4 节）]
+先自己做，再看书末附录的提示。
+
+\textbf{理论}
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item 把式 (2.18) 推广到分位数：设损失为 $L_\tau(y,c)=\tau\,(y-c)_+ + (1-\tau)(c-y)_+$，$0<\tau<1$，其中 $(u)_+=\max(u,0)$。
+        设 $Y\mid X=x$ 有连续的密度，且 $\mathrm{E}(|Y|\mid X=x)<\infty$。证明逐点最小化 $\mathrm{E}[L_\tau(Y,c)\mid X=x]$ 的 $c$ 是 $Y\mid X=x$ 的 $\tau$ 分位数。
+        $\tau=1/2$ 时得到什么？
+\end{enumerate}
+
+\textbf{动手}
+\begin{enumerate}[label=\arabic*.,leftmargin=2em,resume]
+  \item 不用 \texttt{class} 包，只用 R 的基本函数写一个 $k$ 近邻分类器。在 \texttt{mixture.example} 上按 2.3.3 节的方式生成 10\,000 个测试点，
+        画出图 2.4 的训练误差和测试误差曲线，并与 2.3.3 节“R 复现”框的数字对照。
+\end{enumerate}
+
+\textbf{迁移到医学数据}
+\begin{enumerate}[label=\arabic*.,leftmargin=2em,resume]
+  \item SAheart 数据（原书 4.4.2 节）是南非西开普省心脏病高发地区男性的回顾性样本：有 160 名病例和 302 名对照，
+        而原书给出该地区心肌梗死的总体患病率 $\pi$ 为 5.1\%。设抽样只取决于是否患病，即 $\Pr_s(X\mid G)=\Pr(X\mid G)$；
+        记样本中的条件概率为 $p_s(x)=\Pr_s(\text{病例}\mid X=x)$，并设用这批数据拟合的模型在样本内校准良好，$\hat p_s(x)\approx p_s(x)$。
+        (a) 用贝叶斯公式写出 $p_s(x)$ 与人群中 $p(x)=\Pr(\text{病例}\mid X=x)$ 的关系；
+        (b) 要在人群中做 0--1 损失下的贝叶斯分类，$\hat p_s(x)$ 的阈值应取多少？
+        (c) 这对模型的 AUC 和校准各有什么影响？
+\end{enumerate}
+\end{selftest}

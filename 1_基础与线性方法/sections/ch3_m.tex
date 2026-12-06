@@ -1,0 +1,68 @@
+\subsection{文献注记}
+
+线性回归在许多统计学著作中都有讨论，例如 Seber（1984）、Weisberg（1980）和 Mardia 等（1979）。岭回归由 Hoerl 与 Kennard（1970）引入，而 lasso 由 Tibshirani（1996）提出。大约在同一时期，在用于信号处理的\emph{基追踪}方法中也提出了 lasso 型惩罚（Chen 等，1998）。最小角回归过程由 Efron 等（2004）提出；与此相关的是 Osborne 等（2000a）和 Osborne 等（2000b）更早提出的同伦过程。他们的算法同样利用了 LAR/lasso 算法中所用到的分段线性，但缺乏其透明性。向前分步回归的准则在 Hastie 等（2007）中有所讨论。Park 与 Hastie（2007）为广义回归模型发展了一种类似于最小角回归的路径算法。偏最小二乘由 Wold（1975）引入。关于收缩方法的比较可见 Copas（1983）以及 Frank 与 Friedman（1993）。
+
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{3.\arabic*}, leftmargin=*]
+  \item \recmark{} 证明从模型中剔除单个系数的 $F$ 统计量 (3.13) 等于相应 $z$ 分数 (3.12) 的平方。
+
+  \item 给定两个变量 $X$ 和 $Y$ 的数据，考虑拟合一个三次多项式回归模型 $f(X) = \sum_{j=0}^{3} \beta_j X^j$。除了绘制拟合曲线外，你还希望得到围绕该曲线的 95\% 置信带。考虑以下两种方法：
+  \begin{enumerate}[label=\arabic*.]
+    \item 在每个点 $x_0$ 处，为线性函数 $a^T \beta = \sum_{j=0}^{3} \beta_j x_0^j$ 构造一个 95\% 置信区间。
+    \item 如式 (3.15) 那样为 $\beta$ 构造一个 95\% 置信集，进而生成 $f(x_0)$ 的置信区间。
+  \end{enumerate}
+  这两种方法有何不同？哪一种置信带可能更宽？进行一个小规模模拟试验以比较这两种方法。
+
+  \item \recmark{} Gauss--Markov 定理：
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明 Gauss--Markov 定理：参数 $a^T \beta$ 的最小二乘估计的方差不大于 $a^T \beta$ 的任何其他线性无偏估计的方差（3.2.2 节）。
+    \item 若 $\mathbf{A} - \mathbf{B}$ 半正定，则矩阵不等式 $\mathbf{B} \preceq \mathbf{A}$ 成立。证明：若 $\hat{\mathbf{V}}$ 是 $\beta$ 的最小二乘估计的方差-协方差矩阵，$\tilde{\mathbf{V}}$ 是任何其他线性无偏估计的方差-协方差矩阵，则 $\hat{\mathbf{V}} \preceq \tilde{\mathbf{V}}$。
+  \end{enumerate}
+
+  \item 证明如何通过单遍 Gram--Schmidt 过程（算法 3.1）得到最小二乘系数向量。用 $\mathbf{X}$ 的 QR 分解表示你的解。
+
+  \item 考虑岭回归问题 (3.41)。证明该问题等价于
+  \begin{equation}
+    \hat{\beta}^c = \operatorname*{argmin}_{\beta^c} \left\{ \sum_{i=1}^{N} \bigl[ y_i - \beta_0^c - \sum_{j=1}^{p} (x_{ij} - \bar{x}_j)\beta_j^c \bigr]^2 + \lambda \sum_{j=1}^{p} \beta_j^{c2} \right\}. \tag{3.85}
+  \end{equation}
+  给出 $\beta^c$ 与式 (3.41) 中原 $\beta$ 之间的对应关系。刻画该修改后准则的解。证明类似的结果对 lasso 也成立。
+
+  \item \recmark{} 证明在 Gaussian 先验 $\beta \sim N(0, \tau\mathbf{I})$ 与 Gaussian 抽样模型 $\mathbf{y} \sim N(\mathbf{X}\beta, \sigma^2 \mathbf{I})$ 下，岭回归估计是后验分布的均值（以及众数）。求出岭回归公式中的正则化参数 $\lambda$ 与方差 $\tau$ 及 $\sigma^2$ 之间的关系。
+
+  \item 假定 $y_i \sim N(\beta_0 + x_i^T \beta, \sigma^2)$，$i = 1, 2, \ldots, N$，且参数 $\beta_j$（$j = 1, \ldots, p$）相互独立地均服从 $N(0, \tau^2)$ 分布。假定 $\sigma^2$ 和 $\tau^2$ 已知，且 $\beta_0$ 不受先验约束（或具有平坦非正常先验），证明 $\beta$ 的（负）对数后验密度正比于 $\sum_{i=1}^{N} (y_i - \beta_0 - \sum_j x_{ij}\beta_j)^2 + \lambda \sum_{j=1}^{p} \beta_j^2$，其中 $\lambda = \sigma^2/\tau^2$。
+
+  \item 考虑未中心化的 $N \times (p + 1)$ 矩阵 $\mathbf{X}$（其第一列全为 $1$）的 QR 分解，以及 $N \times p$ 中心化矩阵 $\tilde{\mathbf{X}}$ 的 SVD。证明 $\mathbf{Q}_2$ 和 $\mathbf{U}$ 张成同一子空间，其中 $\mathbf{Q}_2$ 是从 $\mathbf{Q}$ 中删去第一列得到的子矩阵。在什么情形下，除符号翻转外，两者是相同的？
+
+  \item \emph{向前逐步回归。}假设在一个响应为 $\mathbf{y}$ 的多重回归问题中，我们已有 $N \times q$ 矩阵 $\mathbf{X}_1$ 的 QR 分解，并且在矩阵 $\mathbf{X}_2$ 中还有另外 $p - q$ 个预测变量。记当前残差为 $\mathbf{r}$。我们希望确定将这些额外变量中的哪一个与 $\mathbf{X}_1$ 中的变量一起纳入模型时，能使残差平方和减小最多。描述一种实现这一目的的高效过程。
+
+  \item \emph{向后逐步回归。}假设我们已有 $\mathbf{y}$ 对 $\mathbf{X}$ 的多重回归拟合，以及如表 3.2 所示的标准误和 Z 分数。我们希望确定剔除哪一个变量会使残差平方和增加最少。你会如何做到这一点？
+
+  \item 证明多元线性回归问题 (3.40) 的解由式 (3.39) 给出。如果每个观测的协方差矩阵 $\symbf{\Sigma}_i$ 各不相同，会发生什么？
+
+  \item 证明岭回归估计可以通过在增广数据集上进行普通最小二乘回归得到。我们在中心化矩阵 $\mathbf{X}$ 上增补 $p$ 行 $\sqrt{\lambda}\mathbf{I}$，并在 $\mathbf{y}$ 上增补 $p$ 个零。通过引入响应值为零的人工数据，拟合过程被迫将系数向零收缩。这与 Abu-Mostafa（1995）提出的\term{提示}{hints}思想有关，在该思想中，模型约束通过加入满足这些约束的人工数据样本来实现。
+
+  \item 推导表达式 (3.62)，并证明 $\hat{\beta}^{\mathrm{pcr}}(p) = \hat{\beta}^{\mathrm{ls}}$。
+
+  \item 证明在正交情形下，PLS 在 $m = 1$ 步后停止，因为算法 3.3 第 2 步中随后的 $\hat{\varphi}_{mj}$ 均为零。
+
+  \item 验证表达式 (3.64)，并由此证明偏最小二乘方向是普通回归系数与主成分方向之间的折中。
+
+  \item \recmark{} 推导表 3.4 中的各项，即正交情形下各估计量的显式形式。
+
+  \item \recmark{} 在第 1 章讨论过的 spam 数据上重复表 3.3 的分析。
+
+  \item 查阅有关共轭梯度算法的文献（例如 Murray 等，1981），并建立这类算法与偏最小二乘之间的联系。
+
+  \item 证明随着调节参数 $\lambda \to 0$，$\|\hat{\beta}^{\mathrm{ridge}}\|$ 增大。对于 lasso 估计和偏最小二乘估计，同样的性质是否成立？对于后者，将“调节参数”视为算法中依次进行的步数。
+
+  \item 考虑典型相关问题 (3.67)。证明首对典型变量 $u_1$ 和 $v_1$ 求解
+  \begin{equation}
+    \max_{\substack{u^T(\mathbf{Y}^T\mathbf{Y})u=1 \\ v^T(\mathbf{X}^T\mathbf{X})v=1}} u^T(\mathbf{Y}^T\mathbf{X})v, \tag{3.86}
+  \end{equation}
+  这是一个广义 SVD 问题\footnote{译注：原书式 (3.86) 第二个约束印作 $v_T(\mathbf{X}^T\mathbf{X})v=1$，应为 $v^T$。}。证明其解由 $u_1 = (\mathbf{Y}^T\mathbf{Y})^{-\frac{1}{2}} u_1^*$ 与 $v_1 = (\mathbf{X}^T\mathbf{X})^{-\frac{1}{2}} v_1^*$ 给出，其中 $u_1^*$ 和 $v_1^*$ 是下式中的首位左、右奇异向量：
+  \begin{equation}
+    (\mathbf{Y}^T\mathbf{Y})^{-\frac{1}{2}}(\mathbf{Y}^T\mathbf{X})(\mathbf{X}^T\mathbf{X})^{-\frac{1}{2}} = \mathbf{U}^* \mathbf{D}^* {\mathbf{V}^*}^T. \tag{3.87}
+  \end{equation}
+  证明整个序列 $u_m$、$v_m$（$m = 1, \ldots, \min(K, p)$）也由式 (3.87) 给出。
+\end{enumerate}

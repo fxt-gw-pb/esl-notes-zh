@@ -1,0 +1,107 @@
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{10.\arabic*}, leftmargin=*]
+  \item \recmark{}推导 AdaBoost 中更新参数的表达式 (10.12)。
+
+  \item \recmark{}证明结论 (10.16)，即 AdaBoost 准则总体版本的极小值点为对数比值的一半。
+
+  \item \recmark{}证明边际平均 (10.47) 能够还原加性函数 (10.50) 与乘性函数 (10.51)，而条件期望 (10.49) 则不能。
+
+  \item
+  \begin{enumerate}[label=(\alph*)]
+    \item 编写程序实现基于树的 AdaBoost。
+    \item 重做图 10.2 例子的计算。同时绘制训练误差与测试误差，并讨论其变化特征。
+    \item 考察需要多少次迭代，测试误差才最终开始上升。
+    \item 将该例子的设定修改如下：定义两个类别，其中类别 1 的特征 $X_1, X_2, \ldots, X_{10}$ 为相互独立的标准 Gaussian 随机变量。在类别 2 中，特征 $X_1, X_2, \ldots, X_{10}$ 同样为相互独立的标准 Gaussian 随机变量，但以事件 $\sum_j X_j^2 > 12$ 为条件。此时两类在特征空间中存在明显重叠。像图 10.2 那样重复 AdaBoost 实验并讨论结果。
+  \end{enumerate}
+
+  \item \emph{多类指数损失}（Zhu 等，2005）。对于 $K$ 类分类问题，考虑编码 $Y = (Y_1, \ldots, Y_K)^T$，其中
+  \begin{equation}
+    Y_k = \begin{cases}
+      1, & \text{若 } G = \mathcal{G}_k, \\
+      -\frac{1}{K - 1}, & \text{否则.}
+    \end{cases} \tag{10.55}
+  \end{equation}
+  设 $f = (f_1, \ldots, f_K)^T$ 满足 $\sum_{k=1}^{K} f_k = 0$，并定义
+  \begin{equation}
+    L(Y, f) = \exp\left(-\frac{1}{K} Y^T f\right). \tag{10.56}
+  \end{equation}
+  \begin{enumerate}[label=(\alph*)]
+    \item 利用 Lagrange 乘子，在和为零约束下推导 $L(Y, f)$ 的总体极小值点 $f^*$，并说明它们与类别概率的关系。
+    \item 证明采用这一损失函数的多类 boosting 会导出类似于 AdaBoost 的重加权算法，如 10.4 节所示。
+  \end{enumerate}
+
+  \item \recmark{}\emph{McNemar 检验}（Agresti，1996）。在 spam 数据上，我们报告广义加性模型（GAM）的测试错误率为 5.5\%，梯度 boosting（GBM）的测试错误率为 4.5\%，测试样本量为 1536。
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明这些估计值的标准误约为 0.6\%。
+  \end{enumerate}
+  由于两种方法使用相同的测试数据，它们的错误率是相关的，因此不能做两样本 $t$ 检验。我们可以在每条测试观测上直接比较这两种方法，得到如下汇总表：
+  \begin{center}
+    \small
+    \begin{tabular}{lrr}
+      \toprule
+      & \multicolumn{2}{c}{GBM} \\
+      \cmidrule(lr){2-3}
+      GAM & 正确 & 错误 \\
+      \midrule
+      正确 & 1434 & 18 \\
+      错误 & 33 & 51 \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  McNemar 检验关注的是不一致的错误，即 33 对 18。
+  \begin{enumerate}[label=(\alph*), start=2]
+    \item 做一次检验，证明 GAM 的错误显著多于梯度 boosting，双侧 P 值为 0.036。
+  \end{enumerate}
+
+  \item 推导表达式 (10.32)。
+
+  \item 考虑 $K$ 类问题，其中目标 $y_{ik}$ 在观测 $i$ 属于类别 $k$ 时编码为 1，否则为零。假设我们已有当前模型 $f_k(x)$，$k = 1, \ldots, K$，满足 $\sum_{k=1}^{K} f_k(x) = 0$（参见 10.6 节式 (10.21)）。我们希望针对预测变量空间中区域 $R$ 内的观测更新模型，方式是加上常数得到 $f_k(x) + \gamma_k$，其中 $\gamma_K = 0$。
+  \begin{enumerate}[label=(\alph*)]
+    \item 写出该问题的多项对数似然，以及它的一阶和二阶导数。
+    \item 仅使用 (a) 中 Hessian 矩阵的对角元素，从 $\gamma_k = 0\ \forall k$ 出发，证明 $\gamma_k$ 的一步近似 Newton 更新为
+    \begin{equation}
+      \gamma_k^1 = \frac{\sum_{x_i \in R} (y_{ik} - p_{ik})}{\sum_{x_i \in R} p_{ik}(1 - p_{ik})}, \quad k = 1, \ldots, K - 1, \tag{10.57}
+    \end{equation}
+    其中 $p_{ik} = \exp(f_k(x_i)) / \sum_{\ell=1}^{K} \exp(f_\ell(x_i))$。
+    \item 我们希望更新量也像当前模型一样和为零。利用对称性论证，证明
+    \begin{equation}
+      \hat{\gamma}_k = \frac{K - 1}{K}\left(\gamma_k^1 - \frac{1}{K}\sum_{\ell=1}^{K} \gamma_\ell^1\right), \quad k = 1, \ldots, K \tag{10.58}
+    \end{equation}
+    是恰当的更新，其中 $\gamma_k^1$ 对所有 $k = 1, \ldots, K$ 均按式 (10.57) 定义。
+  \end{enumerate}
+
+  \item 考虑 $K$ 类问题，其中目标 $y_{ik}$ 在观测 $i$ 属于类别 $k$ 时编码为 1，否则为零。利用多项偏差损失函数 (10.22) 与对称 logistic 变换，仿照导出梯度 boosting 算法 10.3 的论证，推导算法 10.4。\emph{提示：}第 2(b)iii 步参见习题 10.8。
+\end{enumerate}
+
+\begin{algobox}{算法 10.4}{用于 $K$ 类分类的梯度 boosting}
+\begin{enumerate}
+  \item 初始化 $f_{k0}(x) = 0$，$k = 1, 2, \ldots, K$。
+  \item 对 $m = 1$ 到 $M$：
+  \begin{enumerate}[label=(\alph*)]
+    \item 令
+    \[
+      p_k(x) = \frac{e^{f_k(x)}}{\sum_{\ell=1}^{K} e^{f_\ell(x)}}, \quad k = 1, 2, \ldots, K.
+    \]
+    \item 对 $k = 1$ 到 $K$：
+    \begin{enumerate}[label=\roman*.]
+      \item 计算 $r_{ikm} = y_{ik} - p_k(x_i)$，$i = 1, 2, \ldots, N$。
+      \item 对目标 $r_{ikm}$（$i = 1, 2, \ldots, N$）拟合一棵回归树，得到终端区域 $R_{jkm}$，$j = 1, 2, \ldots, J_m$。
+      \item 计算
+      \[
+        \gamma_{jkm} = \frac{K - 1}{K} \frac{\sum_{x_i \in R_{jkm}} r_{ikm}}{\sum_{x_i \in R_{jkm}} |r_{ikm}|(1 - |r_{ikm}|)}, \quad j = 1, 2, \ldots, J_m.
+      \]
+      \item 更新 $f_{km}(x) = f_{k,m-1}(x) + \sum_{j=1}^{J_m} \gamma_{jkm} I(x \in R_{jkm})$。
+    \end{enumerate}
+  \end{enumerate}
+  \item 输出 $\hat{f}_k(x) = f_{kM}(x)$，$k = 1, 2, \ldots, K$。
+\end{enumerate}
+\end{algobox}
+
+\begin{enumerate}[label=\textbf{10.\arabic*}, leftmargin=*, start=10]
+  \item 证明：对于 $K = 2$ 类分类，在每次梯度 boosting 迭代中只需生长一棵树。
+
+  \item 说明如何高效计算式 (10.47) 中的偏依赖函数 $f_{\mathcal{S}}(X_{\mathcal{S}})$。
+
+  \item \recmark{}参照式 (10.49)，设 $\mathcal{S} = \{1\}$、$\mathcal{C} = \{2\}$，且 $f(X_1, X_2) = X_1$。假定 $X_1$ 与 $X_2$ 服从二元 Gaussian 分布，各自均值为零、方差为一，且 $\mathrm{E}(X_1 X_2) = \rho$。证明 $\mathrm{E}(f(X_1, X_2) \mid X_2) = \rho X_2$，尽管 $f$ 并非 $X_2$ 的函数。
+\end{enumerate}

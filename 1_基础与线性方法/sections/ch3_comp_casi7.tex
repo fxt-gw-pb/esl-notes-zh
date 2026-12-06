@@ -1,0 +1,518 @@
+\compstart{CASI 第 7 章}{James--Stein 估计与岭回归}{James--Stein Estimation and Ridge Regression}
+
+\begin{supnote}[导读]
+\textbf{出处}：Efron \& Hastie, \emph{Computer Age Statistical Inference}（Cambridge University Press，2016），第 7 章，第 91--107 页。全章译出，未删节；原书的错印在正文里改正，并在脚注说明。
+
+\textbf{为什么读}：ESL 3.3 节开头说，把系数收缩或设为零，是“牺牲一点偏倚来降低预测值的方差”，但没有说明这种交换什么时候一定划算。本章 7.1 节的 James--Stein 定理给出了一个精确的例子：$x_i \sim \mathcal{N}(\mu_i, 1)$ 相互独立、$N \ge 4$ 时，按式 (7.13) 向均值收缩的 James--Stein 估计，无论 $\boldsymbol{\mu}$ 取何值，期望总平方误差都小于 MLE。7.3 节把岭回归放到同一个思路下理解；不过 7.3 节末尾也说明，岭回归本身没有这种对所有参数都成立的保证。
+
+\textbf{与 ESL 的对应}：CASI 7.3 节 ↔ ESL 3.4.1 节（岭回归）。CASI 式 (7.36) 即 ESL 式 (3.44)；CASI 的先验 (7.38) $\beta \sim \mathcal{N}_p(\mathbf{0}, (\sigma^2/\lambda)\boldsymbol{I})$ 就是 ESL 3.4.1 节里 $\beta_j \sim N(0, \tau^2)$、$\lambda = \sigma^2/\tau^2$ 的说法；CASI 图 7.2 的岭迹对应 ESL 图 3.8（两图横轴方向相反：CASI 横轴是 $\lambda$，越往右收缩越强；ESL 横轴是有效自由度 $\mathrm{df}(\lambda)$，越往左收缩越强）。
+
+\textbf{记号差异}：CASI 的样本量写 $n$（ESL 写 $N$）；7.1--7.2 节的 $N$ 是要同时估计的均值个数（例如 18 名球员）。转置写撇号 $\boldsymbol{X}'$（ESL 写 $\mathbf{X}^T$），并记 $\boldsymbol{S} = \boldsymbol{X}'\boldsymbol{X}$。CASI 把 $\boldsymbol{X}$ 的各列标准化为平方和等于 1（式 (7.58)），ESL 通常标准化为方差等于 1，所以两书的 $\lambda$ 数值不能直接比较。
+
+\textbf{与医学的联系}：7.4 节讲“间接证据”：估计某一个单位时借用其他单位的信息。比较多家医院的死亡率时也是这样，见第 7 章末 Steyerberg 5.1.3--5.1.4 节对各中心死亡率的收缩。7.4 节同时提醒，收缩对真正突出的个体不利，表 7.4 的 2 号球员就是例子。
+
+\textbf{怎么读}：读完 ESL 3.4.1 节以后读，约 2--3 小时。7.5 节是正文 † 处的推导和出处，可以选读。
+\end{supnote}
+
+如果 Fisher 生活在“app”时代，极大似然估计或许会让他成为亿万富翁。作为 20 世纪堪称最具影响力的应用数学成果，极大似然至今仍是统计学家工具箱中的首选方法之一。粗略地说，极大似然能以自动化的方式提供近乎无偏、方差近乎最小的估计值。
+
+话虽如此，在许多 21 世纪的应用中，极大似然估计已经暴露出这一工具的不足与风险。同样粗略地说，当需要同时估计成百上千个参数时，无偏性可能成为一种负担不起的奢侈。
+
+James--Stein 估计量在 1961 年就以极具戏剧性的方式阐明了这一点，而且是在仅有少数未知参数、而非成百上千个参数的情形下做到的。它开启了\term{收缩估计}{shrinkage estimation}的故事：通过有意引入偏倚来改善整体表现，尽管这可能危及单个估计值。CASI 第 7 章和第 21 章将继续讲述这一故事的现代实现。
+
+\compsub{CASI 7.1}{James--Stein 估计量}
+
+设我们希望在如下贝叶斯情形下，根据观测 $x$ 估计单个参数 $\mu$：
+\begin{equation}
+  \mu \sim \mathcal{N}(M, A) \quad \text{且} \quad x|\mu \sim \mathcal{N}(\mu, 1), \tag{CASI 7.1}
+\end{equation}
+此时 $\mu$ 的后验分布为
+\begin{equation}
+  \mu|x \sim \mathcal{N}\bigl(M + B(x - M), B\bigr) \qquad [B = A/(A + 1)] \tag{CASI 7.2}
+\end{equation}
+这由 CASI 式 (5.21) 给出（其中为简便起见，我们取 $\sigma^2 = 1$）。
+$\mu$ 的贝叶斯估计量
+\begin{equation}
+  \hat{\mu}^{\mathrm{Bayes}} = M + B(x - M), \tag{CASI 7.3}
+\end{equation}
+具有期望平方误差
+\begin{equation}
+  E\left\{\left(\hat{\mu}^{\mathrm{Bayes}} - \mu\right)^2\right\} = B, \tag{CASI 7.4}
+\end{equation}
+而 MLE $\hat{\mu}^{\mathrm{MLE}} = x$ 对应的期望平方误差为 $1$：
+\begin{equation}
+  E\left\{\left(\hat{\mu}^{\mathrm{MLE}} - \mu\right)^2\right\} = 1. \tag{CASI 7.5}
+\end{equation}
+例如，若在式 (7.1) 中取 $A = 1$，则 $B = 1/2$，$\hat{\mu}^{\mathrm{Bayes}}$ 的风险仅为 MLE 的一半。
+
+同样的计算适用于有 $N$ 个相互独立的式 (7.1) 模型的情形，记
+\begin{equation}
+  \boldsymbol{\mu} = (\mu_1, \mu_2, \ldots, \mu_N)' \quad \text{与} \quad \boldsymbol{x} = (x_1, x_2, \ldots, x_N)', \tag{CASI 7.6}
+\end{equation}
+其中
+\begin{equation}
+  \mu_i \sim \mathcal{N}(M, A) \quad \text{且} \quad x_i|\mu_i \sim \mathcal{N}(\mu_i, 1), \tag{CASI 7.7}
+\end{equation}
+对 $i = 1, 2, \ldots, N$ 相互独立。（注意到各个 $\mu_i$ 互不相同，这与 CASI 式 (5.22)--(5.23) 的情形不同。）记 $\hat{\boldsymbol{\mu}}^{\mathrm{Bayes}}$ 为由各个贝叶斯估计值 $\hat{\mu}_i^{\mathrm{Bayes}} = M + B(x_i - M)$ 组成的向量，
+\begin{equation}
+  \hat{\boldsymbol{\mu}}^{\mathrm{Bayes}} = \boldsymbol{M} + B(\boldsymbol{x} - \boldsymbol{M}), \qquad \bigl[\boldsymbol{M} = (M, M, \ldots, M)'\bigr], \tag{CASI 7.8}
+\end{equation}
+类似地，
+\[
+  \hat{\boldsymbol{\mu}}^{\mathrm{MLE}} = \boldsymbol{x}.
+\]
+由式 (7.4)，$\hat{\boldsymbol{\mu}}^{\mathrm{Bayes}}$ 的总平方误差风险为
+\begin{equation}
+  E\left\{\left\|\hat{\boldsymbol{\mu}}^{\mathrm{Bayes}} - \boldsymbol{\mu}\right\|^2\right\} = E\left\{\sum_{i=1}^{N}\left(\hat{\mu}_i^{\mathrm{Bayes}} - \mu_i\right)^2\right\} = N \cdot B \tag{CASI 7.9}
+\end{equation}
+相比之下，
+\begin{equation}
+  E\left\{\left\|\hat{\boldsymbol{\mu}}^{\mathrm{MLE}} - \boldsymbol{\mu}\right\|^2\right\} = N. \tag{CASI 7.10}
+\end{equation}
+同样，$\hat{\boldsymbol{\mu}}^{\mathrm{Bayes}}$ 的风险仅为 $\hat{\boldsymbol{\mu}}^{\mathrm{MLE}}$ 的 $B$ 倍。
+
+如果我们已知式 (7.1) 中的 $M$ 和 $A$（或等价地，已知 $M$ 和 $B$），这当然很好。若不然，我们可以尝试从 $\boldsymbol{x} = (x_1, x_2, \ldots, x_N)$ 中估计它们。从边际分布来看，式 (7.7) 给出
+\begin{equation}
+  x_i \stackrel{\mathrm{ind}}{\sim} \mathcal{N}(M, A + 1). \tag{CASI 7.11}
+\end{equation}
+于是 $\hat{M} = \bar{x}$ 是 $M$ 的无偏估计值。此外，
+\begin{equation}
+  \hat{B} = 1 - (N - 3)/S \qquad \left[S = \sum_{i=1}^{N} (x_i - \bar{x})^2\right] \tag{CASI 7.12}
+\end{equation}
+只要 $N > 3$ 就能无偏地估计 $B$。\textsuperscript{†1} 
+James--Stein 估计量就是式 (7.3) 的代入版本：
+\begin{equation}
+  \hat{\mu}_i^{\mathrm{JS}} = \hat{M} + \hat{B}\left(x_i - \hat{M}\right) \qquad \text{对 } i = 1, 2, \ldots, N, \tag{CASI 7.13}
+\end{equation}
+或等价地写作 $\hat{\boldsymbol{\mu}}^{\mathrm{JS}} = \hat{\boldsymbol{M}} + \hat{B}(\boldsymbol{x} - \hat{\boldsymbol{M}})$，其中 $\hat{\boldsymbol{M}} = (\hat{M}, \hat{M}, \ldots, \hat{M})'$。
+
+此时，“经验贝叶斯”这一术语显得尤为贴切：贝叶斯模型 (7.7) 导出贝叶斯估计量 (7.8)，而该估计量本身又从全部数据 $\boldsymbol{x}$ 中以经验方式（即频率学派方式）估计得到，再应用于各个个体。$\hat{\boldsymbol{\mu}}^{\mathrm{JS}}$ 的表现自然不及真正的贝叶斯规则 $\hat{\boldsymbol{\mu}}^{\mathrm{Bayes}}$，但所增加的风险小得令人惊讶。在模型 (7.7) 下，$\hat{\boldsymbol{\mu}}^{\mathrm{JS}}$ 的期望平方风险为\textsuperscript{†2}
+\begin{equation}
+  E\left\{\left\|\hat{\boldsymbol{\mu}}^{\mathrm{JS}} - \boldsymbol{\mu}\right\|^2\right\} = NB + 3(1 - B). \tag{CASI 7.14}
+\end{equation}
+例如，若 $N = 20$ 且 $A = 1$，则式 (7.14) 等于 $11.5$，相比之下，式 (7.9) 给出的真实贝叶斯风险为 $10$；二者都远低于 $\hat{\boldsymbol{\mu}}^{\mathrm{MLE}}$ 的风险 $20$。
+
+极大似然的辩护者可能会回应说，这毫不令人意外：贝叶斯模型 (7.7) 规定参数 $\mu_i$ 或紧或松地聚集在某个中心点 $M$ 附近，而 $\hat{\boldsymbol{\mu}}^{\mathrm{MLE}}$ 并未作此假定，自然不能指望它有同样好的表现。错了！正如 James 与 Stein 在 1961 年所证明的，去掉贝叶斯假定也挽救不了 $\hat{\boldsymbol{\mu}}^{\mathrm{MLE}}$：
+
+\noindent\textbf{James--Stein 定理}\quad \emph{设}
+\begin{equation}
+  x_i|\mu_i \sim \mathcal{N}(\mu_i, 1) \tag{CASI 7.15}
+\end{equation}
+\emph{对 $i = 1, 2, \ldots, N$ 相互独立，且 $N \ge 4$。则}
+\begin{equation}
+  E\left\{\left\|\hat{\boldsymbol{\mu}}^{\mathrm{JS}} - \boldsymbol{\mu}\right\|^2\right\} < N = E\left\{\left\|\hat{\boldsymbol{\mu}}^{\mathrm{MLE}} - \boldsymbol{\mu}\right\|^2\right\} \tag{CASI 7.16}
+\end{equation}
+\emph{对任意 $\boldsymbol{\mu} \in \mathcal{R}^N$ 均成立。}（式 (7.16) 中的期望是在固定 $\boldsymbol{\mu}$、$\boldsymbol{x}$ 按式 (7.15) 变化下所取。）
+
+用决策理论的语言来说，式 (7.16) 表明 $\hat{\boldsymbol{\mu}}^{\mathrm{MLE}}$ 是\term{不可容许}{inadmissible}的：\textsuperscript{†3}无论 $\boldsymbol{\mu}$ 取何值，其总平方误差风险都超过 $\hat{\boldsymbol{\mu}}^{\mathrm{JS}}$。这是 $\hat{\boldsymbol{\mu}}^{\mathrm{MLE}}$ 在频率学派意义下的一次强形式的落败，不依赖于任何贝叶斯假定。
+
+James--Stein 定理在 1961 年给统计学界带来了猛烈冲击。首先，这场落败发生在 MLE 的主场：正态观测与平方误差损失。Fisher 的“归纳推断逻辑”（CASI 第 4 章）主张在单变量情形下 $\hat{\mu}^{\mathrm{MLE}} = x$ 是显然正确的估计量，这一假定随后默认沿用到了多参数线性回归问题中，而这类问题中一直是各种形式的 $\hat{\boldsymbol{\mu}}^{\mathrm{MLE}}$ 占据主导地位。在低维问题中，坚持使用 $\hat{\boldsymbol{\mu}}^{\mathrm{MLE}}$ 仍有一些充分理由，这将在 7.4 节中讨论。但在现代实践的高维情形下，以 James--Stein 规则为代表的收缩估计已成为必需。
+
+\compsub{CASI 7.2}{棒球球员}
+
+James--Stein 定理并未说明 $\hat{\boldsymbol{\mu}}^{\mathrm{JS}}$ 比 $\hat{\boldsymbol{\mu}}^{\mathrm{MLE}}$ 好多少。如果改进微乎其微，除了理论家之外大概无人关心。但在有利情形下，收益实际上可能相当可观，正如式 (7.14) 所提示的那样。表 7.1 给出了这样一种情形。这里观测了 18 名美国职棒大联盟球员在 1970 赛季的打击率\footnote{打击率 $=$ 安打数 $/$ 打数，即成功率。例如，1 号球员在前 90 次击球中成功击出 31 次，打击率为 $31/90 = 0.345$。该数据基于 1970 年大联盟的实际表现，但部分为人工构造；参见章末注释。}。标为 \texttt{MLE} 的一列报告每位球员在前 90 个打数中的观测打击率；\texttt{TRUTH} 是 1970 赛季剩余比赛中的打击率（平均还有 370 个打数）。我们希望利用赛季初期的观测来预测 \texttt{TRUTH}。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{CASI 表 7.1}\quad 18 名棒球球员；\texttt{MLE} 为前 90 个打数的打击率；\texttt{TRUTH} 为 1970 赛季剩余比赛的打击率；James--Stein 估计量 \texttt{JS} 基于 MLE 的反正弦变换计算。预测 \texttt{TRUTH} 的误差平方和：\texttt{MLE} 为 0.0425，\texttt{JS} 为 0.0218。}
+  \begin{tabular}{rrrrr}
+    \toprule
+    球员 & \texttt{MLE} & \texttt{JS} & \texttt{TRUTH} & \texttt{x} \\
+    \midrule
+     1 & 0.345 & 0.283 & 0.298 & 11.96 \\
+     2 & 0.333 & 0.279 & 0.346 & 11.74 \\
+     3 & 0.322 & 0.276 & 0.222 & 11.51 \\
+     4 & 0.311 & 0.272 & 0.276 & 11.29 \\
+     5 & 0.289 & 0.265 & 0.263 & 10.83 \\
+     6 & 0.289 & 0.264 & 0.273 & 10.83 \\
+     7 & 0.278 & 0.261 & 0.303 & 10.60 \\
+     8 & 0.255 & 0.253 & 0.270 & 10.13 \\
+     9 & 0.244 & 0.249 & 0.230 &  9.88 \\
+    10 & 0.233 & 0.245 & 0.264 &  9.64 \\
+    11 & 0.233 & 0.245 & 0.264 &  9.64 \\
+    12 & 0.222 & 0.242 & 0.210 &  9.40 \\
+    13 & 0.222 & 0.241 & 0.256 &  9.39 \\
+    14 & 0.222 & 0.241 & 0.269 &  9.39 \\
+    15 & 0.211 & 0.238 & 0.316 &  9.14 \\
+    16 & 0.211 & 0.238 & 0.226 &  9.14 \\
+    17 & 0.200 & 0.234 & 0.285 &  8.88 \\
+    18 & 0.145 & 0.212 & 0.200 &  7.50 \\
+    \bottomrule
+  \end{tabular}
+\end{table} % book: Table 7.1
+
+表 7.1 中标为 \texttt{JS} 的一列，是将某种形式的 James--Stein 估计量应用于这 18 个 \texttt{MLE} 数值得到的结果。我们假定每位球员的 \texttt{MLE} 值 $p_i$（他在前 90 次击球中的打击率）为二项比例：
+\begin{equation}
+  p_i \sim \mathrm{Bi}(90, P_i)/90. \tag{CASI 7.17}
+\end{equation}
+这里 $P_i$ 是他的\emph{真实打击率}，即他在无限次击球中的表现；$\texttt{TRUTH}_i$ 本身也是一个二项比例，取自每位球员平均 370 次后续击球。
+
+到这里有两种做法。最简单的一种是对式 (7.17) 使用正态近似：
+\begin{equation}
+  p_i \dot{\sim} \mathcal{N}(P_i, \sigma_0^2), \tag{CASI 7.18}
+\end{equation}
+其中 $\sigma_0^2$ 为二项方差
+\begin{equation}
+  \sigma_0^2 = \bar{p}(1 - \bar{p})/90, \tag{CASI 7.19}
+\end{equation}
+$\bar{p} = 0.254$ 是各 $p_i$ 值的平均。令 $x_i = p_i/\sigma_0$，应用式 (7.13)，再反变换回 $\hat{p}_i^{\mathrm{JS}} = \sigma_0 \hat{\mu}_i^{\mathrm{JS}}$，即得 James--Stein 估计值
+\begin{equation}
+  \hat{p}_i^{\mathrm{JS}} = \bar{p} + \left[1 - \frac{(N - 3)\sigma_0^2}{\sum(p_i - \bar{p})^2}\right](p_i - \bar{p}). \tag{CASI 7.20}
+\end{equation}
+
+第二种做法从\term{反正弦变换}{arcsin transformation}开始：
+\begin{equation}
+  x_i = 2(n + 0.5)^{1/2} \sin^{-1}\!\left[\left(\frac{n p_i + 0.375}{n + 0.75}\right)^{1/2}\right], \tag{CASI 7.21}
+\end{equation}
+其中 $n = 90$，$x_i$ 即表 7.1 中标为 \texttt{x} 的一列。这是一种经典技巧，可得到方差为 $1$ 的近似正态随机变量：
+\begin{equation}
+  x_i \dot{\sim} \mathcal{N}(\mu_i, 1), \tag{CASI 7.22}
+\end{equation}
+其中 $\mu_i$ 是将变换 (7.21) 应用于 $\texttt{TRUTH}_i$ 所得。利用式 (7.13) 得到 $\hat{\mu}_i^{\mathrm{JS}}$，最后反变换回二项尺度\footnote{译注：原书此式印作 $\hat{p}_i^{\mathrm{JS}} = \frac{1}{n}\bigl[\frac{n+0.75}{n+0.5}\bigl(\frac{\sin\hat{\mu}_i^{\mathrm{JS}}}{2}\bigr)^2 - 0.375\bigr]$，照字面计算会得到负值。这里改为式 (7.21) 的反变换；按改正后的式子复算，与表 7.1 的 \texttt{JS} 列相差不超过 0.0006。}：
+\begin{equation}
+  \hat{p}_i^{\mathrm{JS}} = \frac{1}{n}\left[(n + 0.75)\sin^2\!\left(\frac{\hat{\mu}_i^{\mathrm{JS}}}{2(n + 0.5)^{1/2}}\right) - 0.375\right]. \tag{CASI 7.23}
+\end{equation}
+
+对于棒球球员数据，式 (7.20) 和式 (7.23) 给出的估计值几乎相同；表 7.1 中的 \texttt{JS} 列来自式 (7.23)。James 与 Stein 的定理需要正态性假定，但 James--Stein 估计量在不够理想的情形下往往也表现得很好。表 7.1 正是如此：
+\begin{equation}
+  \sum_{i=1}^{18} (\texttt{MLE}_i - \texttt{TRUTH}_i)^2 = 0.0425 \quad \text{而} \quad \sum_{i=1}^{18} (\texttt{JS}_i - \texttt{TRUTH}_i)^2 = 0.0218. \tag{CASI 7.24}
+\end{equation}
+也就是说，James--Stein 估计量将总预测平方误差降低了约 50\%。
+
+James--Stein 规则刻画的是一种\term{收缩估计量}{shrinkage estimator}：按式 (7.13)，每个 MLE 值 $x_i$ 都以因子 $\hat{B}$ 向总均值 $\hat{M} = \bar{x}$ 收缩（式 (7.20) 中 $\hat{B} = 0.34$）。图 7.1 展示了棒球球员数据的这一收缩过程。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi7-1.pdf}   % book: Figure 7.1
+  \caption*{\textbf{CASI 图 7.1}\quad 18 名棒球球员；顶行为 MLE，中行为 James--Stein 估计，底行为真值。由于存在相同取值，图中仅可见 13 个点。}
+\end{figure}
+
+为理解收缩为何合理，我们回到最初的贝叶斯模型 (7.7)\footnote{译注：原书写 (7.8)，那是贝叶斯估计量；模型是式 (7.7)。}，并为简便起见取 $M = 0$，从而由式 (7.11) 可知各 $x_i$ 的边际分布为 $\mathcal{N}(0, A + 1)$。尽管每个 $x_i$ 对其参数 $\mu_i$ 而言都是无偏的，但作为一个整体，它们是“过度离散”的：
+\begin{equation}
+  E\left\{\sum_{i=1}^{N} x_i^2\right\} = N(A + 1) \quad \text{相较于} \quad E\left\{\sum_{i=1}^{N} \mu_i^2\right\} = NA. \tag{CASI 7.25}
+\end{equation}
+MLE 的平方和在期望意义上比真值的平方和多出 $N$；收缩正是通过剔除这部分多余量来改善整体估计。
+
+事实上，如图 7.1 底部两行所示，James--Stein 规则对数据产生了\emph{过度收缩}，这一性质继承自其背后的贝叶斯模型：贝叶斯估计值 $\hat{\mu}_i^{\mathrm{Bayes}} = B x_i$ 满足
+\begin{equation}
+  E\left\{\sum_{i=1}^{N} \left(\hat{\mu}_i^{\mathrm{Bayes}}\right)^2\right\} = N B^2 (A + 1) = NA \frac{A}{A + 1}, \tag{CASI 7.26}
+\end{equation}
+从而把 $E(\sum \mu_i^2) = NA$ 过度收缩为原来的 $A/(A + 1)$ 倍。我们可以采用不那么极端的收缩规则 $\tilde{\mu}_i = \sqrt{B} x_i$，它能给出正确的期望平方和 $NA$，但会导致更大的期望估计误差平方和 $E\{\sum (\tilde{\mu}_i - \mu_i)^2 | \boldsymbol{x}\}$。
+
+最极端的收缩规则是“一缩到底”，即
+\begin{equation}
+  \hat{\mu}_i^{\mathrm{NULL}} = \bar{x} \qquad \text{对 } i = 1, 2, \ldots, N, \tag{CASI 7.27}
+\end{equation}
+其中 NULL 表示在经典意义上，我们接受了各 $\mu_i$ 之间无差异的原假设。（对式 (7.24) 中的棒球数据，这给出 $\sum (P_i - \bar{p})^2 = 0.0266$。）\footnote{译注：这里的 $P_i$ 即表 7.1 的 $\texttt{TRUTH}_i$，$\bar{p}$ 是 \texttt{MLE} 列的均值；它可与式 (7.24) 的 0.0425、0.0218 直接比较。}James--Stein 估计量是一种基于数据的规则，在“无差异”的原假设与 MLE 所隐含的“各 $\mu_i$ 之间毫无关联”假定之间作出折中。从这个意义上讲，它模糊了假设检验与估计之间的经典界限。
+
+\compsub{CASI 7.3}{岭回归}
+
+线性回归或许是应用最广泛的估计技术，它基于某种形式的 $\hat{\boldsymbol{\mu}}^{\mathrm{MLE}}$。按惯例记号，我们从如下线性模型观测到一个 $n$ 维向量 $\boldsymbol{y} = (y_1, y_2, \ldots, y_n)'$：
+\begin{equation}
+  \boldsymbol{y} = \boldsymbol{X}\beta + \boldsymbol{\epsilon}. \tag{CASI 7.28}
+\end{equation}
+其中 $\boldsymbol{X}$ 是已知的 $n \times p$ \term{结构矩阵}{structure matrix}，$\beta$ 是未知的 $p$ 维参数向量，而\term{噪声向量}{noise vector}$\boldsymbol{\epsilon} = (\epsilon_1, \epsilon_2, \ldots, \epsilon_n)'$ 的各分量互不相关且具有恒定方差 $\sigma^2$，即
+\begin{equation}
+  \boldsymbol{\epsilon} \sim (\mathbf{0}, \sigma^2 \boldsymbol{I}), \tag{CASI 7.29}
+\end{equation}
+其中 $\boldsymbol{I}$ 为 $n \times n$ 单位矩阵。通常假定 $\boldsymbol{\epsilon}$ 服从多元正态分布，
+\begin{equation}
+  \boldsymbol{\epsilon} \sim \mathcal{N}_n(\mathbf{0}, \sigma^2 \boldsymbol{I}), \tag{CASI 7.30}
+\end{equation}
+但下文大部分内容并不需要这一假定。
+
+\term{最小二乘估计}{least squares estimate}$\hat{\beta}$ 可追溯至 19 世纪初的 Gauss 与 Legendre，它是使总误差平方和最小的取值：
+\begin{equation}
+  \hat{\beta} = \arg\min_{\beta} \{ \|\boldsymbol{y} - \boldsymbol{X}\beta\|^2 \}. \tag{CASI 7.31}
+\end{equation}
+其表达式为
+\begin{equation}
+  \hat{\beta} = \boldsymbol{S}^{-1}\boldsymbol{X}'\boldsymbol{y}, \tag{CASI 7.32}
+\end{equation}
+其中 $\boldsymbol{S}$ 是 $p \times p$ 内积矩阵
+\begin{equation}
+  \boldsymbol{S} = \boldsymbol{X}'\boldsymbol{X}; \tag{CASI 7.33}
+\end{equation}
+$\hat{\beta}$ 是 $\beta$ 的无偏估计，协方差矩阵为 $\sigma^2 \boldsymbol{S}^{-1}$，即
+\begin{equation}
+  \hat{\beta} \sim (\beta, \sigma^2 \boldsymbol{S}^{-1}). \tag{CASI 7.34}
+\end{equation}
+在正态情形 (7.30) 下，$\hat{\beta}$ 是 $\beta$ 的 MLE。1950 年以前，人们耗费大量精力去设计出合适的 $\boldsymbol{X}$，使 $\boldsymbol{S}^{-1}$ 能够实际求算；如今这已不再是问题。
+
+线性模型的一大优势在于，无论 $n$ 多大，它都将未知参数的个数缩减为 $p$（若计入 $\sigma^2$ 则为 $p + 1$）。在 CASI 1.1 节的肾脏数据例子中，$n = 157$ 而 $p = 2$。然而在现代应用中，$p$ 变得越来越大，正如我们在 CASI 第三部分将会看到的，有时高达数千甚至更多，这使得统计学家再次直面高维无偏估计的局限。
+
+\term{岭回归}{ridge regression}是一种旨在改进线性模型中 $\beta$ 估计的收缩方法。通过变换\textsuperscript{†4}，我们可以将式 (7.28) \term{标准化}{standardize}，使 $\boldsymbol{X}$ 的每一列均值为 0 且平方和为 1，即
+\begin{equation}
+  S_{ii} = 1 \qquad \text{对 } i = 1, 2, \ldots, p. \tag{CASI 7.35}
+\end{equation}
+（这使得回归系数 $\beta_1, \beta_2, \ldots, \beta_p$ 处于可比尺度。）为方便起见，我们也假定 $\bar{y} = 0$。对 $\lambda \ge 0$，岭回归估计 $\hat{\beta}(\lambda)$ 定义为
+\begin{equation}
+  \hat{\beta}(\lambda) = (\boldsymbol{S} + \lambda\boldsymbol{I})^{-1}\boldsymbol{X}'\boldsymbol{y} = (\boldsymbol{S} + \lambda\boldsymbol{I})^{-1}\boldsymbol{S}\hat{\beta} \tag{CASI 7.36}
+\end{equation}
+（利用了式 (7.32)）；$\hat{\beta}(\lambda)$ 是 $\hat{\beta}$ 收缩后的版本，$\lambda$ 越大，收缩越强：$\hat{\beta}(0) = \hat{\beta}$，而 $\hat{\beta}(\infty)$ 等于零向量。
+
+岭回归的影响可能相当剧烈。举个例子，考虑部分列于表 7.2 的糖尿病数据：研究对 $n = 442$ 名患者采集了基线时测得的 10 个预测变量——\texttt{age}、\texttt{sex}、\texttt{bmi}（体质指数）、\texttt{map}（平均动脉压）以及 6 项血清测量指标。我们希望用这 10 个变量来预测 \texttt{prog}，即基线一年后疾病进展的定量评估。此时，$\boldsymbol{X}$ 是由标准化预测变量构成的 $442 \times 10$ 矩阵，而 $\boldsymbol{y}$ 是减去均值后的 \texttt{prog}。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{CASI 表 7.2}\quad 糖尿病研究中 $n = 442$ 名患者的前 7 例；我们希望根据 10 项基线测量指标 \texttt{age}、\texttt{sex}、$\ldots$、\texttt{glu}，预测一年后的疾病进展“prog”。} % book: Table 7.2
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{rcrrrrrcrrr}
+    \toprule
+    \texttt{age} & \texttt{sex} & \texttt{bmi} & \texttt{map} & \texttt{tc} & \texttt{ldl} & \texttt{hdl} & \texttt{tch} & \texttt{ltg} & \texttt{glu} & \texttt{prog} \\
+    \midrule
+    59 & 1 & 32.1 & 101 & 157 &  93.2 & 38 & 4 & 2.11 & 87 & 151 \\
+    48 & 0 & 21.6 &  87 & 183 & 103.2 & 70 & 3 & 1.69 & 69 &  75 \\
+    72 & 1 & 30.5 &  93 & 156 &  93.6 & 41 & 4 & 2.03 & 85 & 141 \\
+    24 & 0 & 25.3 &  84 & 198 & 131.4 & 40 & 5 & 2.12 & 89 & 206 \\
+    50 & 0 & 23.0 & 101 & 192 & 125.4 & 52 & 4 & 1.86 & 80 & 135 \\
+    23 & 0 & 22.6 &  89 & 139 &  64.8 & 61 & 2 & 1.82 & 68 &  97 \\
+    36 & 1 & 22.0 &  90 & 160 &  99.6 & 50 & 3 & 1.72 & 82 & 138 \\
+    $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+图 7.2 沿纵轴绘制了岭参数 $\lambda$ 从 0 增至 0.25 过程中 $\hat{\beta}(\lambda)$ 的 10 个坐标分量。其中四个系数起初变化很快。表 7.3 比较了 $\hat{\beta}(0)$（即常规估计 $\hat{\beta}$）与 $\hat{\beta}(0.1)$。正系数预示疾病进展加重。注意，“坏胆固醇”指标 \texttt{ldl} 在 $\hat{\beta}$ 中是强的正向预测变量，到了 $\hat{\beta}(0.1)$ 中则转为轻度的负向预测变量。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi7-2.pdf}   % book: Figure 7.2
+  \caption*{\textbf{CASI 图 7.2}\quad 标准化糖尿病数据的岭迹。}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{CASI 表 7.3}\quad 普通最小二乘估计 $\hat{\beta}(0)$ 与岭回归估计 $\hat{\beta}(0.1)$（$\lambda = 0.1$）的比较。列 sd(0) 与 sd(0.1) 为二者估计的标准误。（此处 $\sigma$ 取 54.1，即基于模型 (7.28) 的常规 OLS 估计。）} % book: Table 7.3
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    & $\hat{\beta}(0)$ & $\hat{\beta}(0.1)$ & sd(0) & sd(0.1) \\
+    \midrule
+    \texttt{age} & $-10.0$  & $1.3$    & $59.7$  & $52.7$ \\
+    \texttt{sex} & $-239.8$ & $-207.2$ & $61.2$  & $53.2$ \\
+    \texttt{bmi} & $519.8$  & $489.7$  & $66.5$  & $56.3$ \\
+    \texttt{map} & $324.4$  & $301.8$  & $65.3$  & $55.7$ \\
+    \texttt{tc}  & $-792.2$ & $-83.5$  & $416.2$ & $43.6$ \\
+    \texttt{ldl} & $476.7$  & $-70.8$  & $338.6$ & $52.4$ \\
+    \texttt{hdl} & $101.0$  & $-188.7$ & $212.3$ & $58.4$ \\
+    \texttt{tch} & $177.1$  & $115.7$  & $161.3$ & $70.8$ \\
+    \texttt{ltg} & $751.3$  & $443.8$  & $171.7$ & $58.4$ \\
+    \texttt{glu} & $67.6$   & $86.7$   & $65.9$  & $56.6$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+岭回归具有贝叶斯依据。假定噪声向量 $\boldsymbol{\epsilon}$ 如式 (7.30) 服从正态分布，从而有
+\begin{equation}
+  \hat{\beta} \sim \mathcal{N}_p(\beta, \sigma^2 \boldsymbol{S}^{-1}) \tag{CASI 7.37}
+\end{equation}
+而不仅仅是式 (7.34)。此时，贝叶斯先验
+\begin{equation}
+  \beta \sim \mathcal{N}_p\!\left(\mathbf{0}, \frac{\sigma^2}{\lambda}\boldsymbol{I}\right) \tag{CASI 7.38}
+\end{equation}
+给出
+\begin{equation}
+  E\{\beta \mid \hat{\beta}\} = (\boldsymbol{S} + \lambda\boldsymbol{I})^{-1}\boldsymbol{S}\hat{\beta}, \tag{CASI 7.39}
+\end{equation}
+这与岭回归估计 $\hat{\beta}(\lambda)$ 相同（应用 CASI 式 (5.23)，取 $M = 0$、$\boldsymbol{A} = (\sigma^2/\lambda)\boldsymbol{I}$ 与 $\symbf{\Sigma} = (\boldsymbol{S}/\sigma^2)^{-1}$）。岭回归相当于增强了认为 $\beta$ 位于 0 附近的先验信念。
+
+
+表 7.3 的最后两列比较了 $\hat{\beta}$ 与 $\hat{\beta}(0.1)$ 的标准差\textsuperscript{†5}。岭回归处理大幅降低了回归系数估计值的变异性。这并\emph{不能}保证 $\boldsymbol{\mu} = \boldsymbol{X}\beta$ 的相应估计
+\begin{equation}
+  \hat{\boldsymbol{\mu}}(\lambda) = \boldsymbol{X}\hat{\beta}(\lambda), \tag{CASI 7.40}
+\end{equation}
+会比普通最小二乘估计 $\hat{\boldsymbol{\mu}} = \boldsymbol{X}\hat{\beta}$ 更准确。我们（有意地）引入了偏倚，而偏倚平方项抵消了变异性降低带来的一部分优势。CASI 第 12 章的 $C_p$ 计算表明，对糖尿病数据而言，这两种效应几乎相互抵消。不过，若关注的焦点在于 $\beta$ 的各个系数，那么正如表 7.3 所凸显的，采用岭回归可能至关重要。
+
+按当今标准，$p = 10$ 个预测变量并不算多。CASI 第三部分将会出现 $p$ 达数千甚至更多的数据集。在这类情形下，科学家往往是在海量无关紧要的变量中寻找隐藏其中的少数值得关注的预测变量：其先验信念是大多数 $\beta_i$ 都接近零。此时，使极大似然估计 $\hat{\beta}_i$ 偏向零便成为必需。
+
+还有另一种引出岭回归估计量 $\hat{\beta}(\lambda)$ 的思路：
+\begin{equation}
+  \hat{\beta}(\lambda) = \arg\min_{\beta} \{ \|\boldsymbol{y} - \boldsymbol{X}\beta\|^2 + \lambda\|\beta\|^2 \}. \tag{CASI 7.41}
+\end{equation}
+对括号内的式子关于 $\beta$ 求导，可得 $\hat{\beta}(\lambda) = (\boldsymbol{S} + \lambda\boldsymbol{I})^{-1}\boldsymbol{X}'\boldsymbol{y}$，与式 (7.36) 一致。若 $\lambda = 0$，式 (7.41) 描述的就是普通最小二乘算法；当 $\lambda > 0$ 时，它会对 $\|\beta\|$ 较大的 $\beta$ 施加\emph{惩罚}，使 $\hat{\beta}(\lambda)$ 偏向原点。
+
+描述式 (7.41) 这类算法的术语多种多样：\term{惩罚最小二乘}{penalized least squares}；\term{惩罚似然}{penalized likelihood}；\term{最大后验概率}{maximized a-posteriori probability}（MAP）\textsuperscript{†6}；更一般地，\term{正则化}{regularization}几乎涵盖任何在高维估计或预测问题中抑制统计变异性的方法。
+
+目前使用的惩罚项种类繁多，其中最具影响力的一种涉及“$\ell_1$ 范数”$\|\beta\|_1 = \sum_1^p |\beta_j|$，
+\begin{equation}
+  \tilde{\beta}(\lambda) = \arg\min_{\beta} \{ \|\boldsymbol{y} - \boldsymbol{X}\beta\|^2 + \lambda\|\beta\|_1 \}, \tag{CASI 7.42}
+\end{equation}
+即所谓的 \emph{lasso} 估计量，见 CASI 第 16 章。尽管源于贝叶斯思想，大多数正则化研究却是在频率学派框架下展开的，考察各类惩罚项在估计、预测和变量选择方面的概率性质。
+
+若将 James--Stein 规则应用于正态模型 (7.37)，我们会得到另一种针对 $\hat{\beta}$ 的收缩规则\textsuperscript{†7}，记为 $\tilde{\beta}^{\mathrm{JS}}$，
+\begin{equation}
+  \tilde{\beta}^{\mathrm{JS}} = \left[ 1 - \frac{(p - 2)\sigma^2}{\hat{\beta}'\boldsymbol{S}\hat{\beta}} \right] \hat{\beta}. \tag{CASI 7.43}
+\end{equation}
+记 $\tilde{\boldsymbol{\mu}}^{\mathrm{JS}} = \boldsymbol{X}\tilde{\beta}^{\mathrm{JS}}$ 为式 (7.28) 中 $\boldsymbol{\mu} = E\{\boldsymbol{y}\}$ 的相应估计量，则 James--Stein 定理保证
+\begin{equation}
+  E\left\{ \left\| \tilde{\boldsymbol{\mu}}^{\mathrm{JS}} - \boldsymbol{\mu} \right\|^2 \right\} < p\sigma^2 \tag{CASI 7.44}
+\end{equation}
+对任意 $\beta$ 均成立，只要 $p \ge 3$。\footnote{当然，我们在式 (7.43) 中假定 $\sigma^2$ 已知；如果 $\sigma^2$ 需要估计，部分改进效果会有所削弱。}岭回归没有这样的保证，也没有万无一失的方法来选择岭参数 $\lambda$。另一方面，$\tilde{\beta}^{\mathrm{JS}}$ 并不能像表 7.3 的 sd(0.1) 列那样稳定各坐标的标准差。这里的要点在于，目前尚不存在关于收缩估计的最优性理论。Fisher 为最优无偏估计建立了一套优雅的理论；有偏估计能否被如此规整地系统化，尚有待观察。
+
+
+\compsub{CASI 7.4}{间接证据 2}
+
+收缩估计也有不利之处，我们可以回到表 7.1 的棒球数据来考察这一点。共运行 1000 次模拟，每次生成模拟打击率
+\begin{equation}
+  p_i^* \sim \mathrm{Bi}(90, \texttt{TRUTH}_i)/90 \qquad i = 1, 2, \ldots, 18. \tag{CASI 7.45}
+\end{equation}
+由此按式 (7.20) 得到相应的 James--Stein（JS）估计，其中 $\sigma_0^2 = \bar{p}^*(1 - \bar{p}^*)/90$。
+
+表 7.4 给出了 18 名球员各自在 1000 次模拟中 MLE 与 JS 估计的均方根误差\footnote{译注：原书式 (7.46) 的方括号内没有因子 $1/1000$；表 7.4 的数值是均方根误差，应有这一因子。}，
+\begin{equation}
+  \left[ \frac{1}{1000}\sum_{j=1}^{1000} (p_{ij}^* - \texttt{TRUTH}_i)^2 \right]^{1/2}
+  \quad \text{与} \quad
+  \left[ \frac{1}{1000}\sum_{j=1}^{1000} (\hat{p}_{ij}^{*^{\mathrm{JS}}} - \texttt{TRUTH}_i)^2 \right]^{1/2}. \tag{CASI 7.46}
+\end{equation}
+正如 James--Stein 定理所预言的，按总平方误差（对全部 18 名球员求和）衡量，JS 估计轻松胜出。然而，在 18 名球员中有 4 名球员的 $\hat{p}_i^{*^{\mathrm{JS}}}$ 输给了 $\hat{p}_i^{*^{\mathrm{MLE}}} = p_i^*$，其中 2 号球员输得很惨。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{CASI 表 7.4}\quad 模拟研究：比较 MLE 与 JS 估计量 (7.20) 估计 \texttt{TRUTH} 时的均方根误差。总均方误差为 0.0384（\texttt{MLE}）与 0.0235（\texttt{JS}）。星号标出 \texttt{rmsJS} 超过 \texttt{rmsMLE} 的四名球员；他们恰好对应两个最大和两个最小的 \texttt{TRUTH} 值（2 号球员是 Clemente）。\texttt{rmsJS1} 列对应 \texttt{JS} 的有限平移版本，该版本将收缩幅度限制在 \texttt{MLE} 的一个标准差以内。} % book: Table 7.4
+  \small
+  \begin{tabular}{rrrrr}
+    \toprule
+    球员 & \texttt{TRUTH} & \texttt{rmsMLE} & \texttt{rmsJS} & \texttt{rmsJS1} \\
+    \midrule
+     1 & 0.298         & 0.046 & 0.033 & 0.032 \\
+     2 & 0.346\rlap{*} & 0.049 & 0.077 & 0.056 \\
+     3 & 0.222         & 0.044 & 0.042 & 0.038 \\
+     4 & 0.276         & 0.048 & 0.015 & 0.023 \\
+     5 & 0.263         & 0.047 & 0.011 & 0.020 \\
+     6 & 0.273         & 0.046 & 0.014 & 0.021 \\
+     7 & 0.303         & 0.047 & 0.037 & 0.035 \\
+     8 & 0.270         & 0.049 & 0.012 & 0.022 \\
+     9 & 0.230         & 0.044 & 0.034 & 0.033 \\
+    10 & 0.264         & 0.047 & 0.011 & 0.021 \\
+    11 & 0.264         & 0.047 & 0.012 & 0.020 \\
+    12 & 0.210\rlap{*} & 0.043 & 0.053 & 0.044 \\
+    13 & 0.256         & 0.045 & 0.014 & 0.020 \\
+    14 & 0.269         & 0.048 & 0.012 & 0.021 \\
+    15 & 0.316\rlap{*} & 0.048 & 0.049 & 0.043 \\
+    16 & 0.226         & 0.045 & 0.038 & 0.036 \\
+    17 & 0.285         & 0.046 & 0.022 & 0.026 \\
+    18 & 0.200\rlap{*} & 0.043 & 0.062 & 0.048 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+图 7.3 的直方图比较了 2 号球员在 1000 次模拟中的 $p_i^*$ 与 $\hat{p}_i^{*^{\mathrm{JS}}}$。令人震惊的是，全部 1000 个 $\hat{p}_{2j}^{*^{\mathrm{JS}}}$ 值都落在 $\texttt{TRUTH}_2 = 0.346$ \emph{以下}。倘若用 James--Stein 估计来确定 2 号球员下一年的薪水，他完全有正当理由提出抗议。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi7-3.pdf}   % book: Figure 7.3
+  \caption*{\textbf{CASI 图 7.3}\quad Clemente 的 MLE 估计（实心柱）与 JS 估计（轮廓线）比较；1000 次模拟，每次 90 个打数。}
+\end{figure}
+
+$\hat{p}_i^{*^{\mathrm{JS}}}$ 落败的四例正是 \texttt{TRUTH} 取值最大和最小各两名的球员。收缩估计量不利于真正突出的个体（无论向好还是向坏）。2 号球员是 Roberto Clemente。一位消息更灵通的贝叶斯学派人士——也就是棒球迷——会知道 Clemente 在此前数年一直领跑联盟打击率，不应被扔进由 17 名普通击球手组成的收缩池里。
+
+当然，对 18 名球员中的 14 名而言，James--Stein 估计\emph{确实}更为准确。收缩估计\emph{总体上}往往能给出更好的结果，但可能以极端案例为代价。冷战时期的打击率并没多少人在意，但如果换成 18 种抗癌新药的疗效，利害关系就大得多。
+
+折中方法也是有的。表 7.4 中的 \texttt{rmsJS1} 列指 $\hat{p}_i^{\mathrm{JS}}$ 的\term{有限平移}{limited translation}版本，它不允许收缩后的估计偏离 $\hat{p}_i$ 超过一个 $\sigma_0$ 单位；写成公式即
+\begin{equation}
+  \hat{p}_i^{\mathrm{JS}\,1} = \min\left\{ \max\left( \hat{p}_i^{\mathrm{JS}}, \hat{p}_i - \sigma_0 \right), \hat{p}_i + \sigma_0 \right\}. \tag{CASI 7.47}
+\end{equation}
+这既缓解了 Clemente 问题，又保留了收缩带来的大部分优势。
+
+运用间接证据相当于\emph{从他人的经验中学习}，在棒球例子中，每位击球手都在向其余 17 位击球手学习。“哪些他人？”是应用计算机时代方法时的一个关键问题。CASI 第 15 章将在错误发现率的背景下回到这一问题。
+
+\compsub{CASI 7.5}{注记与细节}
+
+CASI 第 6 章和第 7 章所强调的贝叶斯动机其实与历史顺序相反：最初这些工作主要源于频率学派的考量，也以频率学派的方式加以论证，如 Robbins（1956）。Stein（1956）证明了 $\hat{\boldsymbol{\mu}}^{\mathrm{MLE}}$ 的不可容许性，而 $\hat{\boldsymbol{\mu}}^{\mathrm{JS}}$ 的简洁形式出现在 James 与 Stein（1961）中（Willard James 是 Stein 的研究生）；$\hat{\boldsymbol{\mu}}^{\mathrm{JS}}$ 本身同样不可容许，只需将式 (7.13) 中的 $\hat{B}$ 替换为 $\max(\hat{B}, 0)$，即可处处加以改进。后者依然不可容许，但进一步的收益往往微乎其微。
+
+20 世纪 70 年代初，Efron 与 Morris 在一系列论文中强调了 James--Stein 规则的经验贝叶斯动机，其中 Efron 与 Morris（1972）给出了式 (7.47) 中的有限平移版本。棒球数据的原始形式见于 Efron（2010）的表 1.1。此处将每位球员原本记录的 45 个打数作了人为扩充，对球员 $i$ 额外加入了 45 次二项抽取 $\mathrm{Bi}(45, \texttt{TRUTH}_i)$。这使得 James--Stein 规则的表现看起来不那么乐观。
+
+Efron 与 Morris 在 1977 年发表于 \emph{Scientific American} 的文章题为“统计学中的 Stein 悖论”（Stein's paradox in statistics），贴切地反映出了统计学界对 James--Stein 定理的不安。为什么我们对球员 A 的估计要随其他球员的表现而上下浮动？这正是直接证据与间接证据的问题，CASI 第 15 章将在假设检验的语境下再次提出这一问题。无偏估计具有很大的科学吸引力，因此这场争论远未平息。
+
+岭回归由 Hoerl 与 Kennard（1970）引入统计学文献。此前，它曾以 Tikhonov 正则化的名称出现在数值分析文献中。
+
+\textbf{†1}［原书第 93 页］\emph{式 (7.12)}。若 $Z$ 服从自由度为 $\nu$ 的卡方分布，即 $Z \sim \chi_\nu^2$（也就是 CASI 表 5.1 中的 $Z \sim \mathrm{Gam}(\nu/2, 2)$），则其密度为
+\begin{equation}
+  f(z) = \frac{z^{\nu/2 - 1} e^{-z/2}}{2^{\nu/2} \Gamma(\nu/2)} \qquad \text{对 } z \ge 0, \tag{CASI 7.48}
+\end{equation}
+由此可得
+\begin{equation}
+  E\left\{\frac{1}{z}\right\} = \int_0^\infty \frac{z^{\nu/2 - 2} e^{-z/2}}{2^{\nu/2} \Gamma(\nu/2)}\,dz = \frac{2^{\nu/2 - 1}}{2^{\nu/2}} \frac{\Gamma(\nu/2 - 1)}{\Gamma(\nu/2)} = \frac{1}{\nu - 2}. \tag{CASI 7.49}
+\end{equation}
+但从式 (7.11) 出发，由标准结论可知 $S \sim (A + 1)\chi_{N-1}^2$。在式 (7.49) 中取 $\nu = N - 1$，得
+\begin{equation}
+  E\left\{\frac{N - 3}{S}\right\} = \frac{1}{A + 1}, \tag{CASI 7.50}
+\end{equation}
+从而验证了式 (7.12)。
+
+\textbf{†2}［原书第 93 页］\emph{式 (7.14)}。先考虑更简单的情形，即已知式 (7.11) 中的 $M$ 等于 0，此时 James--Stein 估计量为
+\begin{equation}
+  \hat{\mu}_i^{\mathrm{JS}} = \hat{B} x_i \qquad \text{其中 } \hat{B} = 1 - (N - 2)/S, \tag{CASI 7.51}
+\end{equation}
+这里 $S = \sum_1^N x_i^2$。为记号方便，令
+\begin{equation}
+  \hat{C} = 1 - \hat{B} = (N - 2)/S \quad \text{与} \quad C = 1 - B = 1/(A + 1). \tag{CASI 7.52}
+\end{equation}
+
+条件分布 $\mu_i \mid \boldsymbol{x} \sim \mathcal{N}(B x_i, B)$ 给出
+\begin{equation}
+  E\left\{\left(\hat{\mu}_i^{\mathrm{JS}} - \mu_i\right)^2 \,\middle|\, \boldsymbol{x}\right\} = B + (\hat{C} - C)^2 x_i^2, \tag{CASI 7.53}
+\end{equation}
+对全部 $N$ 个坐标求和，得
+\begin{equation}
+  E\left\{\left\|\hat{\boldsymbol{\mu}}^{\mathrm{JS}} - \boldsymbol{\mu}\right\|^2 \,\middle|\, \boldsymbol{x}\right\} = NB + (\hat{C} - C)^2 S. \tag{CASI 7.54}
+\end{equation}
+由边际分布 $S \sim (A + 1)\chi_N^2$ 与式 (7.49)，经简单计算可得
+\begin{equation}
+  E\left\{(\hat{C} - C)^2 S\right\} = 2(1 - B), \tag{CASI 7.55}
+\end{equation}
+于是
+\begin{equation}
+  E\left\{\left\|\hat{\boldsymbol{\mu}}^{\mathrm{JS}} - \boldsymbol{\mu}\right\|^2\right\} = NB + 2(1 - B). \tag{CASI 7.56}
+\end{equation}
+
+
+借助正交变换，在式 (7.7) 不假定 $M$ 为 0 的情形下，$\hat{\boldsymbol{\mu}}^{\mathrm{JS}}$ 可表示为两部分之和：其一是 $N - 1$ 维中满足 $M = 0$（如式 (7.51)）的 JS 估计，其二是余下 1 个坐标的 MLE 估计。利用式 (7.56) 可得
+\begin{equation}
+\begin{aligned}
+  E\left\{\left\|\hat{\boldsymbol{\mu}}^{\mathrm{JS}} - \boldsymbol{\mu}\right\|^2\right\}
+  &= (N - 1)B + 2(1 - B) + 1 \\
+  &= NB + 3(1 - B),
+\end{aligned}
+\tag{CASI 7.57}
+\end{equation}
+这正是式 (7.14)。
+
+\textbf{†3}［原书第 93 页］\emph{James--Stein 定理}。Stein（1981）推导出了 JS 定理的一个更简洁的证明，见 Efron（2010）的 1.2 节。
+
+\textbf{†4}［原书第 98 页］\emph{化为式 (7.35) 形式的变换}。线性回归模型 (7.28) 在变量 $\boldsymbol{x}_j$ 的尺度变化下是\term{等变}{equivariant}的。这意味着，由 $\boldsymbol{x}_j$ 的线性组合构成的拟合空间，与由缩放后的版本 $\tilde{\boldsymbol{x}}_j = \boldsymbol{x}_j / s_j$（其中 $s_j > 0$）的线性组合构成的空间完全相同。此外，最小二乘拟合相同，而系数估计以显而易见的方式对应变换：$\hat{\tilde{\beta}}_j = s_j \hat{\beta}_j$。
+
+
+岭回归则并非如此。改变 $\boldsymbol{X}$ 各列的尺度通常会导致不同的拟合。采用岭回归的惩罚形式 (7.41)，我们看到惩罚项 $\|\beta\|^2 = \sum_j \beta_j^2$ 同等对待所有系数。当所有变量都在同一尺度下度量时，这一惩罚最为自然。因此，我们通常取变量 $\boldsymbol{x}_j$ 的标准差作为 $s_j$，由此得到式 (7.35)。此外，在岭回归中我们通常不对截距施加惩罚。这可以通过将每个变量\term{中心化}{centering}并缩放来实现，即 $\tilde{\boldsymbol{x}}_j = (\boldsymbol{x}_j - \mathbf{1}\bar{x}_j)/s_j$，其中
+\begin{equation}
+  \bar{x}_j = \sum_{i=1}^n x_{ij}/n \quad \text{与} \quad s_j = \left[\sum (x_{ij} - \bar{x}_j)^2\right]^{1/2}, \tag{CASI 7.58}
+\end{equation}
+这里 $\mathbf{1}$ 是分量全为 1 的 $n$ 维向量。此后我们用 $\tilde{\boldsymbol{X}} = (\tilde{\boldsymbol{x}}_1, \tilde{\boldsymbol{x}}_2, \ldots, \tilde{\boldsymbol{x}}_p)$ 代替 $\boldsymbol{X}$，而截距则单独估计为 $\bar{y}$。
+
+\textbf{†5}［原书第 100 页］\emph{表 7.3 中的标准差}。由式 (7.36) 的第一个等号，我们算出 $\hat{\beta}(\lambda)$ 的协方差矩阵为
+\begin{equation}
+  \mathrm{Cov}_\lambda = \sigma^2 (\boldsymbol{S} + \lambda \boldsymbol{I})^{-1} \boldsymbol{S} (\boldsymbol{S} + \lambda \boldsymbol{I})^{-1}. \tag{CASI 7.59}
+\end{equation}
+表 7.3 中的 sd(0.1) 各项为 $\mathrm{Cov}_\lambda$ 对角元素的平方根，其中以普通最小二乘估计 $\hat{\sigma}^2 = 54.1^2$ 替代 $\sigma^2$。\footnote{译注：原书写作“以 $\hat{\sigma} = 54.1$ 替代 $\sigma^2$”，按表 7.3 表题（$\sigma = 54.1$）改正。}
+
+\textbf{†6}［原书第 101 页］\emph{惩罚似然与 MAP}。在正态线性模型 $\boldsymbol{y} \sim \mathcal{N}_n(\boldsymbol{X}\beta, \sigma^2\boldsymbol{I})$ 中，若 $\sigma^2$ 固定且已知，则最小化 $\|\boldsymbol{y} - \boldsymbol{X}\beta\|^2$ 等价于最大化对数密度函数\footnote{译注：原书式 (7.60) 的系数印作 $-\frac{1}{2}$，漏了 $\sigma^2$；$\sigma^2$ 已知时不影响结论。}
+\begin{equation}
+  \log f_\beta(y) = -\frac{1}{2\sigma^2}\|\boldsymbol{y} - \boldsymbol{X}\beta\|^2 + \text{常数}. \tag{CASI 7.60}
+\end{equation}
+从这一意义上看，式 (7.41) 中的项 $\lambda\|\beta\|^2$ 与 $\|\beta\|^2$ 的大小成比例地\emph{惩罚}与 $\beta$ 相关的似然 $\log f_\beta(y)$。在先验分布 (7.38) 下，给定 $\boldsymbol{y}$ 时 $\beta$ 的对数后验密度（即 CASI 式 (3.5) 的对数）为
+\begin{equation}
+  -\frac{1}{2\sigma^2}\left\{\|\boldsymbol{y} - \boldsymbol{X}\beta\|^2 + \lambda\|\beta\|^2\right\}, \tag{CASI 7.61}
+\end{equation}
+加上一个不依赖于 $\beta$ 的项。这就使得式 (7.41) 的解\footnote{译注：原书写作“(7.41) 的极大值点”（maximizer）；式 (7.41) 求的是极小，这里指它的解 $\hat{\beta}(\lambda)$。}同时也是给定 $\boldsymbol{y}$ 时 $\beta$ 后验密度的极大值点，即 MAP。
+
+\textbf{†7}［原书第 101 页］\emph{式 (7.43)}。在式 (7.37) 中令 $\gamma = (\boldsymbol{S}^{1/2}/\sigma)\beta$ 和 $\hat{\gamma} = (\boldsymbol{S}^{1/2}/\sigma)\hat{\beta}$，其中 $\boldsymbol{S}^{1/2}$ 是 $\boldsymbol{S}$ 的平方根矩阵，满足 $(\boldsymbol{S}^{1/2})^2 = \boldsymbol{S}$。则
+\begin{equation}
+  \hat{\gamma} \sim \mathcal{N}_p(\gamma, \boldsymbol{I}), \tag{CASI 7.62}
+\end{equation}
+而 $M = 0$ 情形下的 James--Stein 规则 (7.51) 为
+\begin{equation}
+  \hat{\gamma}^{\mathrm{JS}} = \left[1 - \frac{p - 2}{\|\hat{\gamma}\|^2}\right]\hat{\gamma}. \tag{CASI 7.63}
+\end{equation}
+变换回 $\beta$ 尺度即得式 (7.43)。

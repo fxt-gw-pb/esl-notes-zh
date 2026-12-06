@@ -1,0 +1,106 @@
+\subsection{使用派生输入方向的方法}
+
+在许多情形下，我们有大量输入，而且它们往往高度相关。本节的方法由原始输入 $X_j$ 产生少量线性组合 $Z_m$（$m = 1, \ldots, M$），随后用 $Z_m$ 代替 $X_j$ 作为回归中的输入。这些方法的区别在于如何构造这些线性组合。
+
+\subsubsection{主成分回归}
+
+在这种方法中，所使用的线性组合 $Z_m$ 就是上文 3.4.1 节定义的主成分。
+
+主成分回归构造派生输入列 $\mathbf{z}_m = \mathbf{X}v_m$，然后取某个 $M \le p$，将 $\mathbf{y}$ 对 $\mathbf{z}_1, \mathbf{z}_2, \ldots, \mathbf{z}_M$ 作回归。由于各个 $\mathbf{z}_m$ 相互正交，这一回归就是若干单变量回归之和：
+\begin{equation}
+  \hat{\mathbf{y}}_{(M)}^{\mathrm{pcr}} = \bar{y}\mathbf{1} + \sum_{m=1}^{M} \hat{\theta}_m \mathbf{z}_m, \tag{3.61}
+\end{equation}
+其中 $\hat{\theta}_m = \langle \mathbf{z}_m, \mathbf{y} \rangle / \langle \mathbf{z}_m, \mathbf{z}_m \rangle$。由于每个 $\mathbf{z}_m$ 都是原始 $\mathbf{x}_j$ 的线性组合，我们可以用 $\mathbf{x}_j$ 的系数来表示式 (3.61) 的解（习题 3.13）：
+\begin{equation}
+  \hat{\beta}^{\mathrm{pcr}}(M) = \sum_{m=1}^{M} \hat{\theta}_m v_m. \tag{3.62}
+\end{equation}
+与岭回归一样，主成分依赖于输入的缩放，因此我们通常先将其标准化。注意到若 $M = p$，我们就会回到通常的最小二乘估计值，因为 $\mathbf{Z} = \mathbf{UD}$ 的各列张成了 $\mathbf{X}$ 的列空间。当 $M < p$ 时，我们得到一个降维回归。我们看到，主成分回归与岭回归非常相似：两者都借助输入矩阵的主成分发挥作用。岭回归收缩主成分的系数（图 3.17），并依据对应特征值的大小施加不同程度的收缩；主成分回归则丢弃特征值最小的 $p - M$ 个主成分。图 3.17 说明了这一点。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-17.pdf}   % book: Figure 3.17
+  \caption{岭回归使用式 (3.47) 中的收缩因子 $d_j^2 / (d_j^2 + \lambda)$ 收缩主成分的回归系数；主成分回归则将其截断。图中展示了对应于图 3.7 的收缩与截断模式随主成分序号的变化。}
+\end{figure}
+
+在图 3.7 中我们看到，交叉验证建议取 7 项；所得模型在表 3.3 中具有最低的测试误差。
+
+\begin{rcheck}[R 复现：图 3.17 的收缩因子]
+代码见 \texttt{code/S04\_prostate.R}（几秒钟）。prostate 训练集 67 例，8 个输入按全部 97 例标准化（这样得到的最小二乘系数才与表 3.2 一致），再按训练集中心化。
+\begin{itemize}
+  \item 解 $\mathrm{df}(\lambda)=\sum_j d_j^2/(d_j^2+\lambda)=5$（图 3.8 中交叉验证选定的值）得 $\lambda=24.0$。此时的岭回归系数为 $(0.421,\,0.239,\,-0.048,\,0.162,\,0.227,\,0.000,\,0.041,\,0.132)$，与表 3.3 的岭回归列相差不超过 0.002，说明设定无误。
+  \item 这个 $\lambda$ 下的 8 个收缩因子 $d_j^2/(d_j^2+\lambda)$ 依次为 0.91，0.83，0.75，0.63，0.59，0.52，0.44，0.33。
+  \item 原书图 3.17 中 8 个点的纵坐标（从原书 PDF 的矢量坐标读出）为 0.88，0.77，0.68，0.57，0.49，0.45，0.37，0.27，每个都比上一行低 0.03 到 0.10。它们之和为 4.48；由于 $\mathrm{df}(\lambda)$ 正是收缩因子之和，原书这张图对应的是 $\mathrm{df}\approx4.5$（$\lambda\approx33$），而不是图 3.7 选定的 $\mathrm{df}=5$。曲线的形状不变，图注的结论也不受影响。
+  \item 主成分回归取 $M=7$，即前 7 个因子为 1、第 8 个为 0，与图中的阶梯一致。
+\end{itemize}
+\end{rcheck}
+
+\subsubsection{偏最小二乘}
+
+这一技术同样由输入构造一组线性组合用于回归，但与主成分回归不同的是，它在构造时除 $\mathbf{X}$ 之外还使用 $\mathbf{y}$。与主成分回归一样，\term{偏最小二乘}{partial least squares, PLS}不具有尺度不变性，因此我们假定每个 $\mathbf{x}_j$ 都已标准化为均值为 $0$、方差为 $1$。PLS 首先对每个 $j$ 计算 $\hat{\varphi}_{1j} = \langle \mathbf{x}_j, \mathbf{y} \rangle$。由此我们构造派生输入 $\mathbf{z}_1 = \sum_j \hat{\varphi}_{1j}\mathbf{x}_j$，即第一个偏最小二乘方向。因此，在构造每个 $\mathbf{z}_m$ 时，各个输入按其对 $\mathbf{y}$ 的单变量效应强度加权。\footnote{由于 $\mathbf{x}_j$ 已标准化，第一方向的 $\hat{\varphi}_{1j}$ 就是单变量回归系数（仅差一个无关常数）；但后续方向并非如此。}将结局 $\mathbf{y}$ 对 $\mathbf{z}_1$ 回归得到系数 $\hat{\theta}_1$，随后我们将 $\mathbf{x}_1, \ldots, \mathbf{x}_p$ 关于 $\mathbf{z}_1$ 正交化。我们继续这一过程，直到得到 $M \le p$ 个方向。这样，偏最小二乘便产生一系列派生的正交输入或方向 $\mathbf{z}_1, \mathbf{z}_2, \ldots, \mathbf{z}_M$。与主成分回归相同，如果构造全部 $M = p$ 个方向，我们就会得到与通常最小二乘估计值等价的解；使用 $M < p$ 个方向则会得到一个降维回归。算法 3.3 完整描述了这一过程。
+
+\begin{algobox}{算法 3.3}{偏最小二乘}
+\begin{enumerate}
+  \item 将每个 $\mathbf{x}_j$ 标准化为均值为 $0$、方差为 $1$。令 $\hat{\mathbf{y}}^{(0)} = \bar{y}\mathbf{1}$，且 $\mathbf{x}_j^{(0)} = \mathbf{x}_j$，$j = 1, \ldots, p$。
+  \item 对 $m = 1, 2, \ldots, p$：
+  \begin{enumerate}[label=(\alph*)]
+    \item $\mathbf{z}_m = \sum_{j=1}^{p} \hat{\varphi}_{mj} \mathbf{x}_j^{(m-1)}$，其中 $\hat{\varphi}_{mj} = \langle \mathbf{x}_j^{(m-1)}, \mathbf{y} \rangle$。
+    \item $\hat{\theta}_m = \langle \mathbf{z}_m, \mathbf{y} \rangle / \langle \mathbf{z}_m, \mathbf{z}_m \rangle$。
+    \item $\hat{\mathbf{y}}^{(m)} = \hat{\mathbf{y}}^{(m-1)} + \hat{\theta}_m \mathbf{z}_m$。
+    \item 将每个 $\mathbf{x}_j^{(m-1)}$ 关于 $\mathbf{z}_m$ 正交化：$\mathbf{x}_j^{(m)} = \mathbf{x}_j^{(m-1)} - [\langle \mathbf{z}_m, \mathbf{x}_j^{(m-1)} \rangle / \langle \mathbf{z}_m, \mathbf{z}_m \rangle]\mathbf{z}_m$，$j = 1, 2, \ldots, p$。
+  \end{enumerate}
+  \item 输出拟合向量序列 $\{\hat{\mathbf{y}}^{(m)}\}_1^p$。由于 $\{\mathbf{z}_\ell\}_1^m$ 关于原始 $\mathbf{x}_j$ 是线性的，因此 $\hat{\mathbf{y}}^{(m)} = \mathbf{X}\hat{\beta}^{\mathrm{pls}}(m)$ 也是如此。这些线性系数可以从这一系列 PLS 变换中还原出来。
+\end{enumerate}
+\end{algobox}
+
+\begin{supderiv}[补充推导：偏最小二乘算法 3.3 的正交性、残差等价性与系数还原]
+算法 3.3 第 2(d) 步仅将 $\mathbf{x}_j^{(m-1)}$ 对当前方向 $\mathbf{z}_m$ 正交化，第 2(a)--(b) 步也直接用原始 $\mathbf{y}$ 而非当前残差。下面分三步验证其合理性（假定前 $m$ 步均满足 $\mathbf{z}_\ell \neq 0$）。
+
+第一步，归纳证明 $\mathbf{1}, \mathbf{z}_1, \ldots, \mathbf{z}_m$ 两两正交，且对所有 $j = 1, \ldots, p$ 均有 $\mathbf{x}_j^{(m)} \perp \{\mathbf{1}, \mathbf{z}_1, \ldots, \mathbf{z}_m\}$。
+当 $m = 0$ 时，第 1 步标准化给出 $\langle \mathbf{1}, \mathbf{x}_j^{(0)}\rangle = 0$。设对 $m - 1$ 结论成立，即每个 $\mathbf{x}_j^{(m-1)}$ 均与 $\mathbf{1}, \mathbf{z}_1, \ldots, \mathbf{z}_{m-1}$ 正交。对任意 $\mathbf{q} \in \{\mathbf{1}, \mathbf{z}_1, \ldots, \mathbf{z}_{m-1}\}$：
+\begin{align*}
+\langle \mathbf{q}, \mathbf{z}_m \rangle
+&= \sum_{j=1}^{p} \hat{\varphi}_{mj} \langle \mathbf{q}, \mathbf{x}_j^{(m-1)} \rangle = 0, \tag*{\small （第 2(a) 步线性组合与归纳假设）} \\
+\langle \mathbf{z}_m, \mathbf{x}_j^{(m)} \rangle
+&= \langle \mathbf{z}_m, \mathbf{x}_j^{(m-1)} \rangle - \frac{\langle \mathbf{z}_m, \mathbf{x}_j^{(m-1)} \rangle}{\langle \mathbf{z}_m, \mathbf{z}_m \rangle}\langle \mathbf{z}_m, \mathbf{z}_m \rangle = 0, \tag*{\small （第 2(d) 步正交投影）} \\
+\langle \mathbf{q}, \mathbf{x}_j^{(m)} \rangle
+&= \langle \mathbf{q}, \mathbf{x}_j^{(m-1)} \rangle - \frac{\langle \mathbf{z}_m, \mathbf{x}_j^{(m-1)} \rangle}{\langle \mathbf{z}_m, \mathbf{z}_m \rangle}\langle \mathbf{q}, \mathbf{z}_m \rangle = 0. \tag*{\small （右端两项内积均为 $0$）}
+\end{align*}
+故仅对最新方向 $\mathbf{z}_m$ 正交化不会破坏与历史方向 $\mathbf{1}, \mathbf{z}_1, \ldots, \mathbf{z}_{m-1}$ 的正交性。
+
+第二步，验证递推拟合与残差等价性。因 $\mathbf{1}, \mathbf{z}_1, \ldots, \mathbf{z}_m$ 两两正交，与式 (3.61) 同理，$\mathbf{y}$ 对 $(\mathbf{1}, \mathbf{z}_1, \ldots, \mathbf{z}_m)$ 的最小二乘拟合为
+\[
+\hat{\mathbf{y}}^{(m)} = \bar{y}\mathbf{1} + \sum_{\ell=1}^{m} \hat{\theta}_\ell \mathbf{z}_\ell = \hat{\mathbf{y}}^{(m-1)} + \hat{\theta}_m \mathbf{z}_m,
+\]
+无需重新估计之前的 $\hat{\theta}_\ell$。记第 $m - 1$ 步残差为 $\mathbf{r}^{(m-1)} = \mathbf{y} - \hat{\mathbf{y}}^{(m-1)}$；由于 $\hat{\mathbf{y}}^{(m-1)} \in \mathrm{span}\{\mathbf{1}, \mathbf{z}_1, \ldots, \mathbf{z}_{m-1}\}$ 与每个 $\mathbf{x}_j^{(m-1)}$ 及 $\mathbf{z}_m$ 均正交，有
+\begin{align*}
+\langle \mathbf{x}_j^{(m-1)}, \mathbf{r}^{(m-1)} \rangle
+&= \langle \mathbf{x}_j^{(m-1)}, \mathbf{y} \rangle - \langle \mathbf{x}_j^{(m-1)}, \hat{\mathbf{y}}^{(m-1)} \rangle = \hat{\varphi}_{mj}, \tag*{\small （$\mathbf{x}_j^{(m-1)} \perp \hat{\mathbf{y}}^{(m-1)}$）} \\
+\langle \mathbf{z}_m, \mathbf{r}^{(m-1)} \rangle
+&= \langle \mathbf{z}_m, \mathbf{y} \rangle - \langle \mathbf{z}_m, \hat{\mathbf{y}}^{(m-1)} \rangle = \langle \mathbf{z}_m, \mathbf{y} \rangle. \tag*{\small （$\mathbf{z}_m \perp \hat{\mathbf{y}}^{(m-1)}$）}
+\end{align*}
+因此用 $\mathbf{y}$ 与用当前残差 $\mathbf{r}^{(m-1)}$ 计算得到的 $\hat{\varphi}_{mj}$ 和 $\hat{\theta}_m$ 完全一致。又因为第 1 步标准化使所有 $\langle \mathbf{x}_j^{(0)}, \mathbf{x}_j^{(0)}\rangle$ 相等，故 $\hat{\varphi}_{1j}$ 与单变量最小二乘斜率 $\langle \mathbf{x}_j^{(0)}, \mathbf{y}\rangle / \langle \mathbf{x}_j^{(0)}, \mathbf{x}_j^{(0)}\rangle$ 仅差同一常数因子；而当 $m \ge 2$ 时，第 2(d) 步使各列的 $\|\mathbf{x}_j^{(m-1)}\|_2^2$ 不再相等，这正是上文脚注所说的“后续方向并非如此”。
+
+第三步，由变换序列还原原始变量系数 $\hat{\beta}^{\mathrm{pls}}(m)$。记 $\mathbf{X}^{(m-1)} = (\mathbf{x}_1^{(m-1)}, \ldots, \mathbf{x}_p^{(m-1)})$、$\hat{\varphi}_m = (\hat{\varphi}_{m1}, \ldots, \hat{\varphi}_{mp})^T$，以及投影系数向量 $g_m = (\mathbf{X}^{(m-1)})^T \mathbf{z}_m / \langle \mathbf{z}_m, \mathbf{z}_m \rangle \in \mathbb{R}^p$。引入 $p \times p$ 变换矩阵 $\mathbf{W}^{(m-1)}$（初值 $\mathbf{W}^{(0)} = \mathbf{I}$），满足 $\mathbf{X}^{(m-1)} = \mathbf{X}\mathbf{W}^{(m-1)}$，则：
+\begin{align*}
+\mathbf{z}_m &= \mathbf{X}^{(m-1)}\hat{\varphi}_m = \mathbf{X}(\mathbf{W}^{(m-1)}\hat{\varphi}_m) = \mathbf{X}w_m, \tag*{\small （定义 $w_m = \mathbf{W}^{(m-1)}\hat{\varphi}_m \in \mathbb{R}^p$）} \\
+\mathbf{X}^{(m)} &= \mathbf{X}^{(m-1)} - \mathbf{z}_m g_m^T = \mathbf{X}(\mathbf{W}^{(m-1)} - w_m g_m^T), \tag*{\small （递推 $\mathbf{W}^{(m)} = \mathbf{W}^{(m-1)} - w_m g_m^T$）} \\
+\hat{\mathbf{y}}^{(m)} &= \bar{y}\mathbf{1} + \sum_{\ell=1}^{m} \hat{\theta}_\ell \mathbf{X} w_\ell = \bar{y}\mathbf{1} + \mathbf{X}\!\left(\sum_{\ell=1}^{m} \hat{\theta}_\ell w_\ell\right). \tag*{\small （令 $\hat{\beta}^{\mathrm{pls}}(m) = \sum_{\ell=1}^{m} \hat{\theta}_\ell w_\ell$）}
+\end{align*}
+算法 3.3 第 3 步写作 $\hat{\mathbf{y}}^{(m)} = \mathbf{X}\hat{\beta}^{\mathrm{pls}}(m)$ 时省去了截距项 $\bar{y}\mathbf{1}$（相当于将 $\mathbf{y}$ 预先中心化）。式 (3.64) 的推导、正交设计下 $m = 1$ 步停止以及与共轭梯度法的联系分别见习题 3.15、3.14 与 3.18。
+\end{supderiv}
+
+在前列腺癌的例子中，交叉验证在图 3.7 中选择了 $M = 2$ 个 PLS 方向。这给出了表 3.3 最右列所示的模型。
+
+偏最小二乘求解的是什么优化问题？由于它利用响应变量 $\mathbf{y}$ 来构造方向，其解路径是 $\mathbf{y}$ 的非线性函数。可以证明（习题 3.15），偏最小二乘寻找具有高方差\emph{且}与响应变量高度相关的方向，而主成分回归仅着眼于高方差（Stone 与 Brooks，1990；Frank 与 Friedman，1993）。特别地，第 $m$ 个主成分方向 $v_m$ 求解：
+\begin{gather}
+  \max_{\alpha} \mathrm{Var}(\mathbf{X}\alpha) \tag{3.63} \\
+  \text{满足 } \|\alpha\| = 1,\ \alpha^T \mathbf{S} v_\ell = 0,\ \ell = 1, \ldots, m - 1, \notag
+\end{gather}
+其中 $\mathbf{S}$ 是 $\mathbf{x}_j$ 的样本协方差矩阵。条件 $\alpha^T \mathbf{S} v_\ell = 0$ 保证了 $\mathbf{z}_m = \mathbf{X}\alpha$ 与之前的所有线性组合 $\mathbf{z}_\ell = \mathbf{X}v_\ell$ 均不相关。第 $m$ 个 PLS 方向 $\hat{\varphi}_m$ 求解：
+\begin{gather}
+  \max_{\alpha} \mathrm{Corr}^2(\mathbf{y}, \mathbf{X}\alpha)\mathrm{Var}(\mathbf{X}\alpha) \tag{3.64} \\
+  \text{满足 } \|\alpha\| = 1,\ \alpha^T \mathbf{S}\hat{\varphi}_\ell = 0,\ \ell = 1, \ldots, m - 1. \notag
+\end{gather}
+进一步分析表明，方差这一方面往往占主导地位，因此偏最小二乘的表现与岭回归和主成分回归十分相似。我们将在下一节对此作进一步讨论。
+
+如果输入矩阵 $\mathbf{X}$ 是正交的，那么偏最小二乘经过 $m = 1$ 步即可找到最小二乘估计值。后续步骤不起作用，因为当 $m > 1$ 时 $\hat{\varphi}_{mj}$ 均为零（习题 3.14）。还可以证明，$m = 1, 2, \ldots, p$ 对应的 PLS 系数序列即为用于计算最小二乘解的共轭梯度序列（习题 3.18）。

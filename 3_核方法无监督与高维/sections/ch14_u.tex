@@ -1,0 +1,82 @@
+\subsection{习题}
+
+\begin{enumerate}[label=\textbf{14.\arabic*}, leftmargin=*]
+  \item \emph{聚类的权重。}证明加权欧氏距离
+  \[
+    d_e^{(w)}(x_i, x_{i'}) = \frac{\sum_{l=1}^{p} w_l (x_{il} - x_{i'l})^2}{\sum_{l=1}^{p} w_l}
+  \]
+  满足
+  \begin{equation}
+    d_e^{(w)}(x_i, x_{i'}) = d_e(z_i, z_{i'}) = \sum_{l=1}^{p} (z_{il} - z_{i'l})^2, \tag{14.112}
+  \end{equation}
+  其中
+  \begin{equation}
+    z_{il} = x_{il} \cdot \left(\frac{w_l}{\sum_{l=1}^{p} w_l}\right)^{1/2}. \tag{14.113}
+  \end{equation}
+  因此，基于 $x$ 的加权欧氏距离等价于基于 $z$ 的未加权欧氏距离。
+
+  \item \recmark{}考虑 $p$ 维特征空间中的混合模型密度
+  \begin{equation}
+    g(x) = \sum_{k=1}^{K} \pi_k g_k(x), \tag{14.114}
+  \end{equation}
+  其中 $g_k = N(\mu_k, \mathbf{I} \cdot \sigma^2)$，\footnote{译注：原书印作 $\mathbf{L} \cdot \sigma^2$，应为单位阵 $\mathbf{I}$，即各成分的协方差阵都是 $\sigma^2\mathbf{I}$；第 3 问 $\sigma \to 0$ 时退化为 $K$ 均值也要求这一点。}且 $\pi_k \ge 0\ \forall k$，满足 $\sum_k \pi_k = 1$。这里 $\{\mu_k, \pi_k\}$（$k = 1, \ldots, K$）和 $\sigma^2$ 为未知参数。
+
+  假设我们有数据 $x_1, x_2, \ldots, x_N \sim g(x)$，希望拟合该混合模型。
+  \begin{enumerate}[label=\arabic*.]
+    \item 写出数据的对数似然。
+    \item 推导用于计算极大似然估计值的 EM 算法（见 8.5 节）。\footnote{译注：原书作 8.1 节；EM 算法在 8.5 节。}
+    \item 证明：若混合模型中的 $\sigma$ 为已知值，且令 $\sigma \to 0$，则在某种意义上这一 EM 算法与 $K$ 均值聚类一致。
+  \end{enumerate}
+
+  \item 在 14.2.6 节中，我们讨论了用 CART 或 PRIM 构造广义关联规则。证明：当我们从边际分布的乘积生成随机数据（即对每个变量的取值分别作随机置换）时，这两种方法都会出现问题。提出克服这一问题的方法。
+
+  \item 用分类树对表 14.1 的人口统计数据聚类。具体而言，通过对每个特征内的取值作随机置换，生成一个与训练集样本量相同的参照样本。对训练样本（类别 1）和参照样本（类别 0）构建分类树，并描述类别 1 估计概率最高的终端结点。将所得结果与表 14.1 附近的 PRIM 结果，以及对同一数据应用 $K$ 均值聚类的结果作比较。
+
+  \item 按如下方式生成包含三个特征的数据，三个类别各有 30 个数据点：
+  \begin{align*}
+    \theta_1 &= U(-\pi/8, \pi/8) \\
+    \phi_1   &= U(0, 2\pi) \\
+    x_1      &= \sin(\theta_1)\cos(\phi_1) + W_{11} \\
+    y_1      &= \sin(\theta_1)\sin(\phi_1) + W_{12} \\
+    z_1      &= \cos(\theta_1) + W_{13} \\[6pt]
+    \theta_2 &= U(\pi/2 - \pi/4, \pi/2 + \pi/4) \\
+    \phi_2   &= U(-\pi/4, \pi/4) \\
+    x_2      &= \sin(\theta_2)\cos(\phi_2) + W_{21} \\
+    y_2      &= \sin(\theta_2)\sin(\phi_2) + W_{22} \\
+    z_2      &= \cos(\theta_2) + W_{23} \\[6pt]
+    \theta_3 &= U(\pi/2 - \pi/4, \pi/2 + \pi/4) \\
+    \phi_3   &= U(\pi/2 - \pi/4, \pi/2 + \pi/4) \\
+    x_3      &= \sin(\theta_3)\cos(\phi_3) + W_{31} \\
+    y_3      &= \sin(\theta_3)\sin(\phi_3) + W_{32} \\
+    z_3      &= \cos(\theta_3) + W_{33}
+  \end{align*}
+  这里 $U(a, b)$ 表示区间 $[a, b]$ 上的均匀分布随机变量，$W_{jk}$ 为相互独立、标准差为 0.6 的正态随机变量。\footnote{译注：照原书。标准差 0.6 时，点到球心的距离平均约 1.35（标准差约 0.5），与下文“位于一个球面附近”和图 14.15 不太相符，原意可能是更小的值。}因此，这些数据位于一个球面附近，形成三个类，中心分别在 $(1, 0, 0)$、$(0, 1, 0)$ 和 $(0, 0, 1)$。
+
+  编写程序，使用正文中给出的学习率对这些数据拟合一个 SOM。对同一数据执行 $K$ 均值聚类，并将结果与正文中的结果作比较。
+
+  \item 编写程序实现 $K$ 均值聚类，以及原型位于二维网格上的自组织映射（SOM）。将它们应用于人类肿瘤微阵列数据的各列，两者均取 $K = 2, 5, 10, 20$ 个质心。演示随着 SOM 邻域大小越取越小，SOM 的解与 $K$ 均值的解愈发相似。
+
+  \item 推导 14.5.1 节中的式 (14.51) 与式 (14.52)。证明 $\hat{\mu}$ 不唯一，并刻画等价解族。
+
+  \item 推导 Procrustes 问题 (14.56) 的解 (14.57)。同时推导带缩放的 Procrustes 问题 (14.58) 的解。
+
+  \item 编写算法求解
+  \begin{equation}
+    \min_{\{\beta_\ell, \mathbf{R}_\ell\}_1^L, \mathbf{M}} \sum_{\ell=1}^{L} \|\beta_\ell \mathbf{X}_\ell \mathbf{R}_\ell - \mathbf{M}\|_F^2. \tag{14.115}
+  \end{equation}
+  将其应用于这三个字母 S，并将结果与图 14.26 所示的结果作比较。\footnote{译注：原书式 (14.115) 的目标函数漏了缩放因子 $\beta_\ell$（只在 $\min$ 下标里出现）。另外需要对 $\mathbf{M}$ 的大小加一个约束（例如 $\|\mathbf{M}\|_F$ 固定），否则取全部 $\beta_\ell = 0$、$\mathbf{M} = \mathbf{0}$ 即可使目标为 0。}
+
+  \item 推导仿射不变平均问题 (14.60) 的解。将其应用于这三个字母 S，并将结果与习题 14.9 中算得的结果作比较。
+
+  \item \recmark{}\emph{经典多维缩放。}设 $\mathbf{S}$ 为中心化内积矩阵，其元素为 $\langle x_i - \bar{x}, x_j - \bar{x} \rangle$。设 $\lambda_1 > \lambda_2 > \cdots > \lambda_k$ 为 $\mathbf{S}$ 最大的 $k$ 个特征值，对应的特征向量为 $\mathbf{E}_k = (\mathbf{e}_1, \mathbf{e}_2, \ldots, \mathbf{e}_k)$。设 $\mathbf{D}_k$ 为对角矩阵，其对角元素为 $\sqrt{\lambda_1}, \sqrt{\lambda_2}, \ldots, \sqrt{\lambda_k}$。证明经典缩放问题 (14.100) 的解 $z_i$ 为 $\mathbf{E}_k \mathbf{D}_k$ 的各\emph{行}。
+
+  \item 考虑稀疏 PCA 准则 (14.71)。
+  \begin{enumerate}[label=\arabic*.]
+    \item 证明：固定 $\symbf{\Theta}$ 时，求解 $\mathbf{V}$ 等价于 $K$ 个分开的弹性网回归问题，其响应变量为 $\symbf{\Theta}^T x_i$ 的 $K$ 个元素。
+    \item 证明：固定 $\mathbf{V}$ 时，求解 $\symbf{\Theta}$ 等价于降秩版本的 Procrustes 问题，可化归为
+    \begin{equation}
+      \max_{\symbf{\Theta}} \operatorname{trace}(\symbf{\Theta}^T \mathbf{M}) \quad \text{满足}\ \symbf{\Theta}^T \symbf{\Theta} = \mathbf{I}_K, \tag{14.116}
+    \end{equation}
+    其中 $\mathbf{M}$ 与 $\symbf{\Theta}$ 均为 $p \times K$ 矩阵，且 $K \le p$。若 $\mathbf{M} = \mathbf{U}\mathbf{D}\mathbf{Q}^T$ 为 $\mathbf{M}$ 的 SVD，证明最优解为 $\symbf{\Theta} = \mathbf{U}\mathbf{Q}^T$。
+  \end{enumerate}
+\end{enumerate}

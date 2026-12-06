@@ -1,0 +1,150 @@
+\subsection{主成分、主曲线与主曲面}
+
+主成分已在 3.4.1 节讨论过，并在那里阐明了岭回归的收缩机制。主成分是数据的一系列投影，彼此不相关且按方差大小排序。在下一节中，我们将主成分表述为逼近一组 $N$ 个点 $x_i \in \mathbb{R}^p$ 的线性流形。随后我们在 14.5.2 节介绍若干非线性推广。其他近期提出的非线性逼近流形方法将在 14.9 节讨论。
+
+\subsubsection{主成分}
+
+$\mathbb{R}^p$ 中一组数据的主成分给出了该数据在所有秩 $q \le p$ 下的一系列最佳线性逼近。
+
+将观测记为 $x_1, x_2, \ldots, x_N$，考虑用于表示它们的秩为 $q$ 的线性模型
+\begin{equation}
+  f(\lambda) = \mu + \mathbf{V}_q \lambda, \tag{14.49}
+\end{equation}
+其中 $\mu$ 是 $\mathbb{R}^p$ 中的位置向量，$\mathbf{V}_q$ 是以 $q$ 个正交单位向量为列的 $p \times q$ 矩阵，$\lambda$ 是 $q$ 维参数向量。这是秩为 $q$ 的仿射超平面的参数表示。图 14.20 和图 14.21 分别展示了 $q = 1$ 和 $q = 2$ 的情形。用最小二乘法将该模型拟合到数据，等价于最小化\term{重构误差}{reconstruction error}
+\begin{equation}
+  \min_{\mu, \{\lambda_i\}, \mathbf{V}_q} \sum_{i=1}^{N} \|x_i - \mu - \mathbf{V}_q \lambda_i\|^2. \tag{14.50}
+\end{equation}
+我们可以先对 $\mu$ 和 $\lambda_i$ 做部分优化（习题 14.7），得到
+\begin{align}
+  \hat{\mu} &= \bar{x}, \tag{14.51} \\
+  \hat{\lambda}_i &= \mathbf{V}_q^T (x_i - \bar{x}). \tag{14.52}
+\end{align}
+接下来只需寻找正交矩阵 $\mathbf{V}_q$：
+\begin{equation}
+  \min_{\mathbf{V}_q} \sum_{i=1}^{N} \|(x_i - \bar{x}) - \mathbf{V}_q \mathbf{V}_q^T (x_i - \bar{x})\|^2. \tag{14.53}
+\end{equation}
+为简便起见，我们假定 $\bar{x} = 0$（否则只需将各观测替换为其中心化版本 $\tilde{x}_i = x_i - \bar{x}$）。$p \times p$ 矩阵 $\mathbf{H}_q = \mathbf{V}_q \mathbf{V}_q^T$ 是\term{投影矩阵}{projection matrix}，它将每个点 $x_i$ 映射到其秩为 $q$ 的重构 $\mathbf{H}_q x_i$，即 $x_i$ 在由 $\mathbf{V}_q$ 各列张成的子空间上的正交投影。该问题的解可表述如下。将（中心化的）观测按行堆叠为一个 $N \times p$ 矩阵 $\mathbf{X}$。我们构造 $\mathbf{X}$ 的\term{奇异值分解}{singular value decomposition}：
+\begin{equation}
+  \mathbf{X} = \mathbf{U}\mathbf{D}\mathbf{V}^T. \tag{14.54}
+\end{equation}
+这是数值分析中的标准分解，已有许多算法可用于计算（例如 Golub 与 Van Loan，1983）。这里 $\mathbf{U}$ 是 $N \times p$ 正交矩阵（$\mathbf{U}^T \mathbf{U} = \mathbf{I}_p$），其列 $\mathbf{u}_j$ 称为\term{左奇异向量}{left singular vectors}；$\mathbf{V}$ 是 $p \times p$ 正交矩阵（$\mathbf{V}^T \mathbf{V} = \mathbf{I}_p$），其列 $v_j$ 称为\term{右奇异向量}{right singular vectors}；$\mathbf{D}$ 是 $p \times p$ 对角矩阵，其对角元素 $d_1 \ge d_2 \ge \cdots \ge d_p \ge 0$ 称为\term{奇异值}{singular values}。对每个秩 $q$，式 (14.53) 的解 $\mathbf{V}_q$ 由 $\mathbf{V}$ 的前 $q$ 列组成。$\mathbf{U}\mathbf{D}$ 的各列称为 $\mathbf{X}$ 的主成分（见 3.5.1 节）。式 (14.52) 中 $N$ 个最优的 $\hat{\lambda}_i$ 由前 $q$ 个主成分给出（即 $N \times q$ 矩阵 $\mathbf{U}_q \mathbf{D}_q$ 的 $N$ 行）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-20.pdf}   % book: Figure 14.20
+  \caption{一组数据的第一线性主成分。该直线最小化各点到其在该直线上正交投影的平方距离之和。}
+\end{figure}
+
+图 14.20 展示了 $\mathbb{R}^2$ 中的一维主成分直线。对每个数据点 $x_i$，该直线上都有一个离它最近的点，由 $u_{i1} d_1 v_1$ 给出。这里 $v_1$ 是直线的方向，而 $\hat{\lambda}_i = u_{i1} d_1$ 度量沿直线到原点的距离。类似地，图 14.21 展示了拟合到半球数据的二维主成分曲面（左图）。右图展示了数据在前两个主成分上的投影。这一投影正是前文所示 SOM 方法初始配置的基础。该过程在分离各个类方面相当成功。由于半球是非线性的，非线性投影会取得更好的效果，这正是下一节的主题。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-21.pdf}   % book: Figure 14.21
+  \caption{半球数据秩为 2 的最佳线性逼近。右图展示投影后的点，其坐标由数据的前两个主成分 $\mathbf{U}_2 \mathbf{D}_2$ 给出。}
+\end{figure}
+
+主成分还有许多其他优良性质，例如，线性组合 $\mathbf{X} v_1$ 在特征的所有线性组合中具有最大方差；$\mathbf{X} v_2$ 在满足 $v_2$ 与 $v_1$ 正交的所有线性组合中具有最大方差，依此类推。
+
+\begin{supderiv}[补充推导：最小重构误差与最大方差是一回事]
+记 $\tilde{x}_i = x_i - \bar{x}$，$\tilde{\mathbf{X}}$ 是以 $\tilde{x}_i^T$ 为行的中心化数据矩阵。先看 $q = 1$：$v$ 是单位向量，$v v^T \tilde{x}_i$ 是 $\tilde{x}_i$ 在 $v$ 方向上的正交投影，投影与残差垂直，由勾股定理
+\begin{equation*}
+  \|\tilde{x}_i\|^2 = (v^T \tilde{x}_i)^2 + \|\tilde{x}_i - v v^T \tilde{x}_i\|^2 .
+\end{equation*}
+对 $i$ 求和，左边与 $v$ 无关，所以
+\begin{equation*}
+  \underbrace{\sum_i \|\tilde{x}_i - v v^T \tilde{x}_i\|^2}_{\text{重构误差 (14.53)}} = \text{常数} - \underbrace{\sum_i (v^T \tilde{x}_i)^2}_{N \times \text{线性组合 } \tilde{\mathbf{X}} v \text{ 的样本方差}} .
+\end{equation*}
+重构误差最小与 $\tilde{\mathbf{X}} v$ 的方差最大是同一个问题。这里必须限定 $\|v\| = 1$，否则把 $v$ 放大，方差可以任意大；正文说“所有线性组合”，指的是系数向量长度为 1 的线性组合。$q$ 个方向时，$\mathbf{V}_q$ 的列是标准正交的，同样有 $\sum_i \|\tilde{x}_i\|^2 = \|\tilde{\mathbf{X}}\mathbf{V}_q\|_F^2 + \text{重构误差}$。由 SVD (14.54)，$\tilde{\mathbf{X}}^T\tilde{\mathbf{X}} = \mathbf{V}\mathbf{D}^2\mathbf{V}^T$，$\|\tilde{\mathbf{X}}\mathbf{V}_q\|_F^2 = \operatorname{trace}(\mathbf{V}_q^T \tilde{\mathbf{X}}^T\tilde{\mathbf{X}} \mathbf{V}_q)$ 的最大值是最大的 $q$ 个特征值之和 $d_1^2 + \dots + d_q^2$，在 $\mathbf{V}_q$ 取 $\mathbf{V}$ 的前 $q$ 列时达到。最小重构误差就是 $\sum_{k > q} d_k^2$，即被舍弃的那些方向上的平方和（$N$ 倍样本方差之和）。
+\end{supderiv}
+
+\paragraph{例：手写数字}
+
+主成分是降维与压缩的有用工具。我们用第 1 章介绍的手写数字数据来说明这一特点。图 14.22 展示了从总共 658 个手写数字 3 中抽取的 130 个样本，每个都是一幅数字化的 $16 \times 16$ 灰度图像。我们看到书写风格、笔画粗细和方向存在很大差异。我们将这些图像视为 $\mathbb{R}^{256}$ 中的点 $x_i$，并通过 SVD (14.54) 计算它们的主成分。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-22.pdf}   % book: Figure 14.22
+  \caption{130 个手写数字 3 的样本，展示了多种书写风格。}
+\end{figure}
+
+图 14.23 展示了该数据的前两个主成分。对前两个主成分 $u_{i1} d_1$ 和 $u_{i2} d_2$，我们分别计算了 5\%、25\%、50\%、75\% 和 95\% 分位数点，并用它们定义叠加在图上的矩形网格。带圆圈的点表示最接近网格顶点的图像，其中距离度量主要关注这些投影坐标，但也给正交子空间中的分量赋予了一定权重。右图展示了与这些带圆圈的点对应的图像。这使我们能够直观地看到前两个主成分的本质。我们看到，$v_1$（水平移动）主要解释数字 3 下部尾端的拉长，而 $v_2$（垂直移动）解释笔画粗细。按参数化模型 (14.49) 写出，这一两成分模型具有如下形式
+\begin{align}
+  \hat{f}(\lambda) &= \bar{x} + \lambda_1 v_1 + \lambda_2 v_2 \notag \\
+                   &= \raisebox{-0.4\height}{\includegraphics[height=2.2em]{figures/orig/eq14-55-xbar.pdf}} + \lambda_1 \cdot \raisebox{-0.4\height}{\includegraphics[height=2.2em]{figures/orig/eq14-55-v1.pdf}} + \lambda_2 \cdot \raisebox{-0.4\height}{\includegraphics[height=2.2em]{figures/orig/eq14-55-v2.pdf}}. \tag{14.55}
+\end{align}
+这里我们将前两个主成分方向 $v_1$ 和 $v_2$ 显示为图像。尽管最多可有 256 个主成分，大约 50 个就解释了这些数字 3 中 90\% 的变异，12 个解释了 63\%。图 14.24 将这些奇异值与等价的不相关数据的奇异值作了比较，后者通过随机打乱 $\mathbf{X}$ 的每一列得到。数字化图像中的像素本质上是相关的，而且由于这些图像全是同一个数字，相关性还要更强。相对较小的主成分子集即可作为表示高维数据的优良低维特征。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-23.pdf}   % book: Figure 14.23
+  \caption{（左图）手写数字 3 的前两个主成分。带圆圈的点是最接近网格顶点的投影图像，该网格由主成分的边际分位数定义。（右图）与带圆圈的点对应的图像。它们展示了前两个主成分的本质。}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-24.pdf}   % book: Figure 14.24
+  \caption{数字化手写 3 的 256 个奇异值，与数据随机化版本（$\mathbf{X}$ 的每一列均经随机打乱）的奇异值对比。}
+\end{figure}
+
+\paragraph{例：Procrustes 变换与形状平均}
+
+图 14.25 在同一幅图中展示了两组点，分别呈橙色和绿色。本例中，这些点表示手写字母 S 的两个数字化版本，取自研究对象“Suresh”的签名。图 14.26 展示了从中提取出这些 S 的完整签名（第三和第四幅子图）。这些签名使用触屏设备动态记录，这类设备在现代超市中很常见。每个 S 由 $N = 96$ 个点表示，我们将其记为 $N \times 2$ 矩阵 $\mathbf{X}_1$ 和 $\mathbf{X}_2$。这些点之间存在对应关系——$\mathbf{X}_1$ 和 $\mathbf{X}_2$ 的第 $i$ 行意在表示两个 S 上的相同位置。用形态测量学的术语来说，这些点表示两个对象上的\term{标志点}{landmarks}。如何找到这类对应的标志点通常很困难，且取决于具体领域。在这一具体情形中，我们对每份签名沿线的速度信号采用了\term{动态时间规整}{dynamic time warping}（Hastie 等，1992），但此处不展开讨论细节。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-25.pdf}   % book: Figure 14.25
+  \caption{（左图）两个不同的数字化手写字母 S，各由 $\mathbb{R}^2$ 中的 96 个对应点表示。为增强视觉效果，绿色的 S 经过了刻意的旋转和平移。（右图）Procrustes 变换施加平移与旋转，使这两组点达到最佳匹配。}
+\end{figure}
+
+在右图中，我们对绿色的点施加了平移和旋转，使其与橙色的点达到最佳匹配——这就是所谓的 \term{Procrustes 变换}{Procrustes transformation}\footnote{Procrustes 是希腊神话中阿提卡的一名强盗（译注：原书作“非洲的强盗”），他把来访者拉长或压扁以贴合他的铁床（最终将他们杀害）。}（例如 Mardia 等，1979）。
+
+考虑如下问题：
+\begin{equation}
+  \min_{\mu, \mathbf{R}} \|\mathbf{X}_2 - (\mathbf{X}_1 \mathbf{R} + \mathbf{1}\mu^T)\|_F, \tag{14.56}
+\end{equation}
+其中 $\mathbf{X}_1$ 和 $\mathbf{X}_2$ 均为由对应点组成的 $N \times p$ 矩阵，$\mathbf{R}$ 是标准正交 $p \times p$ 矩阵\footnote{为简化起见，我们只考虑既包含反射又包含旋转的正交矩阵［$O(p)$ 群］；尽管此处不太可能出现反射，这些方法可以进一步限制为只允许旋转［$SO(p)$ 群］。}，$\mu$ 是位置坐标的 $p$ 维向量。这里 $\|\mathbf{X}\|_F^2 = \operatorname{trace}(\mathbf{X}^T \mathbf{X})$ 是 \term{Frobenius 矩阵范数}{Frobenius matrix norm}的平方。
+
+设 $\bar{x}_1$ 和 $\bar{x}_2$ 为两矩阵的列均值向量，$\tilde{\mathbf{X}}_1$ 和 $\tilde{\mathbf{X}}_2$ 为两矩阵减去均值后的版本。考虑 SVD $\tilde{\mathbf{X}}_1^T \tilde{\mathbf{X}}_2 = \mathbf{U}\mathbf{D}\mathbf{V}^T$。则式 (14.56) 的解由下式给出（习题 14.8）：
+\begin{equation}
+  \begin{aligned}
+    \hat{\mathbf{R}} &= \mathbf{U}\mathbf{V}^T \\
+    \hat{\mu} &= \bar{x}_2 - \hat{\mathbf{R}}^T \bar{x}_1,
+  \end{aligned} \tag{14.57}
+\end{equation}
+而该最小距离称为 \term{Procrustes 距离}{Procrustes distance}。\footnote{译注：原书式 (14.57) 第二行作 $\hat\mu = \bar x_2 - \hat{\mathbf R}\bar x_1$。式 (14.56) 中第 $i$ 行的残差是 $x_{2i}^T - x_{1i}^T\mathbf R - \mu^T$，对 $\mu$ 求极小得 $\hat\mu = \bar x_2 - \hat{\mathbf R}^T\bar x_1$（$x$ 为列向量）。}从解的形式来看，我们可以将每个矩阵中心化到其列质心，然后完全忽略位置。下文均假定已作此处理。
+
+\term{带缩放的 Procrustes 距离}{Procrustes distance with scaling}求解一个稍更一般的问题：
+\begin{equation}
+  \min_{\beta, \mathbf{R}} \|\mathbf{X}_2 - \beta \mathbf{X}_1 \mathbf{R}\|_F, \tag{14.58}
+\end{equation}
+其中 $\beta > 0$ 是正标量。$\mathbf{R}$ 的解与前文相同，而 $\hat{\beta} = \operatorname{trace}(D) / \|\mathbf{X}_1\|_F^2$。
+
+与 Procrustes 距离相关的是 $L$ 个形状的 \term{Procrustes 平均}{Procrustes average}，它求解如下问题：
+\begin{equation}
+  \min_{\{\mathbf{R}_\ell\}_1^L, \mathbf{M}} \sum_{\ell=1}^{L} \|\mathbf{X}_\ell \mathbf{R}_\ell - \mathbf{M}\|_F^2; \tag{14.59}
+\end{equation}
+即寻找按平均平方 Procrustes 距离与所有形状最接近的形状 $\mathbf{M}$。该问题可通过一个简单的交替算法求解：
+\begin{enumerate}[start=0]
+  \item 例如，初始化 $\mathbf{M} = \mathbf{X}_1$。
+  \item 固定 $\mathbf{M}$，求解这 $L$ 个 Procrustes 旋转问题，得到 $\mathbf{X}'_\ell \leftarrow \mathbf{X}_\ell \hat{\mathbf{R}}_\ell$。\footnote{译注：原书作 $\mathbf X\hat{\mathbf R}_\ell$，漏了下标 $\ell$。}
+  \item 令 $\mathbf{M} \leftarrow \frac{1}{L} \sum_{\ell=1}^{L} \mathbf{X}'_\ell$。
+
+  重复步骤 1 和步骤 2，直至准则 (14.59) 收敛。
+\end{enumerate}
+图 14.26 展示了三个形状的简单例子。注意到我们只能期望在相差一个旋转的意义下得到解；或者，我们可以施加约束（例如要求 $\mathbf{M}$ 为上三角矩阵）以强制解唯一。可以很容易地将缩放纳入定义 (14.59)；见习题 14.9。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-26.pdf}   % book: Figure 14.26
+  \caption{Suresh 签名中首字母 S 三个版本的 Procrustes 平均。左图展示预形状平均，并叠加了预形状空间中的各个形状 $\mathbf{X}'_\ell$。右侧三幅图将预形状 $\mathbf{M}$ 分别映射，以匹配各个原始的字母 S。}
+\end{figure}
+
+最一般地，我们可以通过下式定义一组形状的\term{仿射不变}{affine-invariant}平均：
+\begin{equation}
+  \min_{\{\mathbf{A}_\ell\}_1^L, \mathbf{M}} \sum_{\ell=1}^{L} \|\mathbf{X}_\ell \mathbf{A}_\ell - \mathbf{M}\|_F^2, \tag{14.60}
+\end{equation}
+其中 $\mathbf{A}_\ell$ 为任意 $p \times p$ 非奇异矩阵。这里我们需要某种标准化（如 $\mathbf{M}^T \mathbf{M} = \mathbf{I}$），以避免平凡解。该问题的解颇具吸引力，且无需迭代即可计算（习题 14.10）：
+\begin{enumerate}
+  \item 令 $\mathbf{H}_\ell = \mathbf{X}_\ell (\mathbf{X}_\ell^T \mathbf{X}_\ell)^{-1} \mathbf{X}_\ell^T$ 为由 $\mathbf{X}_\ell$ 定义的秩为 $p$ 的投影矩阵。
+  \item $\mathbf{M}$ 是由 $\bar{\mathbf{H}} = \frac{1}{L} \sum_{\ell=1}^{L} \mathbf{H}_\ell$ 的前 $p$ 个最大特征值对应的特征向量构成的 $N \times p$ 矩阵。
+\end{enumerate}

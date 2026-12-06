@@ -1,0 +1,168 @@
+\subsubsection{例：加性 logistic 回归}
+
+医学研究中使用最广泛的模型或许就是针对二分类数据的 logistic 模型。在这一模型中，结局 $Y$ 可编码为 0 或 1，其中 1 表示发生某一事件（如死亡或疾病复发），0 表示未发生事件。我们希望为 $\Pr(Y = 1 \mid X)$ 建模，即给定预后因素 $X^T = (X_1, \ldots, X_p)$ 的取值时事件发生的概率。其目的通常是理解各预后因素的作用，而非对新个体进行分类。在需要估计类别概率以用于风险筛查的应用中，也会用到 logistic 模型。除医学应用外，信用风险筛查也是一项常见的应用。
+
+广义加性 logistic 模型具有如下形式：
+\begin{equation}
+  \log \frac{\Pr(Y = 1 \mid X)}{\Pr(Y = 0 \mid X)} = \alpha + f_1(X_1) + \cdots + f_p(X_p). \tag{9.8}
+\end{equation}
+
+函数 $f_1, f_2, \ldots, f_p$ 通过嵌套在 Newton--Raphson 过程中的向后拟合算法进行估计，见算法 9.2。
+
+\begin{algobox}{算法 9.2}{加性 logistic 回归模型的局部得分算法}
+\begin{enumerate}
+  \item 计算初始值：$\hat{\alpha} = \log[\bar{y}/(1 - \bar{y})]$，其中 $\bar{y} = \mathrm{ave}(y_i)$ 为样本中取值为 1 的比例，并设 $\hat{f}_j \equiv 0\ \forall j$。
+  \item 定义 $\hat{\eta}_i = \hat{\alpha} + \sum_j \hat{f}_j(x_{ij})$ 以及 $\hat{p}_i = 1/[1 + \exp(-\hat{\eta}_i)]$。
+
+  迭代：
+  \begin{enumerate}[label=(\alph*)]
+    \item 构造工作目标变量
+    \[
+      z_i = \hat{\eta}_i + \frac{(y_i - \hat{p}_i)}{\hat{p}_i(1 - \hat{p}_i)}.
+    \]
+    \item 构造权重 $w_i = \hat{p}_i(1 - \hat{p}_i)$。
+    \item 采用加权向后拟合算法，以权重 $w_i$ 对目标 $z_i$ 拟合加性模型。由此得到新的估计值 $\hat{\alpha}, \hat{f}_j, \forall j$。
+  \end{enumerate}
+  \item 继续执行第 2 步，直到各函数的变化量低于预先设定的阈值。
+\end{enumerate}
+\end{algobox}
+
+\begin{supderiv}[补充推导：局部得分算法（算法 9.2）中 $z_i$、$w_i$ 的来源与加权向后拟合]
+二分类 logistic 惩罚对数似然的求导与单步 Newton--Raphson 整理已在 4.4.1 节（式 (4.20)--(4.28)）和 5.6 节的补充推导中给出。本节（式 (9.8)）的不同之处在于：预测子由单变量 $f(x_i)$ 推广为 $p$ 个变量的加性形式 $\eta_i = \alpha + \sum_{j=1}^{p} f_j(x_{ij})$，且各分量分别带有曲率惩罚，惩罚对数似然为
+\[
+  \ell_{\mathrm{pen}}(\alpha, f_1, \ldots, f_p)
+  = \sum_{i=1}^{N} \bigl[y_i \eta_i - \log(1 + e^{\eta_i})\bigr]
+    - \frac{1}{2}\sum_{j=1}^{p} \lambda_j \int f_j''(t_j)^2\,dt_j.
+\]
+
+第一步，由对数似然的 Newton--Raphson 步写出工作目标变量（工作响应）$z_i$ 与权重 $w_i$。记第 $i$ 个观测的对数似然为 $\ell_i(\eta_i) = y_i \eta_i - \log(1 + e^{\eta_i})$，其中 $p_i = 1/[1 + \exp(-\eta_i)] = e^{\eta_i}/(1 + e^{\eta_i})$。直接沿用 4.4.1 节与 5.6 节的求导结果，有 $\ell_i'(\eta_i) = y_i - p_i$ 与 $\ell_i''(\eta_i) = -p_i(1 - p_i)$。在当前估计 $\hat{\eta}_i = \hat{\alpha} + \sum_{j=1}^{p} \hat{f}_j(x_{ij})$ 处，记 $\hat{p}_i = 1/[1 + \exp(-\hat{\eta}_i)]$ 与权重 $w_i = \hat{p}_i(1 - \hat{p}_i)$（即算法 9.2 第 2(b) 步）。对 $\ell_i(\eta_i)$ 做一步 Newton--Raphson 更新即得工作目标变量 $z_i$：
+\begin{align*}
+z_i
+&= \hat{\eta}_i - \frac{\ell_i'(\hat{\eta}_i)}{\ell_i''(\hat{\eta}_i)} \tag*{\small （对 $\ell_i(\eta_i)$ 做一步 Newton--Raphson 更新）} \\
+&= \hat{\eta}_i - \frac{y_i - \hat{p}_i}{-\hat{p}_i(1 - \hat{p}_i)} \tag*{\small （代入 $\ell_i'(\hat{\eta}_i) = y_i - \hat{p}_i$ 与 $\ell_i''(\hat{\eta}_i) = -\hat{p}_i(1 - \hat{p}_i)$）} \\
+&= \hat{\eta}_i + \frac{(y_i - \hat{p}_i)}{\hat{p}_i(1 - \hat{p}_i)}. \tag*{\small （负号抵消，即算法 9.2 第 2(a) 步）}
+\end{align*}
+
+第二步，将 $\ell_i(\eta_i)$ 在当前 $\hat{\eta}_i$ 处作二阶 Taylor 展开并配方，把极大化惩罚对数似然的 Newton--Raphson 步化为加权加性模型拟合：
+\begin{align*}
+\ell_i(\eta_i)
+&\approx \ell_i(\hat{\eta}_i) + \ell_i'(\hat{\eta}_i)(\eta_i - \hat{\eta}_i) + \frac{1}{2}\ell_i''(\hat{\eta}_i)(\eta_i - \hat{\eta}_i)^2 \tag*{\small （在 $\hat{\eta}_i$ 处二阶 Taylor 展开）} \\
+&= \ell_i(\hat{\eta}_i) + (y_i - \hat{p}_i)(\eta_i - \hat{\eta}_i) - \frac{1}{2}w_i(\eta_i - \hat{\eta}_i)^2 \tag*{\small （代入 $\ell_i' = y_i - \hat{p}_i$ 与 $\ell_i'' = -w_i$）} \\
+&= -\frac{1}{2}w_i\left[(\eta_i - \hat{\eta}_i) - \frac{y_i - \hat{p}_i}{w_i}\right]^2 + \ell_i(\hat{\eta}_i) + \frac{(y_i - \hat{p}_i)^2}{2w_i} \tag*{\small （对 $\eta_i - \hat{\eta}_i$ 配方）} \\
+&= -\frac{1}{2}w_i (z_i - \eta_i)^2 + \text{常数}. \tag*{\small （代入 $z_i = \hat{\eta}_i + (y_i - \hat{p}_i)/w_i$，常数不含 $\eta_i$）}
+\end{align*}
+对 $i = 1, \ldots, N$ 求和并加上原本已是二次泛函的惩罚项 $-\frac{1}{2}\sum_{j=1}^{p}\lambda_j\int f_j''(t_j)^2\,dt_j$，将极大化二次近似改写为极小化其 $-2$ 倍，可知对 $\ell_{\mathrm{pen}}$ 做一步 Newton--Raphson 更新等价于求解加权版的式 (9.7)：
+\[
+  \min_{\alpha, f_1, \ldots, f_p} \left\{ \sum_{i=1}^{N} w_i \left(z_i - \alpha - \sum_{j=1}^{p} f_j(x_{ij})\right)^2 + \sum_{j=1}^{p} \lambda_j \int f_j''(t_j)^2\,dt_j \right\}.
+\]
+与前面两节对照：在 4.4.1 节线性 logistic 回归中，$\eta_i = x_i^T\beta$ 且无惩罚项，上式退化为式 (4.28) 的加权最小二乘 $\min_\beta (\mathbf{z} - \mathbf{X}\beta)^T \mathbf{W}(\mathbf{z} - \mathbf{X}\beta)$，迭代即得 IRLS；在 5.6 节中仅有单个变量，上式退化为单次一维加权平滑样条（式 (5.34)）；在多变量加性模型中，只需把 4.4.1 节 IRLS 内层的“加权最小二乘”换成“加权向后拟合”（循环以权重 $w_i$ 对各变量拟合加权散点图平滑器），便得到算法 9.2 的第 2(c) 步。算法第 1 步设 $\hat{f}_j \equiv 0$ 时模型仅含截距 $\alpha$，此时极大似然估计恰为 $\hat{\alpha} = \log[\bar{y}/(1 - \bar{y})]$。
+\end{supderiv}
+
+算法 9.2 第 2 步中的加性模型拟合需要一个加权散点图平滑器。大多数平滑过程都可以接受观测权重（习题 5.12）；更多细节参见 Hastie 与 Tibshirani（1990）第 3 章。
+
+利用 4.4 节所述的多项 logit 形式，加性 logistic 回归模型可以进一步推广至处理多于两个类别的情形。尽管这一形式只是式 (9.8) 的直接推广，但拟合此类模型的算法要复杂得多。细节参见 Yee 与 Wild（1996），以及目前可从以下网址获取的 \texttt{VGAM} 软件：
+\begin{center}
+  \url{http://www.stat.auckland.ac.nz/~yee}。
+\end{center}
+
+\paragraph{例：预测垃圾邮件}
+
+我们将广义加性模型应用于第 1 章介绍过的 \texttt{spam} 数据。该数据包含来自 4601 封电子邮件的信息，源自一项筛查电子邮件中“spam”（即垃圾邮件）的研究。该数据公开于 \texttt{ftp.ics.uci.edu}，由加利福尼亚州 Palo Alto 的 Hewlett-Packard 实验室的 George Forman 捐赠。
+
+响应变量为二分类变量，取值为 \texttt{email} 或 \texttt{spam}，另有 57 个预测变量，说明如下：
+\begin{itemize}
+  \item 48 个定量预测变量——邮件中与给定单词相匹配的单词所占百分比。例如 \texttt{business}、\texttt{address}、\texttt{internet}、\texttt{free} 和 \texttt{george}。这一设计的思路是这些词可以针对个别用户进行定制。
+  \item 6 个定量预测变量——邮件中与给定字符相匹配的字符所占百分比。这些字符为 \texttt{ch;}、\texttt{ch(}、\texttt{ch[}、\texttt{ch!}、\texttt{ch\textdollar} 和 \texttt{ch\#}。
+  \item 连续大写字母序列的平均长度：\texttt{CAPAVE}。
+  \item 最长连续大写字母序列的长度：\texttt{CAPMAX}。
+  \item 连续大写字母序列的总长度：\texttt{CAPTOT}。
+\end{itemize}
+
+我们将 \texttt{spam} 编码为 1，将 \texttt{email} 编码为 0。随机选取 1536 条观测作为测试集，其余 3065 条观测留在训练集中。我们拟合了一个广义加性模型，对每个预测变量均使用名义自由度为 4 的三次平滑样条。这意味着，对每个预测变量 $X_j$，选取平滑样条参数 $\lambda_j$ 使得 $\mathrm{trace}[\mathbf{S}_j(\lambda_j)] - 1 = 4$，其中 $\mathbf{S}_j(\lambda)$ 是利用观测值 $x_{ij}$（$i = 1, \ldots, N$）构造的平滑样条算子矩阵。在如此复杂的模型中，这是指定平滑程度的一种简便方式。
+
+大多数 \texttt{spam} 预测变量的分布都具有很长的尾部。在拟合 GAM 模型之前，我们对每个变量作了对数变换（实际为 $\log(x + 0.1)$），但图 9.1 中的曲线仍以原始变量为自变量绘出。
+
+测试错误率列于表 9.1，总体错误率为 5.3\%。\footnote{译注：表 9.1 的表题写的是 5.5\%，表中两个误判格之和（2.5\% + 3.0\%）按四舍五入也只能在 5.40\%--5.60\% 之间，与正文的 5.3\% 对不上。9.4.1 节说 MARS 的 5.5\% “略高于”广义加性模型的 5.3\%，用的也是正文这个数。原书没有说明哪个对，这里两处都照原书。}相比之下，线性 logistic 回归的测试错误率为 7.6\%。表 9.2 列出了加性模型中高度显著的预测变量。
+
+\begin{table}[htbp]
+  \centering
+  \caption{拟合于 spam 训练数据的加性 logistic 回归模型在测试数据上的混淆矩阵。总体测试错误率为 5.5\%。} % book: Table 9.1
+  \small
+  \begin{tabular}{lrr}
+    \toprule
+    & \multicolumn{2}{c}{预测类别} \\
+    \cmidrule(lr){2-3}
+    真实类别 & \texttt{email} (0) & \texttt{spam} (1) \\
+    \midrule
+    \texttt{email} (0) & 58.3\% & 2.5\% \\
+    \texttt{spam} (1)  &  3.0\% & 36.3\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+为便于解释，表 9.2 将每个变量的贡献分解为线性成分与剩余的非线性成分。上半部分的预测变量与垃圾邮件正相关，下半部分则呈负相关。线性成分是将拟合曲线对预测变量作加权最小二乘线性拟合得到的结果，而非线性部分则是相应的残差。估计函数的线性成分由系数、标准误和 $Z$ 分数来概括；其中 $Z$ 分数为系数除以其标准误，若其超过标准正态分布的相应分位数，则认为具有显著性。标为\emph{非线性 P 值}的一列是对估计函数非线性的检验。但需注意，每个预测变量的效应均已针对其他预测变量的全部效应（而不仅是其线性部分）作了充分调整。表中列出的预测变量均在 $p = 0.01$ 水平（双侧）下，至少在线性检验与非线性检验之一中显著。
+
+\begin{table}[htbp]
+  \centering
+  \caption{拟合于 spam 训练数据的加性模型中的显著预测变量。各系数表示 $\hat{f}_j$ 的线性部分，并附有其标准误与 $Z$ 分数。非线性 P 值对应于对 $\hat{f}_j$ 非线性的检验。} % book: Table 9.2
+  \small
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    名称 & 编号 & 自由度 & 系数 & 标准误 & $Z$ 分数 & 非线性 P 值 \\
+    \midrule
+    \multicolumn{7}{c}{\emph{正效应}} \\
+    \midrule
+    \texttt{our}      &  $5$ & $3.9$ &  $0.566$ & $0.114$ &  $4.970$ & $0.052$ \\
+    \texttt{over}     &  $6$ & $3.9$ &  $0.244$ & $0.195$ &  $1.249$ & $0.004$ \\
+    \texttt{remove}   &  $7$ & $4.0$ &  $0.949$ & $0.183$ &  $5.201$ & $0.093$ \\
+    \texttt{internet} &  $8$ & $4.0$ &  $0.524$ & $0.176$ &  $2.974$ & $0.028$ \\
+    \texttt{free}     & $16$ & $3.9$ &  $0.507$ & $0.127$ &  $4.010$ & $0.065$ \\
+    \texttt{business} & $17$ & $3.8$ &  $0.779$ & $0.186$ &  $4.179$ & $0.194$ \\
+    \texttt{hpl}      & $26$ & $3.8$ &  $0.045$ & $0.250$ &  $0.181$ & $0.002$ \\
+    \texttt{ch!}      & $52$ & $4.0$ &  $0.674$ & $0.128$ &  $5.283$ & $0.164$ \\
+    \texttt{ch\textdollar} & $53$ & $3.9$ &  $1.419$ & $0.280$ &  $5.062$ & $0.354$ \\
+    \texttt{CAPMAX}   & $56$ & $3.8$ &  $0.247$ & $0.228$ &  $1.080$ & $0.000$ \\
+    \texttt{CAPTOT}   & $57$ & $4.0$ &  $0.755$ & $0.165$ &  $4.566$ & $0.063$ \\
+    \midrule
+    \multicolumn{7}{c}{\emph{负效应}} \\
+    \midrule
+    \texttt{hp}       & $25$ & $3.9$ & $-1.404$ & $0.224$ & $-6.262$ & $0.140$ \\
+    \texttt{george}   & $27$ & $3.7$ & $-5.003$ & $0.744$ & $-6.722$ & $0.045$ \\
+    \texttt{1999}     & $37$ & $3.8$ & $-0.672$ & $0.191$ & $-3.512$ & $0.011$ \\
+    \texttt{re}       & $45$ & $3.9$ & $-0.620$ & $0.133$ & $-4.649$ & $0.597$ \\
+    \texttt{edu}      & $46$ & $4.0$ & $-1.183$ & $0.209$ & $-5.647$ & $0.000$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+图 9.1 展示了表 9.2 中所列显著预测变量的估计函数。许多非线性效应似乎刻画的是在零点处的强烈不连续性。例如，随着 \texttt{george} 的频率从零开始增加，\texttt{spam} 的概率显著下降，而此后变化不大。这提示我们或许可以将每个频率预测变量替换为一个表示零计数的指示变量，并转而使用线性 logistic 模型。这种做法得到的测试错误率为 7.4\%；若同时纳入各频率的线性效应，则测试误差降至 6.6\%。看来，加性模型中的非线性成分具有额外的预测能力。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig9-1.pdf}   % book: Figure 9.1
+  \caption{垃圾邮件分析：显著预测变量的估计函数。每幅子图底部的\term{轴须图}{rug plot}标出了相应预测变量的观测值。对许多预测变量而言，非线性部分捕捉了在零点处的不连续性。}
+\end{figure}
+
+将真正的 \texttt{email} 邮件误判为 \texttt{spam} 后果更为严重，因为这样一来，正常邮件就会被过滤掉而无法送达用户。我们可以通过改变损失来调整各类别错误率之间的平衡（见 2.4 节）。若将真实类别 0 预测为类别 1 的损失设为 $L_{01}$，将真实类别 1 预测为类别 0 的损失设为 $L_{10}$，那么估计的贝叶斯规则会在类别 1 的概率大于 $L_{01}/(L_{01} + L_{10})$ 时预测为类别 1。例如，若取 $L_{01} = 10, L_{10} = 1$，则（真实）类别 0 与类别 1 的错误率分别变为 0.8\% 和 8.7\%。
+
+\begin{supnote}[补充理解：不等损失下的贝叶斯阈值 $L_{01}/(L_{01} + L_{10})$ 与医学筛查]
+对照 2.4 节式 (2.21)，给定 $X = x$，记 $p(x) = \Pr(Y = 1 \mid X = x)$，正确分类损失 $L_{00} = L_{11} = 0$。预测为类别 $1$ 的条件期望损失为 $L_{01}\bigl(1 - p(x)\bigr)$，预测为类别 $0$ 的条件期望损失为 $L_{10} p(x)$。贝叶斯规则选期望损失较小者，故预测为类别 $1$ 当且仅当
+\[
+  L_{01}\bigl(1 - p(x)\bigr) < L_{10} p(x)
+  \iff L_{01} < (L_{01} + L_{10})p(x)
+  \iff p(x) > \frac{L_{01}}{L_{01} + L_{10}}.
+\]
+等损失（$L_{01} = L_{10}$）时阈值为 $0.5$。垃圾邮件例中误杀正常邮件代价大（$L_{01} = 10, L_{10} = 1$），阈值被拉高至 $10/11 \approx 0.91$。医学早筛恰好相反：例如结直肠癌初筛中，漏诊患者（假阴性，$L_{10}$）会延误治疗，误报健康人（假阳性，$L_{01}$）仅增加肠镜复查成本，故 $L_{10} \gg L_{01}$；若取 $L_{10} = 9, L_{01} = 1$，阈值便被拉低至 $1/(1 + 9) = 0.10$，预测患病概率超 $10\%$ 即转诊确诊，以提高灵敏度、减少漏诊。
+\end{supnote}
+
+更进一步地，我们可以为类别 0 的观测赋予权重 $L_{01}$、为类别 1 的观测赋予权重 $L_{10}$，促使模型更好地拟合类别 0 中的数据。与上文一样，随后我们使用估计的贝叶斯规则进行预测。这一做法在（真实）类别 0 与类别 1 上分别得到 1.2\% 和 8.0\% 的错误率。下文我们将在基于树的模型的语境下进一步讨论不等损失问题。
+
+拟合加性模型之后，应当检查加入某些交互作用是否能显著改善拟合效果。这可以“手动”完成，即引入部分或全部显著输入的乘积项，也可以通过 MARS 过程（9.4 节）自动完成。
+
+本例以自动的方式使用了加性模型。作为数据分析工具，加性模型常以更具交互性的方式使用，通过增删项来判断它们的作用。以 $\mathrm{df}_j$ 标定平滑程度，便可在线性模型（$\mathrm{df}_j = 1$）与部分线性模型（其中某些项采用更灵活的建模方式）之间无缝切换。更多细节参见 Hastie 与 Tibshirani（1990）。
+
+\subsubsection{小结}
+
+加性模型为线性模型提供了有益的扩展，使其更加灵活，同时保留了线性模型的大部分可解释性。线性模型中人们所熟悉的建模与推断工具同样适用于加性模型，例如表 9.2 所示。拟合这类模型的向后拟合过程简洁且模块化，允许为每个输入变量选择合适的拟合方法。因此，它们已在统计学界得到广泛应用。
+
+然而，在大规模数据挖掘应用中，加性模型存在一定的局限性。向后拟合算法会拟合全部预测变量，当可用预测变量数量庞大时，这样做既不可行也不可取。BRUTO 过程（Hastie 与 Tibshirani，1990，第 9 章）将向后拟合与输入选择结合起来，但并非为大规模数据挖掘问题而设计。近来也有工作采用 lasso 型惩罚来估计稀疏加性模型，例如 Lin 与 Zhang（2006）提出的 COSSO 过程以及 Ravikumar 等（2008）提出的 SpAM 方法。对于大规模问题，诸如 boosting（第 10 章）这样的向前分步方法更为有效，而且还允许在模型中纳入交互作用。

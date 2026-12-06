@@ -1,0 +1,120 @@
+\subsection{最小描述长度}
+
+\term{最小描述长度}{minimum description length, MDL}方法给出了一个在形式上与 BIC 方法完全相同的选择准则，但其出发点是最优编码视角。我们先回顾用于数据压缩的编码理论，再将其应用于模型选择。
+
+我们将数据 $z$ 视为一条想要编码并发送给他人（“接收方”）的消息。我们将模型视为编码数据的一种方式，并选择最简约的模型，即最短编码，用于传输。
+
+首先假设我们可能要传输的消息为 $z_1, z_2, \ldots, z_m$。我们的编码使用长度为 $A$ 的有限字母表：例如，可以使用长度为 $A = 2$ 的二进制编码 $\{0, 1\}$。下面是包含四条可能消息与一种二进制编码的例子：
+\begin{equation}
+  \begin{array}{l||l|l|l|l}
+    \text{消息} & z_1 & z_2 & z_3 & z_4 \\ \hline
+    \text{编码} & 0 & 10 & 110 & 111
+  \end{array} \tag{7.42}
+\end{equation}
+这种编码称为瞬时前缀码：没有任何编码是其他任意编码的前缀，接收方（已知所有可能的编码）能准确知道消息何时已发送完毕。我们将讨论限制在这类瞬时前缀码上。
+
+我们可以采用式 (7.42) 中的编码，也可以置换这些编码，例如为 $z_1, z_2, z_3, z_4$ 分别采用编码 $110, 10, 111, 0$。如何决定使用哪一种？这取决于我们发送每条消息的频率。例如，如果最常发送 $z_1$，那么为 $z_1$ 分配最短编码 $0$ 便是合理的。采用这种策略——对更频繁的消息使用更短的编码——平均消息长度就会更短。
+
+一般地，若各消息以概率 $\Pr(z_i)$（$i = 1, 2, \ldots, 4$）发送，Shannon 的一条著名定理指出，我们应使用码长 $l_i = -\log_2 \Pr(z_i)$，且平均消息长度满足
+\begin{equation}
+  \mathrm{E}(\text{长度}) \ge -\sum \Pr(z_i) \log_2 (\Pr(z_i)). \tag{7.43}
+\end{equation}
+上式右端也称为分布 $\Pr(z_i)$ 的熵。当概率满足 $p_i = A^{-l_i}$ 时，该不等式取等号。在我们的例子中，若 $\Pr(z_i)$ 依次为 $1/2, 1/4, 1/8, 1/8$，则式 (7.42) 所示的编码是最优的，且达到了熵下界。
+
+\begin{supnote}[补充理解：为什么最优平均码长是 Shannon 熵 $-\sum \Pr(z_i)\log_2 \Pr(z_i)$]
+简记 $p_i = \Pr(z_i)$，先看二进制字母表（$A = 2$）。任何瞬时前缀码的码长 $l_i$ 必满足 \textbf{Kraft 不等式} $\sum_i 2^{-l_i} \le 1$（将码字视为满二叉树的叶结点，互不为前缀即各子树不相交，占用总分支份额 $2^{-l_i}$ 之和不超过 $1$）。记 $C = \sum_i 2^{-l_i} \le 1$，令归一化分布 $q_i = 2^{-l_i}/C$，则 $l_i = -\log_2 q_i - \log_2 C \ge -\log_2 q_i$（因 $-\log_2 C \ge 0$）。再由 \textbf{Gibbs 不等式}（即 KL 散度非负：$\sum_i p_i \log_2(p_i/q_i) \ge 0$，可由 $\ln u \le u - 1$ 推出），得 $\mathrm{E}(\text{长度}) = \sum_i p_i l_i \ge -\sum_i p_i \log_2 q_i \ge -\sum_i p_i \log_2 p_i$，即式 (7.43)。等号成立当且仅当 $C = 1$ 且 $q_i = p_i$，即 $p_i = 2^{-l_i}$（一般字母表大小为 $A$ 时底数换为 $A$，条件为 $p_i = A^{-l_i}$），此时最优码长 $l_i = -\log_2 p_i$。
+\end{supnote}
+
+一般情况下这一下界无法达到，但诸如 Huffman 编码方案这样的方法可以接近该下界。注意，当消息集合无限时，熵由 $-\int \Pr(z) \log_2 \Pr(z)\,dz$ 代替。
+
+由这一结果我们得到如下结论：
+\begin{quote}
+  \emph{要传输具有概率密度函数 $\Pr(z)$ 的随机变量 $z$，大约需要 $-\log_2 \Pr(z)$ 比特信息。}
+\end{quote}
+
+下文起我们将记号从 $\log_2 \Pr(z)$ 改为 $\log \Pr(z) = \log_e \Pr(z)$；这是出于方便，仅引入一个无关紧要的乘法常数。
+
+现在我们将这一结果应用于模型选择问题。设有一个带参数 $\theta$ 的模型 $M$，以及同时包含输入与输出的数据 $\mathbf{Z} = (\mathbf{X}, \mathbf{y})$。记该模型下输出的（条件）概率为 $\Pr(\mathbf{y} \mid \theta, M, \mathbf{X})$，假定接收方已知全部输入，而我们希望传输输出。那么传输输出所需的消息长度为
+\begin{equation}
+  \text{长度} = -\log \Pr(\mathbf{y} \mid \theta, M, \mathbf{X}) - \log \Pr(\theta \mid M), \tag{7.44}
+\end{equation}
+即给定输入时目标值的对数概率。第二项是传输模型参数 $\theta$ 的平均码长，第一项则是传输模型与实际目标值之间差异的平均码长。例如，假设我们有单个目标 $y$，满足 $y \sim N(\theta, \sigma^2)$，参数 $\theta \sim N(0, 1)$，且（为简便起见）没有输入。于是消息长度为
+\begin{equation}
+  \text{长度} = \text{常数} + \log \sigma + \frac{(y - \theta)^2}{2\sigma^2} + \frac{\theta^2}{2}. \tag{7.45}
+\end{equation}
+注意，$\sigma$ 越小，平均消息长度就越短，因为 $y$ 更集中在 $\theta$ 附近。
+
+MDL 原则指出，我们应选择使式 (7.44) 最小的模型。我们可以看出式 (7.44) 就是（负）对数后验分布，因此最小化描述长度等价于最大化后验概率。从而，作为对数后验概率的近似而导出的 BIC 准则，也可以视为依据最小描述长度作（近似）模型选择的工具。
+
+\begin{supnote}[补充理解：Gaussian 模型下的描述长度 (7.44)--(7.45) 与 7.7 节 BIC 的关系]
+将 Gaussian 密度代入式 (7.44) 即可看清结构：对单点例子 $y \sim N(\theta, \sigma^2)$、$\theta \sim N(0, 1)$，两项负对数密度之和为 $\big[\frac{1}{2}\log(2\pi) + \log\sigma + \frac{(y - \theta)^2}{2\sigma^2}\big] + \big[\frac{1}{2}\log(2\pi) + \frac{\theta^2}{2}\big]$，合并 $\log(2\pi)$ 为常数即式 (7.45)；对 $N$ 个独立观测 $y_i \sim N(f_\theta(x_i), \sigma^2)$，式 (7.44) 除常数外即“$\text{残差平方和}/(2\sigma^2) + \text{参数编码长度}$”（后项即 $-\log\Pr(\theta \mid M)$）。需留意原书此处省略了一步：式 (7.44) 是给定模型 $M$ 下参数 $\theta$ 的负对数后验密度（差一常数），最小化它对应\textbf{后验众数}（MAP）；而 7.7 节的 BIC 近似模型后验概率 $\Pr(\mathcal{M}_m \mid \mathbf{Z})$，须对 $\theta$ \textbf{积分}（式 (7.37)），正是积分的 Laplace 近似产生了 $\frac{d}{2}\log N$ 惩罚项（在两段式 MDL 中，按 $O(N^{-1/2})$ 精度编码 $d$ 个连续参数，同样给出 $\frac{d}{2}\log N$）。
+\end{supnote}
+
+注意，我们忽略了随机变量 $z$ 的编码精度。利用有限码长，我们无法精确编码一个连续变量。然而，若在容差 $\delta z$ 内对 $z$ 编码，则所需的消息长度是区间 $[z, z + \delta z]$ 内概率的对数；当 $\delta z$ 很小时，该概率可由 $\delta z \Pr(z)$ 很好地近似。由于 $\log \delta z \Pr(z) = \log \delta z + \log \Pr(z)$，这意味着我们可以直接忽略常数 $\log \delta z$，像前文那样用 $\log \Pr(z)$ 作为消息长度的度量。
+
+上述从 MDL 出发的模型选择观点认为，我们应选择后验概率最高的模型。然而，许多贝叶斯学者会转而通过从后验分布中抽样来做推断。
+
+\subsection{Vapnik--Chervonenkis 维\hardmark}
+
+使用样本内误差估计的一个困难在于，需要指定拟合中所用的参数个数（或复杂度）$d$。尽管 7.6 节引入的有效参数个数对某些非线性模型很有用，但它并非完全通用。Vapnik--Chervonenkis（VC）理论提供了这样一种通用的复杂度度量，并给出了相应的乐观度界。这里我们简要回顾这一理论。
+
+假设我们有一类以参数向量 $\alpha$ 为指标的函数 $\{f(x, \alpha)\}$，其中 $x \in \mathbb{R}^p$。先假定 $f$ 是指示函数，即取值为 $0$ 或 $1$。若 $\alpha = (\alpha_0, \alpha_1)$，且 $f$ 为线性指示函数 $I(\alpha_0 + \alpha_1^T x > 0)$，那么将函数类 $f$ 的复杂度定为参数个数 $p + 1$ 似乎是合理的。但若 $f(x, \alpha) = I(\sin(\alpha x) > 0)$，其中 $\alpha$ 为任意实数且 $x \in \mathbb{R}$，情况又如何呢？图 7.5 展示了函数 $\sin(50 \cdot x)$。这是一个起伏非常剧烈的函数，且随频率 $\alpha$ 增大而变得更加粗糙，但它只有一个参数：尽管如此，认为它的复杂度低于 $p = 1$ 维下的线性指示函数 $I(\alpha_0 + \alpha_1 x > 0)$ 似乎并不合理。\footnote{译注：原书本段把两个指示函数写成 $I(\sin \alpha \cdot x)$ 与 $I(\alpha_0 + \alpha_1 x)$，漏了“$> 0$”；这里按图 7.5 的图注补全。}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig7-5.pdf}   % book: Figure 7.5
+  \caption{实线为 $x \in [0, 1]$ 上的函数 $\sin(50x)$。绿色（实心）点与蓝色（空心）点说明了相应的指示函数 $I(\sin(\alpha x) > 0)$ 如何通过选取适当高的频率 $\alpha$ 来打散（分离）任意多个点。}
+\end{figure}
+
+Vapnik--Chervonenkis 维通过评估函数类成员的起伏程度来度量函数类的复杂度。
+\begin{quote}
+  \emph{函数类 $\{f(x, \alpha)\}$ 的 \emph{VC} 维定义为：能够被 $\{f(x, \alpha)\}$ 的成员\emph{\term{打散}{shatter}}的点的最大数目（在某种配置下）。}
+\end{quote}
+如果无论我们如何为每个点赋予二值标签，该函数类中总有一个成员能够将它们完全分开，则称这一组点被该函数类打散。
+
+图 7.6 表明，平面上线性指示函数的 VC 维是 $3$ 而非 $4$，因为没有任何四个点能被一组直线打散。一般而言，$p$ 维空间中的线性指示函数具有 VC 维 $p + 1$，这也正是其自由参数的个数。另一方面，可以证明函数族 $\sin(\alpha x)$ 具有无穷 VC 维，正如图 7.5 所提示的那样。通过适当选择 $\alpha$，任意点集都可以被该函数类打散（习题 7.8）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig7-6.pdf}   % book: Figure 7.6
+  \caption{前三幅图表明，平面上的直线类可以打散三个点。最后一幅图表明，该类无法打散四个点，因为没有任何一条直线能将空心点置于一侧、实心点置于另一侧。因此，平面上直线类的 VC 维为三。注意，一类非线性曲线可以打散四个点，从而具有大于三的 VC 维。}
+\end{figure}
+
+\begin{supnote}[补充理解：为什么平面上直线类的 VC 维恰好是 3]
+平面上线性指示函数的 VC 维为 $3$ 需验证两条：（1）\textbf{存在 3 个点可被打散}：取不共线的 3 点（三角形），$2^3 = 8$ 种标签中，2 种全同类标签将直线置于三角形外侧即可；其余 6 种“1 点异于另 2 点”的标签（3 种选点 $\times$ 2 种涂色），均可画一条平行于另两点连线、从其与孤立点之间穿过的直线分开（如图 7.6 前三幅；定义只要求“存在某种构型”，共线 3 点不可打散不影响结论）。（2）\textbf{任意 4 个点都不可被打散}：按 4 点凸包分两种情形。若一点落在另三点构成的三角形内或边上（含三点或四点共线），将该点标为异类、外侧三顶点（共线时取两端点）标为同类，因直线两侧的半平面均为凸集，包含外侧诸点的半平面必包含该点，无法分开；若 4 点构成凸四边形，将两对对角顶点分别标为同类（如图 7.6 第四幅），两条对角线相交，而半平面的凸性要求两类点的连线各落于直线一侧，矛盾。
+\end{supnote}
+
+
+到目前为止，我们只讨论了指示函数的 VC 维，但这一概念可以推广到实值函数。实值函数类 $\{g(x, \alpha)\}$ 的 VC 维定义为指示函数类 $\{I(g(x, \alpha) - \beta > 0)\}$ 的 VC 维，其中 $\beta$ 取遍 $g$ 的值域。
+
+可以利用 VC 维来构造（样本外）预测误差的估计；已有不同类型的结果。借助 VC 维的概念，可以证明使用某一函数类时训练误差乐观度的相关结果。这类结果的一个例子如下。如果我们用 VC 维为 $h$ 的函数类 $\{f(x, \alpha)\}$ 拟合 $N$ 个训练点，则就训练集而言，至少以 $1 - \eta$ 的概率成立：
+\begin{align}
+  \mathrm{Err}_{\mathcal{T}} &\le \overline{\mathrm{err}} + \frac{\epsilon}{2}\left(1 + \sqrt{1 + \frac{4 \cdot \overline{\mathrm{err}}}{\epsilon}}\right) \quad \text{（二分类）} \notag \\
+  \mathrm{Err}_{\mathcal{T}} &\le \frac{\overline{\mathrm{err}}}{(1 - c\sqrt{\epsilon})_+} \quad \text{（回归）} \tag{7.46} \\
+  &\quad \text{其中 } \epsilon = a_1 \frac{h[\log (a_2 N/h) + 1] - \log (\eta/4)}{N}, \notag \\
+  &\quad\;\text{且 } 0 < a_1 \le 4,\ 0 < a_2 \le 2 \notag
+\end{align}
+
+这些界对所有成员 $f(x, \alpha)$ 同时成立，引自 Cherkassky 与 Mulier（2007，第 116--118 页）。他们建议取 $c = 1$。对于回归，他们建议取 $a_1 = a_2 = 1$；对于分类则未给出推荐，其中 $a_1 = 4$ 与 $a_2 = 2$ 对应最坏情形。他们还给出了回归的另一个\emph{实用}界
+\begin{equation}
+  \mathrm{Err}_{\mathcal{T}} \le \overline{\mathrm{err}} \left(1 - \sqrt{\rho - \rho \log \rho + \frac{\log N}{2N}}\right)_+^{-1} \tag{7.47}
+\end{equation}
+其中 $\rho = \frac{h}{N}$，该界不含调节常数。这些界表明，乐观度随 $h$ 增大而增大、随 $N$ 增大而减小，这与式 (7.24) 给出的 AIC 校正项 $d/N$ 在定性上一致。然而，式 (7.46) 中的结果更强：它们不是给出每个固定函数 $f(x, \alpha)$ 的期望乐观度，而是给出对所有函数 $f(x, \alpha)$ 都成立的概率上界，因而允许在函数类内搜索。
+
+Vapnik 的\term{结构风险最小化}{structural risk minimization, SRM}方法拟合一组 VC 维递增（$h_1 < h_2 < \cdots$）的嵌套模型序列，然后选择上界值最小的模型。
+
+我们注意到，像式 (7.46) 这样的上界往往非常宽松，但这并不妨碍它们成为良好的模型选择准则，因为在模型选择中重要的是测试误差的相对大小（而非绝对大小）。该方法的主要缺点在于难以计算函数类的 VC 维。通常只能得到 VC 维的一个粗糙上界，而这可能并不足够。能够成功实施结构风险最小化方案的一个例子是支持向量分类器，将在 12.2 节中讨论。
+
+\subsubsection{例（续）}
+
+图 7.7 展示了使用 AIC、BIC 与 SRM 为图 7.3 中的例子选择模型大小的结果。对于标注为 \texttt{KNN} 的例子，模型指标 $\alpha$ 指邻域大小；而对于标注为 \texttt{linear} 的例子，$\alpha$ 指子集大小。\footnote{译注：原书此处写作 REG；图 7.7 中按子集大小选模型的是标签带 linear 的两组。}使用每种选择方法（例如 AIC），我们估计出最优模型 $\hat{\alpha}$，并在测试集上求出其真实预测误差 $\mathrm{Err}_{\mathcal{T}}(\hat{\alpha})$。对于同一个训练集，我们计算最优与最差可能模型选择的预测误差：$\min_\alpha \mathrm{Err}_{\mathcal{T}}(\alpha)$ 与 $\max_\alpha \mathrm{Err}_{\mathcal{T}}(\alpha)$。箱线图展示了如下量的分布：
+\[
+  100 \times \frac{\mathrm{Err}_{\mathcal{T}}(\hat{\alpha}) - \min_\alpha \mathrm{Err}_{\mathcal{T}}(\alpha)}{\max_\alpha \mathrm{Err}_{\mathcal{T}}(\alpha) - \min_\alpha \mathrm{Err}_{\mathcal{T}}(\alpha)},
+\]
+它表示使用所选模型相对于最优模型的误差。对于线性回归，模型复杂度以特征个数度量；如 7.5 节所述，这会低估 $\mathrm{df}$，因为它没有为搜索该规模下的最优模型\emph{计入代价}。这一度量同样用作线性分类器的 VC 维。对于 $k$ 近邻，我们使用了 $N/k$ 这一量。在加性误差回归模型下，可以论证它正是精确的有效自由度（习题 7.6）；我们不知道它是否对应于 VC 维。对于式 (7.46) 中的常数，我们取 $a_1 = a_2 = 1$；SRM 的结果随常数的不同而变化，而这一选择给出了最有利的结果。我们用另一个实用界 (7.47) 重复了 SRM 选择，得到了几乎相同的结果。对于误分类误差，我们在约束最少的模型上使用 $\hat{\sigma}_\varepsilon^2 = [N/(N - d)] \cdot \overline{\mathrm{err}}(\alpha)$（对 KNN 取 $k = 5$，因为 $k = 1$ 会导致训练误差为零）。AIC 准则在全部四种情景中似乎都表现良好，尽管它在 0--1 损失下缺乏理论支持。BIC 的表现几乎同样好，而 SRM 的表现则好坏不一。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig7-7.pdf}   % book: Figure 7.7
+  \caption{箱线图展示了图 7.3 四种情景下相对误差 $100 \times [\mathrm{Err}_{\mathcal{T}}(\hat{\alpha}) - \min_\alpha \mathrm{Err}_{\mathcal{T}}(\alpha)] / [\max_\alpha \mathrm{Err}_{\mathcal{T}}(\alpha) - \min_\alpha \mathrm{Err}_{\mathcal{T}}(\alpha)]$ 的分布。这是使用所选模型相对于最优模型的误差。每个箱线图代表 100 个样本量各为 80 的训练集，误差在样本量为 10,000 的测试集上计算。}
+\end{figure}

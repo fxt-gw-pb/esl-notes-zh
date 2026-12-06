@@ -1,0 +1,131 @@
+\subsection{自助法}
+
+自助法是评估统计准确度的通用工具。我们先一般性地介绍自助法，再说明如何用它来估计样本外预测误差。与交叉验证一样，自助法力图估计条件误差 $\mathrm{Err}_{\mathcal{T}}$，但通常只能较好地估计期望预测误差 $\mathrm{Err}$。
+
+假设我们基于一组训练数据拟合了一个模型。将训练集记为 $\mathbf{Z} = (z_1, z_2, \ldots, z_N)$，其中 $z_i = (x_i, y_i)$。其基本思想是从训练数据中有放回地随机抽取数据集，每个样本的规模均与原始训练集相同。这一过程重复 $B$ 次（例如 $B = 100$），产生 $B$ 个自助数据集，如图 7.12 所示。随后，我们在每个自助数据集上重新拟合模型，并考察拟合结果在这 $B$ 次重复中的表现。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig7-12.pdf}   % book: Figure 7.12
+  \caption{自助法过程示意图。我们希望评估由数据集计算得到的量 $S(\mathbf{Z})$ 的统计准确度。从原始数据集中有放回地抽取 $B$ 个样本量均为 $N$ 的训练集 $\mathbf{Z}^{*b}$（$b = 1, \ldots, B$）。对每个自助训练集计算所关注的量 $S(\mathbf{Z})$，并利用取值 $S(\mathbf{Z}^{*1}), \ldots, S(\mathbf{Z}^{*B})$ 来评估 $S(\mathbf{Z})$ 的统计准确度。}
+\end{figure}
+
+图中，$S(\mathbf{Z})$ 是由数据 $\mathbf{Z}$ 计算得到的任意量，例如在某个输入点处的预测值。借助自助抽样，我们可以估计 $S(\mathbf{Z})$ 分布的任意方面，例如其方差：
+\begin{equation}
+  \widehat{\mathrm{Var}}[S(\mathbf{Z})] = \frac{1}{B - 1} \sum_{b=1}^{B} (S(\mathbf{Z}^{*b}) - \bar{S}^*)^2, \tag{7.53}
+\end{equation}
+其中 $\bar{S}^* = \sum_b S(\mathbf{Z}^{*b})/B$。注意到，$\widehat{\mathrm{Var}}[S(\mathbf{Z})]$ 可以看作在由数据 $(z_1, z_2, \ldots, z_N)$ 构成的经验分布函数 $\hat{F}$ 下抽样时，$S(\mathbf{Z})$ 方差的蒙特卡罗估计。
+
+如何运用自助法来估计预测误差？一种做法是在一组自助样本上拟合所研究的模型，再记录它对原始训练集的预测效果。若 $\hat{f}^{*b}(x_i)$ 表示基于第 $b$ 个自助数据集所拟合模型在 $x_i$ 处的预测值，则我们的估计值为
+\begin{equation}
+  \widehat{\mathrm{Err}}_{\mathrm{boot}} = \frac{1}{B} \frac{1}{N} \sum_{b=1}^{B} \sum_{i=1}^{N} L(y_i, \hat{f}^{*b}(x_i)). \tag{7.54}
+\end{equation}
+
+然而，很容易看出，$\widehat{\mathrm{Err}}_{\mathrm{boot}}$ 在一般情况下并不能提供良好的估计值。原因在于，这里将自助数据集用作训练样本，而将原始训练集用作测试样本，但两者包含共同的观测。这种重叠会使过拟合的预测结果显得好得不切实际，这也正是交叉验证明确使用互不重叠的数据作为训练样本与测试样本的原因。举例而言，考虑将 1 近邻分类器应用于两类观测数相等的二分类问题，且预测变量与类别标签实际上相互独立。此时真实错误率为 0.5。但在自助法估计 $\widehat{\mathrm{Err}}_{\mathrm{boot}}$ 中，除非观测 $i$ 未出现在自助样本 $b$ 中，否则其贡献为零。在后一种情形下，它具有正确的期望 0.5。现在有
+\begin{align}
+  \Pr\{\text{观测 } i \in \text{自助样本 } b\} &= 1 - \left(1 - \frac{1}{N}\right)^N \notag \\
+  &\approx 1 - e^{-1} \notag \\
+  &= 0.632. \tag{7.55}
+\end{align}
+因此，$\widehat{\mathrm{Err}}_{\mathrm{boot}}$ 的期望约为 $0.5 \times 0.368 = 0.184$，远低于正确的错误率 0.5。
+
+\begin{supderiv}[补充推导：式 (7.55) 的 0.632 与 $\widehat{\mathrm{Err}}_{\mathrm{boot}}$ 的期望 0.184]
+每次有放回地抽一个观测，抽不到观测 $i$ 的概率是 $1 - 1/N$，共独立抽 $N$ 次：
+\begin{align*}
+  \Pr\{i \notin \text{自助样本 } b\} &= \Bigl(1 - \frac{1}{N}\Bigr)^N \tag*{\small （$N$ 次都没抽到 $i$）} \\
+  \log\Bigl(1 - \frac{1}{N}\Bigr)^N &= N\Bigl(-\frac{1}{N} - \frac{1}{2N^2} - \cdots\Bigr) \to -1 \tag*{\small （$\log(1 - u) = -u - u^2/2 - \cdots$）} \\
+  \Pr\{i \in \text{自助样本 } b\} &\to 1 - e^{-1} \approx 0.632.
+\end{align*}
+收敛很快：$N = 10$ 时为 0.651，$N = 50$ 时为 0.636。对 $i$ 求和（期望的线性性），一个自助样本中互异观测个数的期望为 $N[1 - (1 - 1/N)^N] \approx 0.632N$，这就是下文“约 $0.632 \cdot N$”的来历。
+
+1 近邻的例子：观测 $i$ 在自助样本中时，它到自己的距离为 0，最近邻就是它自己，预测必然正确；不在时，最近邻是另一个观测，其类别与 $y_i$ 无关，预测错的概率为 0.5。所以
+\[
+  \mathrm{E}\,\widehat{\mathrm{Err}}_{\mathrm{boot}} \approx 0.632 \times 0 + 0.368 \times 0.5 = 0.184.
+\]
+\end{supderiv}
+
+通过模仿交叉验证，可以得到更好的自助法估计。对每个观测，我们只记录由不包含该观测的自助样本给出的预测。预测误差的留一自助法估计定义为
+\begin{equation}
+  \widehat{\mathrm{Err}}^{(1)} = \frac{1}{N} \sum_{i=1}^{N} \frac{1}{|C^{-i}|} \sum_{b \in C^{-i}} L(y_i, \hat{f}^{*b}(x_i)). \tag{7.56}
+\end{equation}
+这里，$C^{-i}$ 是\emph{不}包含观测 $i$ 的自助样本 $b$ 的指标集，$|C^{-i}|$ 是这类样本的个数。在计算 $\widehat{\mathrm{Err}}^{(1)}$ 时，我们要么必须将 $B$ 选得足够大，以确保所有 $|C^{-i}|$ 均大于零；要么可以直接略去式 (7.56) 中对应于 $|C^{-i}|$ 为零的项。
+
+留一自助法解决了 $\widehat{\mathrm{Err}}_{\mathrm{boot}}$ 面临的过拟合问题，但仍存在讨论交叉验证时提到的训练集大小偏倚。每个自助样本中互异观测的平均个数约为 $0.632 \cdot N$，因此其偏倚表现大致与 2 折交叉验证类似。从而，如果学习曲线在样本量 $N/2$ 处具有相当大的斜率，那么作为真实误差的估计，留一自助法就会存在向上偏倚。
+
+“0.632 估计量”旨在减轻这一偏倚，其定义为
+\begin{equation}
+  \widehat{\mathrm{Err}}^{(0.632)} = 0.368 \cdot \overline{\mathrm{err}} + 0.632 \cdot \widehat{\mathrm{Err}}^{(1)}. \tag{7.57}
+\end{equation}
+0.632 估计量的推导较为复杂；直观上，它将留一自助法估计值向下拉向训练错误率，从而减小其向上偏倚。常数 0.632 的使用与式 (7.55) 有关。
+
+0.632 估计量在“轻度拟合”情形下表现良好，但在过拟合情形下可能失效。下面是 Breiman 等（1984）给出的一个例子。假设有两个样本量相等的类别，输入与类别标签相互独立\footnote{译注：原书作“目标（targets）与类别标签相互独立”。目标就是类别标签，按上下文应为输入与类别标签独立，见差异说明表。}，且我们采用 1 近邻规则。此时 $\overline{\mathrm{err}} = 0$、$\widehat{\mathrm{Err}}^{(1)} = 0.5$，因此 $\widehat{\mathrm{Err}}^{(0.632)} = 0.632 \times 0.5 = 0.316$。然而，真实错误率为 0.5。
+
+可以通过考虑过拟合的程度来改进 0.632 估计量。首先，我们定义 $\gamma$ 为\term{无信息错误率}{no-information error rate}：即输入与类别标签相互独立时预测规则的错误率。通过在所有可能的目标 $y_i$ 与预测变量 $x_{i'}$ 组合上评估该预测规则，可得到 $\gamma$ 的估计值：
+\begin{equation}
+  \hat{\gamma} = \frac{1}{N^2} \sum_{i=1}^{N} \sum_{i'=1}^{N} L(y_i, \hat{f}(x_{i'})). \tag{7.58}
+\end{equation}
+
+例如，考虑二分类问题：设 $\hat{p}_1$ 为响应 $y_i$ 等于 1 的观测比例，设 $\hat{q}_1$ 为预测值 $\hat{f}(x_{i'})$ 等于 1 的观测比例。则
+\begin{equation}
+  \hat{\gamma} = \hat{p}_1(1 - \hat{q}_1) + (1 - \hat{p}_1)\hat{q}_1. \tag{7.59}
+\end{equation}
+对于像 1 近邻这样满足 $\hat{q}_1 = \hat{p}_1$ 的规则，$\hat{\gamma}$ 的值为 $2\hat{p}_1(1 - \hat{p}_1)$。式 (7.59) 的多类别推广形式为 $\hat{\gamma} = \sum_\ell \hat{p}_\ell(1 - \hat{q}_\ell)$。
+
+据此，我们将\term{相对过拟合率}{relative overfitting rate}定义为
+\begin{equation}
+  \hat{R} = \frac{\widehat{\mathrm{Err}}^{(1)} - \overline{\mathrm{err}}}{\hat{\gamma} - \overline{\mathrm{err}}}, \tag{7.60}
+\end{equation}
+该量的取值范围从无过拟合（$\widehat{\mathrm{Err}}^{(1)} = \overline{\mathrm{err}}$）时的 0 到过拟合等于无信息值 $\hat{\gamma} - \overline{\mathrm{err}}$ 时的 1。最后，我们将“0.632+”估计量定义为
+\begin{align}
+  \widehat{\mathrm{Err}}^{(0.632+)} &= (1 - \hat{w}) \cdot \overline{\mathrm{err}} + \hat{w} \cdot \widehat{\mathrm{Err}}^{(1)} \tag{7.61} \\
+  \text{其中 } \hat{w} &= \frac{0.632}{1 - 0.368 \hat{R}}. \notag
+\end{align}
+权重 $w$ 的取值范围从 $\hat{R} = 0$ 时的 0.632 到 $\hat{R} = 1$ 时的 1，因此 $\widehat{\mathrm{Err}}^{(0.632+)}$ 的取值介于 $\widehat{\mathrm{Err}}^{(0.632)}$ 与 $\widehat{\mathrm{Err}}^{(1)}$ 之间。同样，式 (7.61) 的推导较为复杂：粗略而言，它依据过拟合程度，在留一自助法与训练错误率之间作出折中。对于类别标签独立于输入的 1 近邻问题，有 $\hat{w} = \hat{R} = 1$，因此 $\widehat{\mathrm{Err}}^{(0.632+)} = \widehat{\mathrm{Err}}^{(1)}$，具有正确的期望 0.5。在过拟合较轻的其他问题中，$\widehat{\mathrm{Err}}^{(0.632+)}$ 将落在 $\overline{\mathrm{err}}$ 与 $\widehat{\mathrm{Err}}^{(1)}$ 之间的某处。
+
+\begin{supderiv}[补充推导：式 (7.59) 与 0.632+ 的权重]
+式 (7.58) 对 $N^2$ 个配对 $(i, i')$ 取平均，$i$ 与 $i'$ 各自独立地取遍全部观测。0--1 损失下，配对出错当且仅当 $y_i = 1$、$\hat{f}(x_{i'}) = 0$，或 $y_i = 0$、$\hat{f}(x_{i'}) = 1$：
+\begin{align*}
+  \hat{\gamma} &= \frac{1}{N^2} \sum_{i=1}^{N}\sum_{i'=1}^{N} \bigl[ I(y_i = 1)\, I(\hat{f}(x_{i'}) = 0) + I(y_i = 0)\, I(\hat{f}(x_{i'}) = 1) \bigr] \\
+  &= \hat{p}_1(1 - \hat{q}_1) + (1 - \hat{p}_1)\hat{q}_1. \tag*{\small （双重和拆成两个单重和之积）}
+\end{align*}
+1 近邻在训练点上的预测就是该点自己的类别，所以 $\hat{q}_1 = \hat{p}_1$，$\hat{\gamma} = 2\hat{p}_1(1 - \hat{p}_1)$；两类各半时为 0.5。
+
+把 (7.61) 写成 $\overline{\mathrm{err}} + \hat{w}(\widehat{\mathrm{Err}}^{(1)} - \overline{\mathrm{err}})$，(7.57) 写成 $\overline{\mathrm{err}} + 0.632(\widehat{\mathrm{Err}}^{(1)} - \overline{\mathrm{err}})$，两式相减：
+\begin{align*}
+  \widehat{\mathrm{Err}}^{(0.632+)} - \widehat{\mathrm{Err}}^{(0.632)} &= (\hat{w} - 0.632)(\widehat{\mathrm{Err}}^{(1)} - \overline{\mathrm{err}}) \\
+  &= \frac{0.632 \times 0.368\,\hat{R}}{1 - 0.368\hat{R}}\,(\widehat{\mathrm{Err}}^{(1)} - \overline{\mathrm{err}}). \tag*{\small （代入 $\hat{w} = 0.632/(1 - 0.368\hat{R})$）}
+\end{align*}
+即 0.632+ 是在 0.632 估计上再朝 $\widehat{\mathrm{Err}}^{(1)}$ 加一项，相对过拟合率 $\hat{R}$ 越大，加得越多。1 近邻的无信息例子中，$\overline{\mathrm{err}} = 0$、$\widehat{\mathrm{Err}}^{(1)} \approx \hat{\gamma} = 0.5$，所以 $\hat{R} = 1$，$\hat{w} = 0.632/0.632 = 1$。
+
+$\hat{R}$ 由样本算出，可能落在 $[0, 1]$ 之外（例如 $\widehat{\mathrm{Err}}^{(1)}$ 偶然高于 $\hat{\gamma}$）。Efron 与 Tibshirani（1997）的定义里先把 $\widehat{\mathrm{Err}}^{(1)}$ 截到不超过 $\hat{\gamma}$，并在 $\widehat{\mathrm{Err}}^{(1)} \le \overline{\mathrm{err}}$ 或 $\hat{\gamma} \le \overline{\mathrm{err}}$ 时令 $\hat{R} = 0$，使 $\hat{R}$ 落在 $[0, 1]$；截断只用在 $\hat{R}$ 和上式加的那一项里，基础项 $\widehat{\mathrm{Err}}^{(0.632)}$ 仍用未截断的 $\widehat{\mathrm{Err}}^{(1)}$。原书 (7.60)--(7.61) 省去了这一步。
+\end{supderiv}
+
+\begin{supfig}{四种自助法估计量与训练误差随模型复杂度的变化}
+\supgraphic[0.98]{S07-bootfamily.pdf}
+两类，$N = 50$，$X \sim \mathrm{U}[0, 1]^{10}$，$k$ 近邻分类；每个训练集取 $B = 50$ 个自助样本，60 个训练集取平均；“真实 Err”用 2000 个测试点算。左图有信号（类别由 $X_1$ 决定），右图类别与输入独立（真实错误率 0.5）。0.632+ 按上一框所说截断。
+\begin{itemize}[leftmargin=1.5em]
+  \item $\widehat{\mathrm{Err}}_{\mathrm{boot}}$（紫）在模型复杂时明显偏低（$k = 1$ 时右图为 0.187），在左图 $k \ge 9$ 处反而略高于真实误差；$\widehat{\mathrm{Err}}^{(1)}$（浅蓝虚线）一直偏高，左图高出 0.03--0.08，这是每个自助样本只含约 63\% 的互异观测造成的。
+  \item 0.632（橙）在 $k = 3$、5、9 时与真实误差相差不到 0.025；到 $k = 1$ 就失效：左图低估（0.172 对 0.240），右图为 0.326（原书算得 0.316）。
+  \item 0.632+（深蓝）在右图各处都在 0.49--0.53 之间；在左图它比 0.632 高，$k = 1$ 时更接近真值，其余 $k$ 处偏高 0.02--0.05。
+\end{itemize}
+\end{supfig}
+
+\begin{rcheck}[R 复现：1 近邻、无信息数据上的四种自助法估计]
+代码同上一个 R 复现（\texttt{code/S07\_cv\_sims.R}）：两类各 25 个观测，5 个与类别独立的 Gaussian 输入，$B = 200$，50 个数据集取平均。自助样本含某一观测的比例为 0.636（$1 - (1 - 1/50)^{50} = 0.636$）。$\widehat{\mathrm{Err}}_{\mathrm{boot}} = 0.182$（原书 0.184），$\widehat{\mathrm{Err}}^{(1)} = 0.500$，$\widehat{\mathrm{Err}}^{(0.632)} = 0.316$，$\widehat{\mathrm{Err}}^{(0.632+)} = 0.507$，与原书的 0.5、0.316、0.5 一致。最后一个略高于 0.5，是因为这里照原书公式、没有截断：$\widehat{\mathrm{Err}}^{(1)}$ 偶然超过 0.5 的数据集上 $\hat{R} > 1$，$\hat{w} > 1$。
+
+医学预测模型的内部验证更常用另一种自助法，即乐观度校正（文献注记中 Efron（1983）的“乐观度估计”），做法和例子见章末配套译读 Steyerberg 第 5 章 5.3 节。
+\end{rcheck}
+
+\subsubsection{例（续）}
+
+图 7.13 展示了在与图 7.7 相同的四个问题中，10 折交叉验证与 0.632+ 自助法估计的结果。与该图一样，图 7.13 给出了 $100 \cdot [\mathrm{Err}_{\hat{\alpha}} - \min_\alpha \mathrm{Err}(\alpha)] / [\max_\alpha \mathrm{Err}(\alpha) - \min_\alpha \mathrm{Err}(\alpha)]$ 的箱线图，即使用所选模型相对于最优模型的误差。每个箱线图代表 100 个不同的训练集。总体而言，这两种度量均表现良好，可能与图 7.7 中的 AIC 相当或略差。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig7-13.pdf}   % book: Figure 7.13
+  \caption{箱线图展示了图 7.3 四种情景下相对误差 $100 \cdot [\mathrm{Err}_{\hat{\alpha}} - \min_\alpha \mathrm{Err}(\alpha)] / [\max_\alpha \mathrm{Err}(\alpha) - \min_\alpha \mathrm{Err}(\alpha)]$ 的分布。这是使用所选模型相对于最优模型的误差。每个箱线图代表 100 个训练集。}
+\end{figure}
+
+我们的结论是，对于这些特定的问题和拟合方法，无论是最小化 AIC、交叉验证还是自助法，所得模型都相当接近最优可用模型。注意到，就模型选择而言，这些度量中的任意一种即便有偏也不会造成影响，只要这种偏倚不改变各方法的相对表现即可。例如，给任意一种度量加上一个常数，并不会改变最终选出的模型。然而，对于许多自适应、非线性的技术（例如树），估计有效参数个数非常困难。这使得像 AIC 这样的方法难以实用，而交叉验证或自助法就成了首选方法。
+
+另一个问题是：每种方法估计测试误差的效果如何？平均而言，在这四种情景下，AIC 准则分别将其所选模型的预测误差高估了 38\%、37\%、51\% 和 30\%，BIC 的表现与之类似。相比之下，交叉验证将误差分别高估了 1\%、4\%、0\% 和 4\%，自助法的表现大致相同。因此，如果需要准确估计测试误差，计算交叉验证或自助法度量的额外工作量是值得的。对于像树这样的其他拟合方法，交叉验证和自助法可能会将真实误差低估 10\%，因为寻找最优树的过程会强烈受到验证集的影响。在这些情形下，只有独立的测试集才能提供测试误差的无偏估计。

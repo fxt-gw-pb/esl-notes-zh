@@ -1,0 +1,9 @@
+% 第 14 章习题解答提要（S19 负责整章的“推荐”题）：只写标“推荐”的几道，每道几句思路（见 STYLE.md 第 6 节末）
+\subsection*{第 14 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[14.2] 第 1 问：$\ell = \sum_i \log \sum_k \pi_k g_k(x_i)$。第 2 问仿照 8.5.1 节：E 步算响应度 $\gamma_{ik} = \pi_k g_k(x_i)/\sum_l \pi_l g_l(x_i)$；M 步 $\hat\mu_k = \sum_i \gamma_{ik}x_i/\sum_i \gamma_{ik}$，$\hat\pi_k = \sum_i \gamma_{ik}/N$，$\hat\sigma^2 = \sum_i\sum_k \gamma_{ik}\|x_i - \hat\mu_k\|^2/(Np)$（各成分共用一个 $\sigma^2$）。第 3 问：$\gamma_{ik} \propto \pi_k\exp(-\|x_i - \mu_k\|^2/2\sigma^2)$，$\sigma \to 0$ 时离 $x_i$ 最近的均值那一项压倒其余各项，$\gamma_{ik}$ 变成 0/1 的硬分配，E 步、M 步就成了 $K$ 均值的两步。
+  \item[14.11] 记 $\tilde{\mathbf{Z}}$ 为按列中心化的 $N \times k$ 坐标矩阵，目标 (14.100) 就是 $\|\mathbf{S} - \tilde{\mathbf{Z}}\tilde{\mathbf{Z}}^T\|_F^2$，即用秩不超过 $k$ 的半正定矩阵逼近 $\mathbf{S}$。$\mathbf{S}$ 是中心化内积矩阵，本身半正定；由 Eckart--Young 定理，最优逼近是 $\mathbf{E}_k\mathbf{D}_k^2\mathbf{E}_k^T$，故 $\tilde{\mathbf{Z}} = \mathbf{E}_k\mathbf{D}_k$（至多差一个正交变换）。还要验证它已经中心化：记 $\mathbf{1}$ 为全 1 向量，$\mathbf{S}\mathbf{1} = \mathbf{0}$，所以特征值非零的特征向量都与 $\mathbf{1}$ 正交。
+  \item[14.15] 主成分只看方差，$\mathrm{Var}(X_3) = 100$ 远大于其余两个，第一主成分几乎就是 $X_3$。单因子模型要解释的是协方差，只有 $X_1$、$X_2$ 相关（相关系数几乎为 1），所以因子落在 $X_1 + X_2$ 方向上，$X_3$ 的方差全部归入它的特有方差。R 的 \texttt{factanal} 可能报特有方差（\texttt{uniquenesses}）接近 0（Heywood 情形），这是 $X_2$ 几乎等于 $X_1$ 造成的，不影响结论。
+  \item[14.21] $\mathbf{x}^T\mathbf{L}\mathbf{x} = \frac{1}{2}\sum_{i,i'} w_{ii'}(x_i - x_{i'})^2$（见式 (14.64)），$\mathbf{L}$ 半正定，且 $\mathbf{L}\mathbf{x} = \mathbf{0}$ 当且仅当每条正权的边两端取值相同，即 $\mathbf{x}$ 在每个连通分量上为常数。这样的 $\mathbf{x}$ 恰好构成由 $I_{A_1}, \ldots, I_{A_m}$ 张成的 $m$ 维空间。
+  \item[14.22] (a) 每个网页都有出链时 $\mathbf{e}^T\mathbf{L}\mathbf{D}_c^{-1} = \mathbf{e}^T$，用 $\mathbf{e}^T$ 左乘式 (14.108) 即得 $\mathbf{e}^T\mathbf{p} = (1 - d)N + d\,\mathbf{e}^T\mathbf{p}$，$d < 1$ 时解出 $\mathbf{e}^T\mathbf{p} = N$。(b) 图 14.47 的 6 个网页都至少有一条出链（网页 2 链向网页 3），可以直接用式 (14.107)；网页 4 和 6 没有入链，结果中它们的 PageRank 都应为 $1 - d$，全部之和应为 6，可用来自查。
+\end{description}

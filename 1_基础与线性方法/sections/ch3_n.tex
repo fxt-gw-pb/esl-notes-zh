@@ -1,0 +1,72 @@
+\begin{enumerate}[label=\textbf{3.\arabic*}, leftmargin=*, start=21]
+  \item 证明：当 $\symbf{\Sigma}$ 用 $\mathbf{Y}^T \mathbf{Y}/N$ 估计时，降秩回归问题 (3.68) 的解由式 (3.69) 给出。\emph{提示：}将 $\mathbf{Y}$ 变换为 $\mathbf{Y}^* = \mathbf{Y}\symbf{\Sigma}^{-\frac{1}{2}}$，并用典型向量 $u_m^*$ 求解。证明 $\mathbf{U}_m = \symbf{\Sigma}^{-\frac{1}{2}} \mathbf{U}_m^*$，且其一个广义逆为 $\mathbf{U}_m^- = {\mathbf{U}_m^*}^T \symbf{\Sigma}^{\frac{1}{2}}$。
+
+  \item 证明：若用更自然的量 $(\mathbf{Y} - \mathbf{X}\hat{\mathbf{B}})^T(\mathbf{Y} - \mathbf{X}\hat{\mathbf{B}})/(N - pK)$ 来估计 $\symbf{\Sigma}$，习题 3.21 中的解不变。
+
+  \item \recmark{} 考虑一个回归问题，其中所有变量与响应变量的均值均为 0、标准差均为 1。再假设每个变量与响应变量的相关系数绝对值均相同：
+  \[
+    \frac{1}{N}|\langle \mathbf{x}_j, \mathbf{y} \rangle| = \lambda, \quad j = 1, \ldots, p.
+  \]
+  设 $\hat{\beta}$ 为 $\mathbf{y}$ 对 $\mathbf{X}$ 回归的最小二乘系数，对 $\alpha \in [0, 1]$，记 $\mathbf{u}(\alpha) = \alpha \mathbf{X}\hat{\beta}$ 为朝最小二乘拟合 $\mathbf{u}$ 移动比例 $\alpha$ 所得的向量。记 $\mathrm{RSS}$ 为完全最小二乘拟合的残差平方和。
+  \begin{enumerate}[label=(\alph*)]
+    \item 证明
+    \[
+      \frac{1}{N}|\langle \mathbf{x}_j, \mathbf{y} - \mathbf{u}(\alpha) \rangle| = (1 - \alpha)\lambda, \quad j = 1, \ldots, p,
+    \]
+    从而当我们朝 $\mathbf{u}$ 推进时，各 $\mathbf{x}_j$ 与残差的相关系数绝对值保持相等。
+    \item 证明这些相关系数绝对值均等于
+    \[
+      \lambda(\alpha) = \frac{(1 - \alpha)}{\sqrt{(1 - \alpha)^2 + \frac{\alpha(2 - \alpha)}{N} \cdot \mathrm{RSS}}} \cdot \lambda,
+    \]
+    从而单调递减至 0。
+    \item 利用上述结果证明，3.4.4 节中的 LAR 算法使相关系数保持相等且单调递减，如式 (3.55) 所述。
+  \end{enumerate}
+
+  \item \emph{LAR 方向。}使用原书第 74 页式 (3.55) 附近的记号，证明 LAR 方向与 $\mathcal{A}_k$ 中的每个预测变量夹角相等。
+
+  \item \emph{LAR 前瞻（Efron 等，2004，第 2 节）。}从 LAR 算法第 $k$ 步的起始处出发，推导相应的表达式，以确定第 $k + 1$ 步进入活跃集的下一个变量，以及发生这一加入时的 $\alpha$ 值（使用原书第 74 页式 (3.55) 附近的记号）。
+
+  \item 向前逐步回归在每一步选入使残差平方和下降最多的变量。LAR 则调整与当前残差（绝对）相关性最大的变量。证明这两种进入准则未必相同。［提示：设 $\mathbf{x}_{j.\mathcal{A}}$ 为关于当前模型中所有变量作线性调整后的第 $j$ 个变量。证明第一种准则等价于找出使 $\mathrm{Cor}(\mathbf{x}_{j.\mathcal{A}}, \mathbf{r})$ 绝对值最大的 $j$。］
+
+  \item \recmark{} \emph{Lasso 与 LAR：}考虑 Lagrange 乘子形式的 lasso 问题：设 $L(\beta) = \frac{1}{2}\sum_i (y_i - \sum_j x_{ij}\beta_j)^2$，我们最小化
+  \begin{equation}
+    L(\beta) + \lambda \sum_j |\beta_j| \tag{3.88}
+  \end{equation}
+  其中 $\lambda > 0$ 固定。
+  \begin{enumerate}[label=(\alph*)]
+    \item 令 $\beta_j = \beta_j^+ - \beta_j^-$，其中 $\beta_j^+, \beta_j^- \ge 0$，则式 (3.88) 化为 $L(\beta) + \lambda \sum_j (\beta_j^+ + \beta_j^-)$。证明其 Lagrange 对偶函数为
+    \begin{equation}
+      L(\beta) + \lambda \sum_j (\beta_j^+ + \beta_j^-) - \sum_j \lambda_j^+ \beta_j^+ - \sum_j \lambda_j^- \beta_j^- \tag{3.89}
+    \end{equation}
+    且 Karush--Kuhn--Tucker 最优性条件为
+    \begin{align*}
+      \nabla L(\beta)_j + \lambda - \lambda_j^+ &= 0 \\
+      -\nabla L(\beta)_j + \lambda - \lambda_j^- &= 0 \\
+      \lambda_j^+ \beta_j^+ &= 0 \\
+      \lambda_j^- \beta_j^- &= 0,
+    \end{align*}
+    同时各参数与所有 Lagrange 乘子均满足非负约束。
+    \item 证明 $|\nabla L(\beta)_j| \le \lambda \;\forall j$，且 KKT 条件推出以下三种情形之一：
+    \begin{align*}
+      \lambda = 0 &\Rightarrow \nabla L(\beta)_j = 0 \;\forall j \\
+      \beta_j^+ > 0,\; \lambda > 0 &\Rightarrow \lambda_j^+ = 0,\; \nabla L(\beta)_j = -\lambda < 0,\; \beta_j^- = 0 \\
+      \beta_j^- > 0,\; \lambda > 0 &\Rightarrow \lambda_j^- = 0,\; \nabla L(\beta)_j = \lambda > 0,\; \beta_j^+ = 0.
+    \end{align*}
+    由此证明，对任意满足 $\beta_j \ne 0$ 的“活跃”预测变量，若 $\beta_j > 0$ 则必有 $\nabla L(\beta)_j = -\lambda$，若 $\beta_j < 0$ 则必有 $\nabla L(\beta)_j = \lambda$。假设各预测变量均已标准化，将 $\lambda$ 与第 $j$ 个预测变量和当前残差的相关性联系起来。
+    \item 假设当 $\lambda_0 \ge \lambda \ge \lambda_1$ 时，活跃预测变量的集合不变。证明存在向量 $\gamma_0$，使得
+    \begin{equation}
+      \hat{\beta}(\lambda) = \hat{\beta}(\lambda_0) - (\lambda - \lambda_0)\gamma_0 \tag{3.90}
+    \end{equation}
+    因此，当 $\lambda$ 从 $\lambda_0$ 变化到 $\lambda_1$ 时，lasso 解路径呈线性（Efron 等，2004；Rosset 与 Zhu，2007）。
+  \end{enumerate}
+
+  \item 假设对式 (3.51) 中给定的 $t$，变量 $X_j$ 拟合出的 lasso 系数为 $\hat{\beta}_j = a$。再假设我们在变量集合中加入一个完全相同的副本 $X_j^* = X_j$。使用相同的 $t$ 值，通过描述 $\hat{\beta}_j$ 与 $\hat{\beta}_j^*$ 的解集来刻画这种完全共线性的影响。
+
+  \item 假设我们对单个变量 $X$ 做参数为 $\lambda$ 的岭回归，得到系数 $a$。现在我们加入一个完全相同的副本 $X^* = X$，并重新拟合岭回归。证明两个系数相同，并推导出它们的取值。更一般地，证明若在岭回归中包含变量 $X_j$ 的 $m$ 个副本，则它们的系数全部相同。
+
+  \item 考虑弹性网优化问题：
+  \begin{equation}
+    \min_{\beta} \|\mathbf{y} - \mathbf{X}\beta\|^2 + \lambda[\alpha\|\beta\|_2^2 + (1 - \alpha)\|\beta\|_1]. \tag{3.91}
+  \end{equation}
+  说明如何利用增广后的 $\mathbf{X}$ 与 $\mathbf{y}$ 将其转化为一个 lasso 问题。
+\end{enumerate}

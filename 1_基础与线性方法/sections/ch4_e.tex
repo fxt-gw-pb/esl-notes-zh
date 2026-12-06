@@ -1,0 +1,138 @@
+\subsubsection{二次近似与推断}
+
+极大似然参数估计值 $\hat{\beta}$ 满足一种自洽关系：它们是某次加权最小二乘拟合的系数，其中响应变量为
+\begin{equation}
+  z_i = x_i^T \hat{\beta} + \frac{(y_i - \hat{p}_i)}{\hat{p}_i(1 - \hat{p}_i)}, \tag{4.29}
+\end{equation}
+权重为 $w_i = \hat{p}_i(1 - \hat{p}_i)$，两者均依赖于 $\hat{\beta}$ 本身。除了提供简便的算法之外，这一与最小二乘的联系还有更多用处：
+
+\begin{itemize}
+  \item 加权残差平方和是熟悉的 Pearson 卡方统计量
+  \begin{equation}
+    \sum_{i=1}^{N} \frac{(y_i - \hat{p}_i)^2}{\hat{p}_i(1 - \hat{p}_i)}, \tag{4.30}
+  \end{equation}
+  它是偏差的二次近似。
+
+  \item 渐近似然理论表明，若模型正确，则 $\hat{\beta}$ 是相合的（即收敛于\emph{真实}的 $\beta$）。
+
+  \item 随后中心极限定理表明，$\hat{\beta}$ 的分布收敛于 $N(\beta, (\mathbf{X}^T \mathbf{W} \mathbf{X})^{-1})$。这一结论及其他渐近性质都可以通过仿照正态理论推断，直接从加权最小二乘拟合导出。
+
+  \item logistic 回归模型的构建代价可能较高，因为每拟合一个模型都需要迭代。常用的捷径是\term{Rao 得分检验}{Rao score test}与\term{Wald 检验}{Wald test}：前者用于检验是否纳入某一项，后者可用于检验是否剔除某一项。两者都不需要迭代拟合，均基于当前模型的极大似然拟合结果。结果表明，这两种检验都相当于在加权最小二乘拟合中使用\emph{相同}的权重增加或剔除一项。这类计算可以高效完成，无需重新计算整个加权最小二乘拟合。
+\end{itemize}
+
+软件实现可以利用这些联系。例如，R 中的广义线性建模软件（其中 logistic 回归作为二项模型族的一部分）就充分利用了这些联系。GLM（广义线性模型）对象可以当作线性模型对象来处理，所有适用于线性模型的工具都能自动应用。
+
+\begin{supderiv}[补充推导：由偏差的二阶 Taylor 展开得到 Pearson 卡方统计量 (4.30)]
+先验证式 (4.29) 对应的加权残差平方和恰为式 (4.30)。由 $z_i = x_i^T \hat{\beta} + \frac{y_i - \hat{p}_i}{\hat{p}_i(1 - \hat{p}_i)}$ 及 $w_i = \hat{p}_i(1 - \hat{p}_i)$（$\hat{p}_i \in (0, 1)$），直接代入得：
+\begin{align*}
+\sum_{i=1}^{N} w_i (z_i - x_i^T \hat{\beta})^2
+&= \sum_{i=1}^{N} \hat{p}_i(1 - \hat{p}_i) \left[\frac{y_i - \hat{p}_i}{\hat{p}_i(1 - \hat{p}_i)}\right]^2 \tag*{\small （代入式 (4.29) 与 $w_i$）} \\
+&= \sum_{i=1}^{N} \frac{(y_i - \hat{p}_i)^2}{\hat{p}_i(1 - \hat{p}_i)}, \tag*{\small （约去一个 $\hat{p}_i(1 - \hat{p}_i)$，即式 (4.30)）}
+\end{align*}
+这正是 Pearson 卡方统计量。
+
+下面通过二阶 Taylor 展开说明它为何是偏差的二次近似。按 4.4.2 节定义，二分类 logistic 回归的残差偏差为 $D = -2\ell(\hat{\beta}) = -2\sum_{i=1}^{N} [y_i \log \hat{p}_i + (1 - y_i)\log(1 - \hat{p}_i)]$。因 $y_i \in \{0, 1\}$ 时按 $0\log 0 = 0$ 约定有 $y_i \log y_i + (1 - y_i)\log(1 - y_i) = 0$（饱和模型对数似然为 $0$），故 $D$ 可统一写作
+\[
+D = \sum_{i=1}^{N} g_i(y_i), \qquad
+g_i(u) = 2\left[u \log \frac{u}{\hat{p}_i} + (1 - u)\log \frac{1 - u}{1 - \hat{p}_i}\right] \quad (u \in (0, 1)),
+\]
+并在端点 $u = 0, 1$ 处连续延拓。固定 $\hat{p}_i \in (0, 1)$，求 $g_i(u)$ 的一阶与二阶导数：
+\begin{align*}
+g_i'(u)
+&= 2\left[\log \frac{u}{\hat{p}_i} + u \cdot \frac{1}{u} - \log \frac{1 - u}{1 - \hat{p}_i} - (1 - u)\cdot \frac{1}{1 - u}\right] \tag*{\small （乘积法则与链式法则）} \\
+&= 2\left[\log \frac{u}{\hat{p}_i} - \log \frac{1 - u}{1 - \hat{p}_i}\right], \tag*{\small （$+1$ 与 $-1$ 抵消）} \\
+g_i''(u)
+&= 2\left[\frac{1}{u} + \frac{1}{1 - u}\right] = \frac{2}{u(1 - u)}. \tag*{\small （再次求导并通分）}
+\end{align*}
+在 $u = \hat{p}_i$ 处取值，有 $g_i(\hat{p}_i) = 0$、$g_i'(\hat{p}_i) = 2(\log 1 - \log 1) = 0$ 以及 $g_i''(\hat{p}_i) = \frac{2}{\hat{p}_i(1 - \hat{p}_i)}$。将 $g_i(u)$ 在 $u = \hat{p}_i$ 处作二阶 Taylor 展开并在 $u = y_i$ 处取值：
+\begin{align*}
+g_i(y_i)
+&\approx g_i(\hat{p}_i) + g_i'(\hat{p}_i)(y_i - \hat{p}_i) + \frac{1}{2}g_i''(\hat{p}_i)(y_i - \hat{p}_i)^2 \tag*{\small （在 $u = \hat{p}_i$ 处二阶 Taylor 展开）} \\
+&= 0 + 0 + \frac{1}{2} \cdot \frac{2}{\hat{p}_i(1 - \hat{p}_i)}(y_i - \hat{p}_i)^2 \tag*{\small （代入各阶导数值）} \\
+&= \frac{(y_i - \hat{p}_i)^2}{\hat{p}_i(1 - \hat{p}_i)}. \tag*{\small （化简常数因子）}
+\end{align*}
+对 $i = 1, \dots, N$ 求和即得
+\[
+D = \sum_{i=1}^{N} g_i(y_i) \approx \sum_{i=1}^{N} \frac{(y_i - \hat{p}_i)^2}{\hat{p}_i(1 - \hat{p}_i)}.
+\]
+注：当数据按协变量模式分组、每组重复次数 $m_i$ 较大时（$y_i \in [0, 1]$ 为组内事件比例，每项再乘 $m_i$），$y_i$ 集中于 $\hat{p}_i$ 附近，$|y_i - \hat{p}_i|$ 很小，上述二次近似高度精确；对未分组的 $0/1$ 数据（$m_i = 1$），$|y_i - \hat{p}_i|$ 未必很小，上式仅作为形式上的局部二次近似，两统计量在数值上可能存在差异。
+\end{supderiv}
+
+\subsubsection{$L_1$ 正则化 logistic 回归}
+
+lasso 中使用的 $L_1$ 惩罚（3.4.2 节）可用于任意线性回归模型的变量选择和收缩。对于 logistic 回归，我们最大化式 (4.20) 的惩罚版本：
+\begin{equation}
+  \max_{\beta_0, \beta} \left\{ \sum_{i=1}^{N} \left[ y_i(\beta_0 + \beta^T x_i) - \log(1 + e^{\beta_0 + \beta^T x_i}) \right] - \lambda \sum_{j=1}^{p} |\beta_j| \right\}. \tag{4.31}
+\end{equation}
+与 lasso 一样，我们通常不对截距项施加惩罚，并将预测变量标准化以使惩罚具有意义。准则 (4.31) 是凹的，可以采用非线性规划方法求得其解（例如 Koh 等，2007）。或者，利用 4.4.1 节中 Newton 算法所用的同样二次近似，我们可以通过反复应用加权 lasso 算法来求解式 (4.31)。有趣的是，非零系数变量对应的得分方程［见式 (4.24)］具有如下形式
+\begin{equation}
+  \mathbf{x}_j^T (\mathbf{y} - \mathbf{p}) = \lambda \cdot \mathrm{sign}(\beta_j), \tag{4.32}
+\end{equation}
+这推广了 3.4.4 节中的式 (3.58)；活跃变量与残差的\emph{广义}相关性并列相等。
+
+\begin{supnote}[补充理解：由 $L_1$ 惩罚的次梯度条件读出式 (4.32) 的广义相关含义]
+最大化式 (4.31) 等价于最小化凸函数 $-\ell(\beta_0, \beta) + \lambda \sum_{j=1}^{p} |\beta_j|$。其中 $\frac{\partial (-\ell)}{\partial \beta_j} = -\mathbf{x}_j^T(\mathbf{y} - \mathbf{p})$，而 $|\beta_j|$ 的次微分在 $\beta_j \neq 0$ 时为 $\{\mathrm{sign}(\beta_j)\}$、在 $\beta_j = 0$ 时为 $[-1, 1]$。凸优化一阶条件 $0 \in \partial_{\beta_j}(\cdot)$ 给出 $\mathbf{x}_j^T(\mathbf{y} - \mathbf{p}) = \lambda g_j$（$g_j \in \partial|\beta_j|$）：活跃变量（$\beta_j \neq 0$）满足式 (4.32) 即 $\mathbf{x}_j^T(\mathbf{y} - \mathbf{p}) = \pm\lambda$，非活跃变量满足 $|\mathbf{x}_j^T(\mathbf{y} - \mathbf{p})| \le \lambda$。因截距 $\beta_0$ 不受惩罚，其得分方程使残差 $\mathbf{y} - \mathbf{p}$ 均值为零；预测变量 $\mathbf{x}_j$ 标准化后，内积 $\mathbf{x}_j^T(\mathbf{y} - \mathbf{p})$ 正比于 $\mathbf{x}_j$ 与 logistic 残差的相关系数（推广了线性 lasso 的式 (3.58)），故称“广义相关”，所有活跃变量的该量恰并列于 $\pm\lambda$。
+\end{supnote}
+
+诸如用于 lasso 的 LAR 这类路径算法在此变得更加困难，因为系数剖面是分段光滑而非线性的。尽管如此，利用二次近似仍可取得进展。
+
+图 4.13 展示了 4.4.2 节南非心脏病数据的 $L_1$ 正则化路径。该图由 R 包 \texttt{glmpath}（Park 与 Hastie，2007）生成，它采用凸优化的\term{预测--校正}{predictor--corrector}方法来确定非零系数活跃集发生变化的精确 $\lambda$ 值（图中竖线）。这里的剖面看起来几乎是线性的；在其他例子中，曲率会更加明显。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig4-13.pdf}   % book: Figure 4.13
+  \caption{南非心脏病数据的 $L_1$ 正则化 logistic 回归系数，绘制为 $L_1$ 范数的函数。所有变量均已标准化为单位方差。各条剖面均在图中所绘的每个点处精确计算得到。}
+\end{figure}
+
+坐标下降方法（3.8.6 节）在 $\lambda$ 取值网格上计算系数剖面非常高效。R 包 \texttt{glmnet}（Friedman 等，2010）能够高效地为规模非常大（$N$ 或 $p$ 很大）的 logistic 回归问题拟合系数路径。其算法可利用预测变量矩阵 $\mathbf{X}$ 的稀疏性，从而处理更大规模的问题。更多细节及关于 $L_1$ 正则化多项模型的讨论见 18.4 节。
+
+\subsubsection{logistic 回归还是 LDA？}
+
+在 4.3 节中我们发现，类别 $k$ 与类别 $K$ 之间的后验对数比值是 $x$ 的线性函数［式 (4.9)］：
+\begin{align}
+  \log \frac{\Pr(G = k \mid X = x)}{\Pr(G = K \mid X = x)} &= \log \frac{\pi_k}{\pi_K} - \frac{1}{2}(\mu_k + \mu_K)^T \symbf{\Sigma}^{-1}(\mu_k - \mu_K) \notag \\
+  &\quad + x^T \symbf{\Sigma}^{-1}(\mu_k - \mu_K) \notag \\
+  &= \alpha_{k0} + \alpha_k^T x. \tag{4.33}
+\end{align}
+这种线性性源于类别密度的 Gaussian 假定，以及公共协方差矩阵的假定。线性 logistic 模型 (4.17) 按构造即具有线性 logit：
+\begin{equation}
+  \log \frac{\Pr(G = k \mid X = x)}{\Pr(G = K \mid X = x)} = \beta_{k0} + \beta_k^T x. \tag{4.34}
+\end{equation}
+这两个模型似乎是相同的。尽管它们具有完全相同的形式，区别在于估计线性系数的方式。logistic 回归模型更具一般性，因为它所作的假定更少。我们可以将 $X$ 与 $G$ 的\term{联合密度}{joint density}写为
+\begin{equation}
+  \Pr(X, G = k) = \Pr(X)\Pr(G = k \mid X), \tag{4.35}
+\end{equation}
+其中 $\Pr(X)$ 表示输入 $X$ 的边际密度。对 LDA 和 logistic 回归而言，右端第二项都具有 logit 线性形式
+\begin{equation}
+  \Pr(G = k \mid X = x) = \frac{e^{\beta_{k0} + \beta_k^T x}}{1 + \sum_{\ell=1}^{K-1} e^{\beta_{\ell 0} + \beta_\ell^T x}}, \tag{4.36}
+\end{equation}
+其中我们再次任意选取最后一个类别作为参照。
+
+logistic 回归模型令 $X$ 的边际密度保持为任意密度函数 $\Pr(X)$，并通过最大化\term{条件似然}{conditional likelihood}——即以 $\Pr(G = k \mid X)$ 为概率的多项似然——来拟合 $\Pr(G \mid X)$ 的参数。尽管完全忽略了 $\Pr(X)$，我们仍可将这一边际密度视为以完全非参数且无约束的方式估计得到，即采用在每个观测处赋予质量 $1/N$ 的经验分布函数。
+
+使用 LDA 时，我们基于如下联合密度最大化完全对数似然来拟合参数
+\begin{equation}
+  \Pr(X, G = k) = \phi(X; \mu_k, \symbf{\Sigma})\pi_k, \tag{4.37}
+\end{equation}
+其中 $\phi$ 为 Gaussian 密度函数。标准正态理论可以很容易地导出 4.3 节给出的估计值 $\hat{\mu}_k$、$\hat{\symbf{\Sigma}}$ 和 $\hat{\pi}_k$。由于 logistic 形式 (4.33) 中的线性参数是 Gaussian 参数的函数，将相应估计值代入即可得到它们的极大似然估计值。然而，与条件情形不同，边际密度 $\Pr(X)$ 在这里确实发挥着作用。它是一个混合密度
+\begin{equation}
+  \Pr(X) = \sum_{k=1}^{K} \pi_k \phi(X; \mu_k, \symbf{\Sigma}), \tag{4.38}
+\end{equation}
+其中同样包含这些参数。
+
+这一额外的成分／约束会起什么作用？借助额外的模型假定，我们获得了更多关于参数的信息，从而能够更高效地（以更低的方差）估计这些参数。如果真实的 $f_k(x)$ 确实是 Gaussian 密度，那么在最坏情况下，忽略似然中的这一边际部分以错误率衡量，渐近地损失约 30\% 的效率（Efron，1975）。换言之：只要多 30\% 的数据，条件似然就能达到同样好的效果。
+
+例如，远离决策边界的观测（logistic 回归会降低其权重）在估计公共协方差矩阵时会发挥作用。这并非全是好消息，因为这也意味着 LDA 对严重离群值不够稳健。
+
+\begin{supfig}{LDA 与 logistic 回归：假设成立时与有离群值时}
+\supgraphic[0.92]{S05-lda-vs-logistic.pdf}
+两类二维 Gaussian 数据，协方差都是单位阵，均值相距 2，贝叶斯错误率约为 0.159。纵轴是测试错误率比贝叶斯错误率高出多少，每个点是 400 次模拟的平均。
+左图中 LDA 的假设成立，两种方法都随样本量增大逼近贝叶斯错误率，但 logistic 回归始终略差：多出的错误率约为 LDA 的 1.1--1.3 倍。这与正文说的“logistic 回归会损失一部分效率”方向一致；损失多少取决于两类分得多开。
+右图在第 1 类中混入 5\% 的离群值。它们远在正确一侧，本身不会被分错。LDA 用全部点估计均值和协方差，边界被拉偏，多出的错误率停在约 0.03，样本再多也不下降；logistic 回归给远离边界的点权重很小，几乎不受影响。
+\end{supfig}
+
+从这一混合表述可以清楚地看到，即使没有类别标签的观测也包含关于参数的信息。生成类别标签往往代价高昂，而未分类的观测则十分廉价。借助诸如这里的强模型假定，我们可以同时利用这两类信息。
+
+边际似然可以看作一种正则化器，它在某种意义上要求类别密度从这一边际视角看是\emph{可见}的。例如，在两类 logistic 回归模型中，若数据能被某个超平面完全分离，则参数的极大似然估计值没有定义（即趋于无穷；见习题 4.5）。而对同一份数据，LDA 系数却是定义良好的，因为边际似然不允许这种退化情形。
+
+在实践中，这些假定从不成立，而且 $X$ 的某些分量往往是定性变量。人们普遍认为，与 LDA 模型相比，logistic 回归依赖的假定更少，是更安全、更稳健的选择。根据我们的经验，这两种模型给出的结果非常相似，即便在不恰当的场合使用 LDA（例如包含定性预测变量时）也是如此。

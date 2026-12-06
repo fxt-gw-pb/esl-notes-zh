@@ -1,0 +1,101 @@
+\section{模型评估与选择}
+
+\subsection{引言}
+
+学习方法的\term{泛化}{generalization}性能与其在独立测试数据上的预测能力有关。在实践中，评估这一性能极为重要，因为它指导学习方法或模型的选择，并为我们给出最终所选模型质量的度量。
+
+在本章中，我们阐述并举例说明性能评估的主要方法，并展示如何将它们用于模型选择。本章开篇，我们先讨论偏倚、方差与模型复杂度之间的相互作用。
+
+\subsection{偏倚、方差与模型复杂度}
+
+图 7.1 说明了评估学习方法泛化能力时的重要问题。首先考虑定量或区间尺度响应变量的情形。我们有目标变量 $Y$、输入向量 $X$，以及由训练集 $\mathcal{T}$ 估计得到的预测模型 $\hat{f}(X)$。衡量 $Y$ 与 $\hat{f}(X)$ 之间误差的损失函数记为 $L(Y, \hat{f}(X))$。典型选择为
+\begin{equation}
+  L(Y, \hat{f}(X)) = \begin{cases}
+    (Y - \hat{f}(X))^2 & \text{平方误差} \\
+    |Y - \hat{f}(X)|   & \text{绝对误差}.
+  \end{cases} \tag{7.1}
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig7-1.pdf}   % book: Figure 7.1
+  \caption{测试样本误差与训练样本误差随模型复杂度变化的表现。随着模型复杂度增大，浅蓝色曲线展示了训练误差 $\overline{\mathrm{err}}$，浅红色曲线展示了 100 个训练集（样本量各为 50）的条件测试误差 $\mathrm{Err}_{\mathcal{T}}$。实线展示了期望测试误差 $\mathrm{Err}$ 与期望训练误差 $\mathrm{E}[\overline{\mathrm{err}}]$。}
+\end{figure}
+
+\term{测试误差}{test error}也称为\term{泛化误差}{generalization error}，是在独立测试样本上的预测误差
+\begin{equation}
+  \mathrm{Err}_{\mathcal{T}} = \mathrm{E}[L(Y, \hat{f}(X)) \mid \mathcal{T}] \tag{7.2}
+\end{equation}
+其中 $X$ 和 $Y$ 均从它们的联合分布（总体）中随机抽取。这里训练集 $\mathcal{T}$ 是固定的，测试误差指针对这一特定训练集的误差。一个相关的量是期望预测误差（或期望测试误差）
+\begin{equation}
+  \mathrm{Err} = \mathrm{E}[L(Y, \hat{f}(X))] = \mathrm{E}[\mathrm{Err}_{\mathcal{T}}]. \tag{7.3}
+\end{equation}
+注意到该期望对所有随机成分取平均，包括产生 $\hat{f}$ 的训练集中的随机性。
+
+图 7.1 展示了 100 个模拟训练集的预测误差 $\mathrm{Err}_{\mathcal{T}}$（浅红色曲线），每个训练集样本量均为 50。这一拟合序列由 lasso（3.4.2 节）生成。红色实线为其平均值，因而是 $\mathrm{Err}$ 的一个估计值。
+
+估计 $\mathrm{Err}_{\mathcal{T}}$ 将是我们的目标，不过我们将会看到，$\mathrm{Err}$ 更便于统计分析，而且大多数方法实际上估计的是期望误差。仅凭同一个训练集中的信息，似乎无法有效地估计条件误差。7.12 节对这一点作了一些讨论。
+
+\term{训练误差}{training error}是训练样本上的平均损失
+\begin{equation}
+  \overline{\mathrm{err}} = \frac{1}{N} \sum_{i=1}^{N} L(y_i, \hat{f}(x_i)). \tag{7.4}
+\end{equation}
+我们希望了解所估计模型 $\hat{f}$ 的期望测试误差。随着模型越来越复杂，它对训练数据的利用越来越多，并能够适应更复杂的底层结构。因此，偏倚会减小，但方差会增大。存在某个中等程度的模型复杂度，使期望测试误差达到最小。
+
+遗憾的是，如图 7.1 所示，训练误差并不是测试误差的良好估计值。训练误差随模型复杂度增大而持续下降，只要我们将模型复杂度增大到足够高，训练误差通常会降为零。然而，训练误差为零的模型对训练数据发生了过拟合，通常泛化能力很差。
+
+对于定性或分类响应变量 $G$，情况也是类似的：$G$ 在集合 $\mathcal{G}$ 中取 $K$ 个值之一，为方便起见标记为 $1, 2, \ldots, K$。通常我们对概率 $p_k(X) = \Pr(G = k \mid X)$（或其某些单调变换 $f_k(X)$）建模，再令 $\hat{G}(X) = \arg\max_k \hat{p}_k(X)$。在某些情形下，例如 1 近邻分类（第 2 章和第 13 章），我们直接给出 $\hat{G}(X)$。典型的损失函数为
+\begin{align}
+  L(G, \hat{G}(X)) &= I(G \neq \hat{G}(X)) \quad (\text{0--1 损失}), \tag{7.5} \\
+  L(G, \hat{p}(X)) &= -2 \sum_{k=1}^{K} I(G = k) \log \hat{p}_k(X) \notag \\
+                   &= -2 \log \hat{p}_G(X) \quad (-2 \times \text{对数似然}). \tag{7.6}
+\end{align}
+$-2 \times$ 对数似然这一量有时称为\term{偏差}{deviance}。
+
+同样，这里的测试误差为 $\mathrm{Err}_{\mathcal{T}} = \mathrm{E}[L(G, \hat{G}(X)) \mid \mathcal{T}]$，即在 $\mathcal{T}$ 上训练所得分类器的总体误分类误差，而 $\mathrm{Err}$ 是期望误分类误差。
+
+训练误差则是其样本对应量，例如
+\begin{equation}
+  \overline{\mathrm{err}} = -\frac{2}{N} \sum_{i=1}^{N} \log \hat{p}_{g_i}(x_i), \tag{7.7}
+\end{equation}
+即该模型的样本对数似然。
+
+对数似然可作为一般响应变量密度的损失函数，例如 Poisson、gamma、指数、对数正态等分布。若 $\Pr_{\theta(X)}(Y)$ 是 $Y$ 的密度，并以依赖于预测变量 $X$ 的参数 $\theta(X)$ 为指标，则
+\begin{equation}
+  L(Y, \theta(X)) = -2 \cdot \log \Pr_{\theta(X)}(Y). \tag{7.8}
+\end{equation}
+定义中的“$-2$”使 Gaussian 分布的对数似然损失与平方误差损失相匹配。
+
+为便于阐述，本章其余部分我们将用 $Y$ 和 $f(X)$ 表示上述所有情形，因为我们主要关注定量响应变量（平方误差损失）的设定。对于其他情形，相应的转换十分明显。
+
+在本章中，我们介绍多种用于估计模型期望测试误差的方法。通常，模型带有一个或多个调节参数 $\alpha$，因此可将预测值写作 $\hat{f}_\alpha(x)$。调节参数改变模型的复杂度，我们希望找到使误差最小化的 $\alpha$ 值，即令图 7.1 中平均测试误差曲线达到最小的值。话虽如此，为简洁起见，我们常常省去 $\hat{f}(x)$ 对 $\alpha$ 的依赖。
+
+必须注意，我们实际上可能怀有两个彼此独立的目标：
+\begin{description}
+  \item[\term{模型选择}{model selection}：] 估计不同模型的性能，以从中选出最优者。
+  \item[\term{模型评估}{model assessment}：] 在选定最终模型之后，估计其在新数据上的预测误差（泛化误差）。
+\end{description}
+
+如果我们处于数据充裕的情形，同时解决这两个问题的最佳做法是将数据集随机划分为三部分：训练集、验证集和测试集。训练集用于拟合模型；验证集用于估计预测误差以供模型选择；测试集用于评估最终所选模型的泛化误差。理想情况下，测试集应当存放在“保险库”中，直到数据分析结束时才取出。反之，假设我们反复使用测试集，从中挑选测试集误差最小的模型，那么最终所选模型的测试集误差就会低估真实测试误差，有时甚至低估得相当严重。
+
+很难就这三部分各自应包含多少观测给出一般性规则，因为这取决于数据的信噪比和训练样本量。一种典型的划分可能是 50\% 用于训练，验证与测试各占 25\%：
+
+\begin{center}
+\begin{tikzpicture}[x=1cm, y=4mm, every node/.style={font=\small\sffamily\bfseries, text=white}]
+  \definecolor{esltrain}{RGB}{0,114,178}
+  \definecolor{eslval}{RGB}{0,158,115}
+  \definecolor{esltest}{RGB}{213,94,0}
+  \fill[fill=esltrain] (0,0) rectangle (4,2);
+  \fill[fill=eslval]   (4,0) rectangle (6,2);
+  \fill[fill=esltest]  (6,0) rectangle (8,2);
+  \node at (2,1) {训练};
+  \node at (5,1) {验证};
+  \node at (7,1) {测试};
+\end{tikzpicture}
+\end{center}
+
+本章的方法针对的是数据不足以划分为三部分的情形。同样，很难就多少训练数据才算足够给出一般性规则；除其他因素外，这取决于底层函数的信噪比，以及对数据所拟合模型的复杂度。
+
+本章的方法要么以解析方式（AIC、BIC、MDL、SRM），要么通过高效的样本重用（交叉验证与自助法）来近似验证步骤。除了将其用于模型选择之外，我们还将考察每种方法在多大程度上能为最终所选模型的测试误差提供可靠的估计值。
+
+在深入探讨这些主题之前，我们先更细致地研究测试误差的本质以及偏倚--方差权衡。

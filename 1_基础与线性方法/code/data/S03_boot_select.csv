@@ -1,0 +1,9 @@
+"var","freq","full"
+"lcavol",1,TRUE
+"lweight",0.89,TRUE
+"age",0.574,TRUE
+"lbph",0.71,TRUE
+"svi",0.822,TRUE
+"lcp",0.642,TRUE
+"gleason",0.256,FALSE
+"pgg45",0.718,TRUE

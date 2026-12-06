@@ -1,0 +1,97 @@
+\subsubsection{核主成分}
+
+谱聚类与\term{核主成分}{kernel principal components}有关，后者是线性主成分的非线性版本。标准的线性主成分（PCA）由协方差矩阵的特征向量求得，给出数据方差最大的方向。核 PCA（Schölkopf 等，1999）扩展了 PCA 的范围，模拟了先通过非线性变换扩张特征，再在该变换后的特征空间中应用 PCA 所能得到的结果。
+
+我们在 18.5.2 节中证明，数据矩阵 $\mathbf{X}$ 的主成分变量 $\mathbf{Z}$ 可以由内积（Gram）矩阵 $\mathbf{K} = \mathbf{X}\mathbf{X}^T$ 计算得到。具体而言，我们计算双重中心化后的 Gram 矩阵的特征分解
+\begin{equation}
+  \widetilde{\mathbf{K}} = (\mathbf{I} - \mathbf{M})\mathbf{K}(\mathbf{I} - \mathbf{M}) = \mathbf{U}\mathbf{D}^2\mathbf{U}^T, \tag{14.65}
+\end{equation}
+其中 $\mathbf{M} = \mathbf{1}\mathbf{1}^T / N$，随后有 $\mathbf{Z} = \mathbf{U}\mathbf{D}$。习题 18.15 说明了如何计算新观测在该空间中的投影。
+
+核 PCA 只是模仿这一过程：将核矩阵 $\mathbf{K} = \{K(x_i, x_{i'})\}$ 解释为隐式特征的内积矩阵 $\langle \phi(x_i), \phi(x_{i'}) \rangle$，并求其特征向量。第 $m$ 个成分 $\mathbf{z}_m$（$\mathbf{Z}$ 的第 $m$ 列）的元素（不计中心化）可以写作 $z_{im} = \sum_{j=1}^{N} \alpha_{jm} K(x_i, x_j)$，其中 $\alpha_{jm} = u_{jm}/d_m$（习题 14.16）。
+
+将 $\mathbf{z}_m$ 视为主成分\emph{函数} $g_m \in \mathcal{H}_K$ 在样本点处的取值，有助于我们更深入地理解核 PCA，其中 $\mathcal{H}_K$ 是由 $K$ 生成的再生核 Hilbert 空间（见 5.8.1 节）。第一主成分函数 $g_1$ 求解
+\begin{equation}
+  \max_{g_1 \in \mathcal{H}_K} \mathrm{Var}_{\mathcal{T}} g_1(X) \quad \text{满足}\ \|g_1\|_{\mathcal{H}_K} = 1 \tag{14.66}
+\end{equation}
+这里 $\mathrm{Var}_{\mathcal{T}}$ 指在训练数据 $\mathcal{T}$ 上的样本方差。范数约束 $\|g_1\|_{\mathcal{H}_K} = 1$ 控制函数 $g_1$ 的大小与粗糙度，具体由核 $K$ 决定。与回归情形类似，可以证明式 (14.66) 的解是有限维的，具有表示 $g_1(x) = \sum_{j=1}^{N} c_j K(x, x_j)$。习题 14.17 表明，该解由上文的 $\hat{c}_j = \alpha_{j1}$（$j = 1, \ldots, N$）确定。第二主成分函数以类似方式定义，只需附加约束 $\langle g_1, g_2 \rangle_{\mathcal{H}_K} = 0$，依此类推。\footnote{本节受益于与 Jonathan Taylor 的有益讨论。}
+
+Schölkopf 等（1999）演示了将核主成分作为特征用于手写数字分类，并表明以核主成分替代线性主成分时能够提升分类器的性能。
+
+注意到如果我们使用径向核
+\begin{equation}
+  K(x, x') = \exp(-\|x - x'\|^2 / c), \tag{14.67}
+\end{equation}
+那么核矩阵 $\mathbf{K}$ 与谱聚类中的相似度矩阵 $\mathbf{S}$ 具有相同的形式。边权重矩阵 $\mathbf{W}$ 是 $\mathbf{K}$ 的局部化版本，它将所有非最近邻点对的相似度置为零。
+
+核 PCA 寻找 $\widetilde{\mathbf{K}}$ 最大特征值对应的特征向量；这等价于寻找
+\begin{equation}
+  \mathbf{I} - \widetilde{\mathbf{K}} \tag{14.68}
+\end{equation}
+的\emph{最小}特征值对应的特征向量。这与 Laplacian 矩阵 (14.63) 几乎相同，区别在于 $\widetilde{\mathbf{K}}$ 经过了中心化，以及 $\mathbf{G}$ 的对角线上是各结点的度。
+
+图 14.30 考察了核主成分在图 14.29 的小例子中的表现。在左上图中，我们使用了 $c = 2$ 的径向核，与谱聚类中采用的值相同。这未能将各组分开，但取 $c = 10$ 时（右上图），第一个成分很好地分开了各组。在左下图中，我们使用谱聚类中的最近邻径向核 $\mathbf{W}$ 应用了核 PCA。在右下图中，我们直接将核矩阵本身作为相似度矩阵来构造谱聚类中的 Laplacian 矩阵 (14.63)。在这两种情形下，投影都未能将这几组分开。\footnote{译注：原书作 the two groups，但图 14.29、图 14.30 的例子是三组。}调节 $c$ 也没有帮助。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-30.pdf}   % book: Figure 14.30
+  \caption{核主成分应用于图 14.29 的小例子，采用不同的核。（左上）$c = 2$ 的径向核 (14.67)。（右上）$c = 10$ 的径向核。（左下）来自谱聚类的最近邻径向核 $\mathbf{W}$。（右下）用径向核构造 Laplacian 矩阵的谱聚类。}
+\end{figure}
+
+在这个小例子中，我们看到核 PCA 对核的尺度与性质相当敏感。我们也看到，对核作最近邻截断对谱聚类的成功十分重要。
+
+\begin{supfig}{核主成分是原平面上的函数}
+\supgraphic[0.98]{S18-kpca.pdf}
+代码见 \texttt{code/supfig\_S18.py}（\texttt{kpca}，约 10 秒），数据与 14.5.3 节补充图“谱聚类：近邻数 $k$ 决定成败”相同。图 14.30 画的是各主成分在训练点上的取值。其实核主成分是整个平面上的函数 $g_1(x) = \sum_j \alpha_{j1}\tilde{K}(x, x_j)$（$\tilde{K}$ 是按训练数据中心化后的核，$\alpha_{j1} = u_{j1}/d_1$），新的点也能代进去算。上排把第一主成分函数画成等高线，下排是它在三个环的训练点上的取值（特征向量的正负号是任意的，只看相对位置）。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 线性 PCA：第一主成分是线性函数，等高线是平行直线，三个环上的取值完全重叠。
+  \item (b) 径向核，$c = 2$：函数只在内环附近起伏，离开内环几乎是常数。内环被单独分了出来（取值 0.01--0.73），中环（$-0.30$--0.02）和外环（$-0.27$--$-0.22$）挤在一起，与图 14.30 左上一致。
+  \item (c) 径向核，$c = 10$：核宽了，函数在整个平面上平滑变化，大致随到中心的距离单调变化（与半径的相关系数 $-0.93$），三个环从内到外依次排开，但中环的取值（$-0.45$--0.31）与内环、外环都有重叠。原因之一是前三个特征值很接近（占比 0.204、0.184、0.168），第一主成分里混进了一点左右方向的变化（去掉半径的二次趋势后，残差与横坐标的相关系数绝对值为 0.74），所以等高线的中心偏了。特征值接近时，对应的主成分很不稳定。原书图 14.30 右上的第一主成分把三组分得很开；我们换 40 批数据重做，只有 3 批做到取值互不重叠，只用第一主成分分三类的 ARI 中位数是 0.63（$c = 2$ 时是 0.44）。
+\end{itemize}
+\end{supfig}
+
+\subsubsection{稀疏主成分}
+
+我们常常通过考察方向向量 $v_j$——也称为\term{载荷}{loadings}——来解释主成分，从而看出哪些变量在起作用。我们在式 (14.55) 中对图像载荷就是这样做的。如果载荷是稀疏的，这种解释通常会更容易。本节我们简要讨论几种导出稀疏载荷主成分的方法。它们都基于 lasso（$L_1$）惩罚。
+
+我们从一个列已中心化的 $N \times p$ 数据矩阵 $\mathbf{X}$ 出发。已有方法要么着眼于主成分的最大方差性质，要么着眼于最小重构误差。Jolliffe 等（2003）提出的 \emph{SCoTLASS} 方法采用第一种思路，求解
+\begin{equation}
+  \max v^T (\mathbf{X}^T \mathbf{X}) v, \quad \text{满足}\ \sum_{j=1}^{p} |v_j| \le t,\ v^T v = 1. \tag{14.69}
+\end{equation}
+绝对值约束促使部分载荷为零，从而使 $v$ 稀疏。后续的稀疏主成分以同样方式求得，只需强制第 $k$ 个成分与前 $k - 1$ 个成分正交。遗憾的是，该问题并非凸问题，计算很困难。
+
+Zou 等（2006）则从 PCA 的回归／重构性质出发，类似于 14.5.1 节的做法。设 $x_i$ 为 $\mathbf{X}$ 的第 $i$ 行。对于单个成分，他们的\term{稀疏主成分}{sparse principal component}技术求解
+\begin{align}
+  \min_{\theta, v} \sum_{i=1}^{N} \|x_i - \theta v^T x_i\|_2^2 + \lambda \|v\|_2^2 + \lambda_1 \|v\|_1 \tag{14.70} \\
+  \text{满足}\ \|\theta\|_2 = 1. \notag
+\end{align}
+我们来更详细地考察这一表述。
+\begin{itemize}
+  \item 如果 $\lambda$ 和 $\lambda_1$ 均为零且 $N > p$，容易证明 $v = \theta$，且它就是最大主成分方向。
+  \item 当 $p \gg N$ 时，除非 $\lambda > 0$，否则解未必唯一。对任意 $\lambda > 0$ 且 $\lambda_1 = 0$，$v$ 的解与最大主成分方向成比例。
+  \item 对 $v$ 施加的第二个惩罚项促使载荷具有稀疏性。
+\end{itemize}
+
+对于多个成分，稀疏主成分方法最小化
+\begin{equation}
+  \sum_{i=1}^{N} \|x_i - \symbf{\Theta}\mathbf{V}^T x_i\|^2 + \lambda \sum_{k=1}^{K} \|v_k\|_2^2 + \sum_{k=1}^{K} \lambda_{1k} \|v_k\|_1, \tag{14.71}
+\end{equation}
+满足 $\symbf{\Theta}^T \symbf{\Theta} = \mathbf{I}_K$。这里 $\mathbf{V}$ 是列向量为 $v_k$ 的 $p \times K$ 矩阵，$\symbf{\Theta}$ 也是 $p \times K$ 矩阵。
+
+准则 (14.71) 关于 $\mathbf{V}$ 和 $\symbf{\Theta}$ 并非联合凸的，但在固定其中一个参数时，关于另一个参数是凸的。\footnote{注意到通常的主成分准则（例如式 (14.50)）关于各参数也不是联合凸的。尽管如此，其解是良定的，并且有高效的算法可用。}固定 $\symbf{\Theta}$ 后对 $\mathbf{V}$ 最小化等价于 $K$ 个弹性网问题（18.4 节），可以高效求解。另一方面，固定 $\mathbf{V}$ 后对 $\symbf{\Theta}$ 最小化是 Procrustes 问题 (14.56) 的一种形式，通过简单的 SVD 计算即可求解（习题 14.12）。这两步交替进行直至收敛。
+
+图 14.31 展示了使用式 (14.71) 进行稀疏主成分分析的一个例子，取自 Sjöstrand 等（2007）。在该项涉及 569 名老年人的研究中，胼胝体（CC）正中矢状截面的形状与多种临床参数相关。\footnote{我们感谢 Rasmus Larsen 和 Karl Sjöstrand 建议了这一应用，并提供了此处重印的 PostScript 图形。}在这个例子中，PCA 应用于\emph{形状}数据，它是形态测量学中的常用工具。在这类应用中，会沿形状周界标出若干标志点；图 14.32 给出了一个例子。这些标志点经由 Procrustes 分析对齐以允许旋转，而在本例中还允许缩放（见 14.5.1 节）。用于 PCA 的特征是各标志点的坐标对序列，展开为单个向量。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-31.pdf}   % book: Figure 14.31
+  \caption{一项胼胝体变异研究中的标准主成分与稀疏主成分。对应于显著主成分的形状变化（红色曲线）叠加在平均 CC 形状（黑色曲线）之上。}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-32.pdf}   % book: Figure 14.32
+  \caption{正中矢状脑切片示例，图中用标志点标注了胼胝体。}
+\end{figure}
+
+在这项分析中，同时计算了标准主成分与稀疏主成分，并识别出与多种临床参数显著相关的成分。图中将对应于显著主成分的形状变化（红色曲线）叠加在平均 CC 形状（黑色曲线）之上。步行速度较低与大脑运动控制中枢和认知中枢连接区域中较薄（表现出萎缩）的 CC 相关。言语流畅度较低与听觉／视觉／认知中枢连接区域中较薄的 CC 相关。稀疏主成分方法对这些重要差异给出了更简约、且可能更具信息量的刻画。

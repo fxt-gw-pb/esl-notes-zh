@@ -1,0 +1,79 @@
+% 由 board.py build 生成 errata.tex 的模板：各任务的行写在 errata.d/<任务>.tex，不要直接改 errata.tex。
+% 附录：与原书的差异说明
+\section*{附录\quad 与原书的差异说明}
+\addcontentsline{toc}{section}{附录\quad 与原书的差异说明}
+
+正文中已直接改正下列原书错误（用推导或 R 复现核对过）。本讲义依据的第 12 次印刷本已改正了早期印次的大部分错误。
+
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}p{2.8cm} p{4.0cm} p{3.0cm} p{4.4cm}@{}}
+\toprule
+位置 & 原书 & 本讲义 & 说明\\
+\midrule
+\endfirsthead
+\toprule
+位置 & 原书 & 本讲义 & 说明\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+% ---- errata.d/S08.tex ----
+5.5.2 节，式 (5.25) & $\mathrm{Var}(Y)$ & 照原书 & 这里指给定 $X$ 时的条件方差 $\mathrm{Var}(Y \mid X) = \sigma^2$；$X$ 随机时无条件的 $\mathrm{Var}(Y)$ 还包含 $\mathrm{Var}(f(X))$\\
+5.5.2 节，式 (5.25) 之后 & The blue points in the top left panel & 橙色点（EPE） & 图 5.9 图例中 EPE 是橙色；$\sigma^2 = 1$ 时 EPE $\ge 1$，低于 1 的蓝点是 CV\\
+5.5.2 节，式 (5.27) 之后 & the entire CV curve is above the EPE curve & 位于 EPE 曲线下方 & 图 5.9 中 CV 曲线整体在 EPE 曲线之下\\
+% ---- errata.d/S09.tex ----
+5.7 节，图 5.12 之后 & recommended in Section 5.9.2 & 本章附录 & 第 2 版的 5.9.2 节讲小波滤波，单变量 B 样条在本章附录\\
+5.8.1 节末 & $J(f) = \|P_1 f\|$ & $J(f) = \|P_1 f\|^2$ & 漏了平方，与式 (5.48) 的 $\|f\|_{\mathcal{H}_K}^2$ 对应\\
+5.8.2 节，图 5.13 图注 & $k_k(x)$ & $k_m(x)$ & 与式 (5.64) 和图中纵轴标注一致\\
+附录，平滑样条的计算 & $\mathbf{M} = (\mathbf{B}^T\mathbf{B} + \lambda\symbf{\Omega})$ & $\symbf{\Omega}_B$ & 上一段和式 (5.79) 都写 $\symbf{\Omega}_B$\\
+% ---- errata.d/S10.tex ----
+6.1 节，图 6.1 图注 & $\varepsilon \sim N(0, 1/3)$ & 照原书 & 从图中散点的离散程度看，1/3 应是标准差（方差 1/9）；译注版本章补充图的模拟取标准差 1/3\\
+6.2 节，图 6.7 之前 & $\{\mathbf{S}_\lambda\}_{ij} = l_i(x_j)$ & $l_j(x_i)$ & 由式 (6.9)，$\mathbf{S}_\lambda$ 的第 $i$ 行是 $x_i$ 处的等价核；局部回归的 $\mathbf{S}_\lambda$ 一般不对称\\
+6.6.3 节，式 (6.26) 后第二条 & 分量 $X_j$ & $X_k$ & 本节 $j$ 表示类别，特征分量用 $k$\\
+% ---- errata.d/S11.tex ----
+8.2.1 节，式 (8.1) 之前 & see Section 5.9.2 & 第 5 章附录 & 第 2 版的 5.9.2 节讲小波滤波，B 样条在第 5 章附录（同 5.7 节）\\
+8.4 节，式 (8.30) 之后 & the larger we take $\tau$, the more concentrated the posterior becomes around $\hat{\theta} = z$ & 照原书，加译注 & $\tau$ 越大后验均值越靠近 $z$，但后验方差 $1/(1 + 1/\tau)$ 增大，分布变宽而不是更集中\\
+8.4 节，式 (8.32) 之后 & the prior probability mass function & 先验密度 & Dirichlet 分布是单纯形上的连续分布，下一句也写作 posterior density\\
+8.6 节，算法 8.4 第 2(a) 步 & $\hat{\gamma}_i(\theta^{(t)})$ & $\hat{\gamma}_i(\theta^{(t-1)})$ & $\theta^{(t)}$ 要到第 2(b) 步才生成\\
+8.6 节，算法 8.4 第 2(b) 步 & $\mu_k^{(t)} \sim N(\hat{\mu}_k, \hat{\sigma}_k^2)$ & $N(\hat{\mu}_k, \hat{\sigma}_k^2 / N_k)$ & 均值取平坦先验时，给定 $\symbf{\Delta}$ 的条件后验方差是 $\hat{\sigma}_k^2 / N_k$；图 8.8 是按原书写法画的（R 复现：按原书写法、未出现标号互换的链中均值的标准差约 0.95，按条件后验抽约 0.3）\\
+8.6 节，图 8.8 之前 & $\mu_1$ (lower) and $\mu_2$ (upper) & $\mu_1$（上方）和 $\mu_2$（下方） & 与 8.5.1 节 $\hat{\mu}_1 = 4.62$、$\hat{\mu}_2 = 1.06$ 一致\\
+8.7.1 节，图 8.12 前后 & 边界 $x_1 + x_2 = 1$；在 0（$x_1$ 或 $x_2$ 取值范围的中点）附近切分 & 照原书，加译注 & 两处不一致：中点为 0 时对角线应为 $x_1 + x_2 = 0$，边界为 $x_1 + x_2 = 1$ 时中点应为 0.5；图 8.12 没有刻度，无法判定哪处是笔误\\
+% ---- errata.d/S12.tex ----
+9.1.2 节，表 9.1 前后 & 正文 5.3\%，表题 5.5\% & 照原书，加脚注 & 表中两个误判格之和为 5.5\%，按舍入不可能是 5.3\%；9.4.1 节的比较用的也是 5.3\%，原书未说明哪个对\\
+9.2.5 节，ROC 曲线下面积 & defined over $[0, 100]$ & $[0, 1]$ & 图 9.6 的坐标轴为 0 到 1，面积 0.95 也按 $[0, 1]$ 计\\
+9.2.5 节，图 9.6 前 & GAM model fit to these data in Section 9.2 & 9.1.2 节 & 垃圾邮件数据的广义加性模型在 9.1.2 节\\
+9.3 节，盒子的例子 & $(b_1 \le X_3 \le b_2)$ & $(a_2 \le X_3 \le b_2)$ & 第二个区间的下界误写成上一个区间的上界\\
+9.5 节，图 9.13 & 专家参数 $\theta_{11}, \theta_{21}, \theta_{12}, \theta_{22}$ & 照原图，加脚注 & 图中下标顺序为 $\theta_{\ell j}$，正文式 (9.27)--(9.30) 为 $\theta_{j\ell}$\\
+% ---- errata.d/S13.tex ----
+15.3.4 节，式 (15.3) 右端 & $\hat f(x)^B_{\mathrm{rf}}$ & $\hat f^B_{\mathrm{rf}}(x)$ & 上下标位置误排，与式 (15.2) 统一\\
+习题 15.4 & 前用 $N$，公式中为 $\frac{n}{2n-1}$ & 照原书，加脚注 & 两者指同一个样本量\\
+习题 15.5，式 (15.12) 分母 & $\mathrm{Var}_{\Theta\mid\mathbf Z}[T(x;\Theta(\mathbf Z)]$ & 补上右括号 & 漏印一个右圆括号\\
+% ---- errata.d/S14.tex ----
+10.1 节，图 10.2 之前 & by almost a factor of four & 照原书，加译注 & 45.8\% 到 5.8\% 约为八分之一（7.9 倍）；与下句 24.7\% 的大树相比才约为四分之一（4.3 倍）\\
+10.1、10.4 节，图 10.2、10.3 & 以树桩运行 AdaBoost.M1 的测试与训练误差曲线 & 照原书，加译注 & 按算法 10.1 复现只到约 12\%，训练误分类率不归零；原书图 10.9 中标明为算法 10.1 的曲线也停在约 12\%。叶子取式 (10.32) 实值的版本与图 10.2 吻合（见译注版 10.4 节的复现框）\\
+10.3 节，式 (10.7) 之后 & as we show near the end of the next section & 正如我们将在 10.6 节展示的那样 & 10.4、10.5 节没有讨论平方误差损失用于分类的问题，讨论在 10.6 节\\
+10.6 节，图 10.4 & 二项偏差曲线（图注为 $\log(1 + \exp(-2yf))$） & 照原书，加译注 & 图中实际画的是 $\log(1 + e^{-yf})/\log 2$；译注版 10.6 节的补充图按图注重画了一版\\
+10.6 节，式 (10.20) 之前 & $\mathcal{G} = \{\mathcal{G}_1, \ldots, \mathcal{G}_k\}$ & $\{\mathcal{G}_1, \ldots, \mathcal{G}_K\}$ & 共 $K$ 个类别\\
+10.6 节，图 10.5 & 图注 margin $y - f$；绝对误差曲线 & 图注改为“残差 $y - f$”；曲线照原书，加译注 & 间隔是分类里 $yf$ 的说法；图中绝对误差画的是 $2|y - f|$，Huber 的 $\delta \approx 1.35$，原书均未注明\\
+10.8 节 & CART 8.7\% & 照原书，加译注 & 9.2.5 节表 9.3 中交叉验证选出的 17 结点树为 9.3\%，第 9 章没有 8.7\%\\
+10.9 节，式 (10.32) 之前 & the weighted log-odds & 照原书，加译注 & 式 (10.32) 有系数 $1/2$，是加权对数比值的一半\\
+% ---- errata.d/S15.tex ----
+10.10.2 节，式 (10.38) 第一行 & $-g_{ikm} = \bigl[\partial L/\partial f_k(x_i)\bigr]$ & $-g_{ikm} = -\bigl[\partial L/\partial f_k(x_i)\bigr]$ & 多项偏差对 $f_k(x_i)$ 的偏导是 $p_k(x_i) - I(y_i = \mathcal G_k)$，漏了负号；前一句的“负梯度向量 $\mathbf g_{km}$”同改为 $-\mathbf g_{km}$\\
+10.13.1 节末 & relevant importance & 相对重要性 & 应为 relative importance\\
+10.14.1 节 & 20,460 个社区 & 照原书，加脚注 & 这份数据实有 20,640 个街区组，应是数字颠倒\\
+10.14.1 节 & 列出 7 个变量（含 \texttt{House}），称共 8 个 & 照原书，加脚注 & 脚注列出图 10.14 的 8 个变量\\
+图 10.21 图注 & Geological prediction maps & 地理预测图 & 正文用的是 geographical\\
+图 10.25 图注 & odds & 对数比值 & 正文说画的是式 (10.52) 的对数比值，纵轴也有负值\\
+习题 10.8(b) & Hessian matrix in (1) & (a) 中的 Hessian 矩阵 & 二阶导数在 (a) 问中求出\\
+习题 10.8(b) & $p_{ik} = \exp(f_k(x_i))\,/$\allowbreak$\exp(\sum_\ell f_\ell(x_i))$ & $p_{ik} = \exp(f_k(x_i))\,/$\allowbreak$\sum_\ell \exp(f_\ell(x_i))$ & 求和与指数的位置颠倒；按原式，因 $\sum_\ell f_\ell = 0$，分母恒为 1\\
+10.13.2 节，式 (10.48) 后 & 可由树本身直接算出 (10.48)，无需访问数据 & 照原书，加译注 & 加权遍历在按其他变量切分的结点处用的是已按 $X_{\mathcal S}$ 筛选过的样本比例，只在 $X_{\mathcal S}$ 与 $X_{\mathcal C}$ 独立时等于 (10.48)\\
+% ---- errata.d/S13b.tex ----
+16.1 节 & $\lceil \log_2 10 = 4$ & $\lceil \log_2 10 \rceil = 4$ & 漏了右取整号\\
+16.2.1 节，式 (16.4) 之后 & 有一个空的编号 (16.5) & 不设 & 原书排版多出的空行；之后照原书从 (16.6) 编起\\
+16.2.1 节与图 16.1 图注 & 正文 $M = 250$，图注 $M = 220$ & 照原书，加脚注 & 右图横轴只到 220 左右\\
+16.3.1 节，图 16.8 那段 & 子抽样 GBM 曲线为 light blue & 绿色 & 图 16.8 的图例和图注都是绿色；浅蓝色的是 ISLE GB\\
+\end{longtable}
+}

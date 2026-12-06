@@ -1,0 +1,6 @@
+% 第 16 章习题解答提要：只写标“推荐”的几道，每道几句思路（见 STYLE.md 第 6 节末）
+\subsection*{第 16 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[16.2] 逐个坐标看：$|\alpha_j(t)| = \bigl|\int_0^t \dot\alpha_j(s)\,ds\bigr| \le \int_0^t |\dot\alpha_j(s)|\,ds$，对 $j$ 求和即得 $\Lambda(t) \ge |\alpha(t)|_1$。等号成立当且仅当每个 $\dot\alpha_j$ 在 $[0, t]$ 上不变号，即每个系数都单调变化（只增或只减）。
+  \item[16.3] 规则 1、4、5、6 恰是这棵树 4 个终端结点的指示函数，它们把预测变量空间分成互不重叠、合起来是全部的 4 块。对这 4 个指示变量做（不含截距的）线性回归，每块的拟合值就是块内 $y$ 的均值，与回归树相同；logistic 回归时 4 个参数使模型在 4 块上饱和，拟合概率等于块内的事件比例，与分类树相同。
+\end{description}

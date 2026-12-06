@@ -1,0 +1,16 @@
+% 第 3 章习题解答提要：只写标“推荐”的几道，每道几句思路（用户 2026-12-04 定，见 STYLE.md 第 6 节末）
+\subsection*{第 3 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[3.1] 记 $\mathbf{z}_j$ 为 $\mathbf{x}_j$ 对其余各列回归的残差。剔除 $\beta_j$ 后残差平方和的增量是 $\langle\mathbf{z}_j,\mathbf{y}\rangle^2/\|\mathbf{z}_j\|^2=\hat\beta_j^2\|\mathbf{z}_j\|^2$（式 (3.28)），而 $(\mathbf{X}^T\mathbf{X})^{-1}$ 的第 $j$ 个对角元 $v_j=1/\|\mathbf{z}_j\|^2$（式 (3.29)）。代入式 (3.13)（$p_1-p_0=1$）即得 $F=\hat\beta_j^2/(\hat\sigma^2v_j)=z_j^2$。
+  \item[3.3] (a) 把任一线性无偏估计写成 $\mathbf{c}^T\mathbf{y}$，记 $\mathbf{c}_0=\mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}a$（对应 $a^T\hat\beta$）、$\mathbf{d}=\mathbf{c}-\mathbf{c}_0$。无偏性给出 $\mathbf{X}^T\mathbf{d}=\mathbf{0}$，于是 $\mathbf{c}_0\perp\mathbf{d}$，$\mathrm{Var}(\mathbf{c}^T\mathbf{y})=\sigma^2(\|\mathbf{c}_0\|^2+\|\mathbf{d}\|^2)\ge\mathrm{Var}(a^T\hat\beta)$。
+  (b) 对一切 $a$ 用 (a)：$a^T\hat{\mathbf{V}}a=\mathrm{Var}(a^T\hat\beta)\le\mathrm{Var}(a^T\tilde\beta)=a^T\tilde{\mathbf{V}}a$，即 $\tilde{\mathbf{V}}-\hat{\mathbf{V}}$ 半正定。
+  \item[3.6] 后验对数密度是 $-\|\mathbf{y}-\mathbf{X}\beta\|^2/(2\sigma^2)-\|\beta\|^2/(2\tau)$ 加常数，对 $\beta$ 配方后是正态分布，均值和众数都等于 $(\mathbf{X}^T\mathbf{X}+\lambda\mathbf{I})^{-1}\mathbf{X}^T\mathbf{y}$，其中 $\lambda=\sigma^2/\tau$。注意本题的先验方差记作 $\tau$，不是 $\tau^2$。
+  \item[3.16] $\mathbf{X}^T\mathbf{X}=\mathbf{I}$ 时 $\|\mathbf{y}-\mathbf{X}\beta\|^2=\|\mathbf{y}-\mathbf{X}\hat\beta\|^2+\sum_j(\beta_j-\hat\beta_j)^2$，三种准则都拆成 $p$ 个一维问题。最优子集保留 $|\hat\beta_j|$ 最大的 $M$ 个；岭回归最小化 $(\beta_j-\hat\beta_j)^2+\lambda\beta_j^2$，得 $\hat\beta_j/(1+\lambda)$。lasso 按式 (3.52)（含因子 $\frac12$）最小化 $\frac12(\beta_j-\hat\beta_j)^2+\lambda|\beta_j|$，分 $\beta_j>0$、$\beta_j<0$、$\beta_j=0$（用次梯度）三种情形讨论，得软阈值。
+  \item[3.17] 按 9.1.2 节把 spam 数据随机分成训练集 3065 例、测试集 1536 例，只用训练集的均值和标准差标准化，调节参数用 10 折交叉验证加一倍标准误规则选。57 个变量无法穷举最优子集，可以用向前逐步代替。比较各方法的测试误差和选出的复杂度，再对输入取 $\log(x+0.1)$ 重做一遍，看误差怎样变化（参考代码 \texttt{code/S04\_ex317\_spam.py}）。
+  \item[3.23] (a) 由正规方程，$\mathbf{X}^T(\mathbf{y}-\mathbf{u}(\alpha))=(1-\alpha)\mathbf{X}^T\mathbf{y}$，各变量与残差的内积按同一比例缩小；各 $\mathbf{x}_j$ 的标准差相同，所以相关系数的绝对值保持相等。
+  (b) 由 $\mathbf{y}-\mathbf{u}\perp\mathbf{u}$ 得 $\|\mathbf{y}-\alpha\mathbf{u}\|^2=(1-\alpha)^2\|\mathbf{y}\|^2+\alpha(2-\alpha)\mathrm{RSS}$，代入相关系数的定义即得 $\lambda(\alpha)$，它随 $\alpha$ 单调减小到 0。
+  (c) 在 LAR 的第 $k$ 步，把 $\mathbf{y}$ 换成当前残差、$\mathbf{X}$ 换成活跃集的列，重复 (a)(b)。
+  \item[3.27] (a) 令 $\beta_j=\beta_j^+-\beta_j^-$（都非负），对非负约束引入乘子 $\lambda_j^\pm$ 即得 Lagrange 函数 (3.89)；对 $\beta_j^\pm$ 求偏导，加上互补松弛条件，就是 KKT 条件。
+  (b) KKT 条件给出 $\nabla L(\beta)_j=\lambda_j^+-\lambda=\lambda-\lambda_j^-$，所以 $|\nabla L(\beta)_j|\le\lambda$；$\beta_j>0$ 时互补松弛使 $\lambda_j^+=0$，于是 $\nabla L(\beta)_j=-\lambda$。又 $\nabla L(\beta)_j=-\langle\mathbf{x}_j,\mathbf{r}\rangle$，所以输入标准化后，$\lambda$ 正比于活跃变量与残差的相关系数的绝对值。
+  (c) 活跃集 $\mathcal{A}$ 和符号 $s_{\mathcal{A}}$ 不变时，由 $\mathbf{X}_{\mathcal{A}}^T(\mathbf{y}-\mathbf{X}_{\mathcal{A}}\beta_{\mathcal{A}})=\lambda s_{\mathcal{A}}$ 解出 $\hat\beta_{\mathcal{A}}(\lambda)$，它是 $\lambda$ 的线性函数；$\gamma_0$ 在 $\mathcal{A}$ 上为 $(\mathbf{X}_{\mathcal{A}}^T\mathbf{X}_{\mathcal{A}})^{-1}s_{\mathcal{A}}$，其余分量为 0。
+\end{description}

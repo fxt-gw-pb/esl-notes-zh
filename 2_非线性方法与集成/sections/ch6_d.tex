@@ -1,0 +1,180 @@
+\subsection{局部似然与其他模型}
+
+局部回归与变系数模型的概念极为宽泛：只要拟合方法能容纳观测权重，任何参数模型都可以局部化。下面举几个例子：
+
+\begin{itemize}
+  \item 每个观测 $y_i$ 都对应一个关于协变量 $x_i$ 呈线性的参数 $\theta_i = \theta(x_i) = x_i^T \beta$，对 $\beta$ 的推断基于对数似然 $l(\beta) = \sum_{i=1}^{N} l(y_i, x_i^T \beta)$。为了更灵活地为 $\theta(X)$ 建模，我们可以利用 $x_0$ 处的局部似然来推断 $\theta(x_0) = x_0^T \beta(x_0)$：
+  \[
+    l(\beta(x_0)) = \sum_{i=1}^{N} K_\lambda(x_0, x_i) l(y_i, x_i^T \beta(x_0)).
+  \]
+
+  许多似然模型，尤其是包含 logistic 模型与对数线性模型在内的广义线性模型族，都以线性方式引入协变量。局部似然允许将全局线性模型放宽为局部线性模型。
+
+  \item 与上例相同，但与 $\theta$ 关联的变量不同于定义局部似然所用的变量：
+  \[
+    l(\theta(z_0)) = \sum_{i=1}^{N} K_\lambda(z_0, z_i) l(y_i, \eta(x_i, \theta(z_0))).
+  \]
+  例如，$\eta(x, \theta) = x^T \theta$ 可以是关于 $x$ 的线性模型。最大化该局部似然即可拟合变系数模型 $\theta(z)$。
+
+  \item $k$ 阶自回归时间序列模型具有形式 $y_t = \beta_0 + \beta_1 y_{t-1} + \beta_2 y_{t-2} + \cdots + \beta_k y_{t-k} + \varepsilon_t$。将\term{滞后集}{lag set}记为 $z_t = (y_{t-1}, y_{t-2}, \ldots, y_{t-k})$，该模型形如标准线性模型 $y_t = z_t^T \beta + \varepsilon_t$，通常用最小二乘法拟合。若采用核 $K(z_0, z_t)$ 作局部最小二乘拟合，模型便可根据序列的短期历史而变化。这应与更传统的动态线性模型相区分，后者是通过对时间加窗而变化的。
+\end{itemize}
+
+作为局部似然的一个例证，我们考虑第 4 章中多类别线性 logistic 回归模型 (4.36) 的局部版本。数据由特征 $x_i$ 及其对应的分类响应 $g_i \in \{1, 2, \ldots, J\}$ 构成，该线性模型具有如下形式：
+\begin{equation}
+  \Pr(G = j \mid X = x) = \frac{e^{\beta_{j0} + \beta_j^T x}}{1 + \sum_{k=1}^{J-1} e^{\beta_{k0} + \beta_k^T x}}. \tag{6.18}
+\end{equation}
+
+这一 $J$ 类别模型的局部对数似然可以写作
+\begin{align}
+  \sum_{i=1}^{N} K_\lambda(x_0, x_i) \Biggl\{ & \beta_{g_i 0}(x_0) + \beta_{g_i}(x_0)^T (x_i - x_0) \notag \\
+  & - \log\left[ 1 + \sum_{k=1}^{J-1} \exp\bigl(\beta_{k0}(x_0) + \beta_k(x_0)^T (x_i - x_0)\bigr) \right] \Biggr\}. \tag{6.19}
+\end{align}
+注意到：
+\begin{itemize}
+  \item 我们在第一行中用 $g_i$ 作为下标，以挑出对应的分子；
+  \item 根据模型定义，$\beta_{J0} = 0$ 且 $\beta_J = 0$；
+  \item 我们将局部回归在 $x_0$ 处进行了中心化，因此在 $x_0$ 处拟合得到的后验概率简化为
+  \begin{equation}
+    \widehat{\Pr}(G = j \mid X = x_0) = \frac{e^{\hat{\beta}_{j0}(x_0)}}{1 + \sum_{k=1}^{J-1} e^{\hat{\beta}_{k0}(x_0)}}. \tag{6.20}
+  \end{equation}
+\end{itemize}
+
+在维数中等偏低的情形下，该模型可用于灵活的多类别分类，不过在高维 ZIP-code 分类问题中也已有成功应用的报道。采用核平滑方法的广义加性模型（第 9 章）与此密切相关，它通过假定回归函数具有加性结构来规避维数问题。
+
+作为简单说明，我们对第 4 章的心脏病数据拟合一个两类别局部线性 logistic 模型。图 6.12 展示了对其中两个危险因素（分别）拟合的单变量局部 logistic 模型。当数据本身几乎无法提供直观信息时，这是一种检测非线性的实用筛查工具。在本例中，该方法揭示了数据中一个出人意料的异常现象，而用传统方法可能不会被注意到。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6-12.pdf}   % book: Figure 6.12
+  \caption{每幅图展示南非心脏病数据中二分类响应 CHD（冠心病）作为某一危险因素的函数。在每幅图中，我们均采用局部线性 logistic 回归模型计算 CHD 的拟合患病率。取值范围低端出现 CHD 患病率意外上升的原因在于，这是一组回顾性数据，其中部分研究对象已经接受过降低血压和体重的治疗。图中的阴影区域表示估计的逐点标准误带。}
+\end{figure}
+
+由于 \texttt{CHD} 是二分类指示变量，我们可以直接平滑这一二分类响应来估计条件患病率 $\Pr(G = j \mid x_0)$，而不必借助似然形式。这相当于拟合一个局部常数 logistic 回归模型（习题 6.5）。为了获得局部线性平滑的偏倚校正效果，在无约束的 logit 尺度上操作更为自然。
+
+在 logistic 回归中，我们通常会同时计算参数估计值及其标准误。这一做法同样可以局部化，因此我们能够如图所示，围绕拟合患病率给出估计的逐点标准误带。
+
+\begin{supderiv}[补充推导（选读）：局部 logistic 对数似然 (6.19)--(6.20)、局部 IRLS 与逐点标准误带]
+第一步，由多项 logistic 模型 (6.18) 导出局部对数似然 (6.19) 与概率估计 (6.20)。约定基准类别的系数满足 $\beta_{J0} = 0$、$\beta_J = 0$，则式 (6.18) 统一表示全部 $j = 1, \ldots, J$ 个类别（$j = J$ 时分子为 $e^0 = 1$）。对观测 $(x_i, g_i)$ 取对数条件概率：
+\begin{align*}
+\log \Pr(G = g_i \mid X = x_i)
+&= \log \frac{\exp(\beta_{g_i 0} + \beta_{g_i}^T x_i)}{1 + \sum_{k=1}^{J-1}\exp(\beta_{k0} + \beta_k^T x_i)} \tag*{\small （将 $j = g_i$ 代入式 (6.18)，含 $g_i = J$）} \\
+&= \beta_{g_i 0} + \beta_{g_i}^T x_i - \log\!\left[1 + \sum_{k=1}^{J-1}\exp(\beta_{k0} + \beta_k^T x_i)\right]. \tag*{\small （商的对数拆为分子与分母对数之差）}
+\end{align*}
+在目标点 $x_0$ 附近允许系数随 $x_0$ 变化，并将线性预测子以 $x_0$ 为中心重新参数化：
+\[
+\tilde{\beta}_{k0}(x_0) + \beta_k(x_0)^T x_i = \underbrace{\bigl[\tilde{\beta}_{k0}(x_0) + \beta_k(x_0)^T x_0\bigr]}_{\beta_{k0}(x_0)} + \beta_k(x_0)^T (x_i - x_0),
+\]
+其中基准类仍满足 $\beta_{J0}(x_0) = 0$、$\beta_J(x_0) = 0$。将第 $i$ 个观测的对数似然乘以核权重 $K_\lambda(x_0, x_i)$ 后对 $i = 1, \ldots, N$ 求和，即得式 (6.19)。极大化式 (6.19) 得到 $\hat{\beta}_{k0}(x_0)$ 与 $\hat{\beta}_k(x_0)$ 后，在 $x = x_0$ 处求值时 $x_0 - x_0 = 0$，斜率项全部消失，线性预测子仅剩截距 $\hat{\beta}_{k0}(x_0)$，代回式 (6.18) 即得式 (6.20)。
+
+第二步，推导二分类（$J = 2$，对应图 6.12）局部线性 logistic 回归的局部迭代加权最小二乘（IRLS）算法。令 $y_i = I(g_i = 1) \in \{0, 1\}$，$\tilde{x}_i = \bigl(1, (x_i - x_0)^T\bigr)^T$，$\theta = \bigl(\beta_{10}(x_0), \beta_1(x_0)^T\bigr)^T$，$N \times (p+1)$ 矩阵 $\tilde{\mathbf{X}}$ 以 $\tilde{x}_i^T$ 为第 $i$ 行，对角核权重矩阵 $\mathbf{K}(x_0) = \mathrm{diag}\bigl(K_\lambda(x_0, x_1), \ldots, K_\lambda(x_0, x_N)\bigr)$。此时式 (6.19) 化为
+\[
+l(\theta) = \sum_{i=1}^{N} K_\lambda(x_0, x_i)\Bigl\{y_i \tilde{x}_i^T \theta - \log\bigl(1 + e^{\tilde{x}_i^T \theta}\bigr)\Bigr\}.
+\]
+记模型概率 $p_i = e^{\tilde{x}_i^T \theta} / (1 + e^{\tilde{x}_i^T \theta})$，向量 $\mathbf{p} = (p_1, \ldots, p_N)^T$，以及对角方差权重矩阵 $\mathbf{V} = \mathrm{diag}\bigl(p_1(1 - p_1), \ldots, p_N(1 - p_N)\bigr)$。仿照 4.4.1 节式 (4.21)--(4.25) 逐项求一阶与二阶导数（局部常数情形见习题 6.5）：
+\begin{align*}
+U(\theta) = \frac{\partial l(\theta)}{\partial \theta}
+&= \sum_{i=1}^{N} K_\lambda(x_0, x_i)\tilde{x}_i (y_i - p_i) = \tilde{\mathbf{X}}^T \mathbf{K}(x_0)(\mathbf{y} - \mathbf{p}), \tag*{\small （逐项求梯度并写成矩阵形式）} \\
+H(\theta) = \frac{\partial^2 l(\theta)}{\partial \theta \partial \theta^T}
+&= -\sum_{i=1}^{N} K_\lambda(x_0, x_i) p_i(1 - p_i)\tilde{x}_i \tilde{x}_i^T = -\tilde{\mathbf{X}}^T \mathbf{K}(x_0)\mathbf{V}\tilde{\mathbf{X}}. \tag*{\small （用到 $\frac{\partial p_i}{\partial \theta^T} = p_i(1 - p_i)\tilde{x}_i^T$）}
+\end{align*}
+代入 Newton--Raphson 更新 $\theta^{\mathrm{new}} = \theta^{\mathrm{old}} - H(\theta^{\mathrm{old}})^{-1} U(\theta^{\mathrm{old}})$（$\mathbf{p}, \mathbf{V}$ 均在 $\theta^{\mathrm{old}}$ 处取值）：
+\begin{align*}
+\theta^{\mathrm{new}}
+&= \theta^{\mathrm{old}} + \bigl(\tilde{\mathbf{X}}^T \mathbf{K}(x_0)\mathbf{V}\tilde{\mathbf{X}}\bigr)^{-1}\tilde{\mathbf{X}}^T \mathbf{K}(x_0)(\mathbf{y} - \mathbf{p}) \tag*{\small （代入得分向量与 Hessian 矩阵）} \\
+&= \bigl(\tilde{\mathbf{X}}^T \mathbf{K}(x_0)\mathbf{V}\tilde{\mathbf{X}}\bigr)^{-1}\tilde{\mathbf{X}}^T \mathbf{K}(x_0)\mathbf{V}\bigl(\tilde{\mathbf{X}}\theta^{\mathrm{old}} + \mathbf{V}^{-1}(\mathbf{y} - \mathbf{p})\bigr) \tag*{\small （插入恒等因子并提取公因子）} \\
+&= \bigl(\tilde{\mathbf{X}}^T \mathbf{K}(x_0)\mathbf{V}\tilde{\mathbf{X}}\bigr)^{-1}\tilde{\mathbf{X}}^T \mathbf{K}(x_0)\mathbf{V}\mathbf{z}, \tag*{\small （记调整响应 $\mathbf{z} = \tilde{\mathbf{X}}\theta^{\mathrm{old}} + \mathbf{V}^{-1}(\mathbf{y} - \mathbf{p})$）}
+\end{align*}
+每一步都是在式 (4.28) 的迭代加权最小二乘中，把第 $i$ 个观测的工作权重 $p_i(1 - p_i)$ 乘以核权重 $K_\lambda(x_0, x_i)$。
+
+第三步，逐点标准误带。把得分方程 $U(\hat{\theta}) = 0$ 在解附近线性化，并以 $\mathbf{V}$ 近似 $\mathrm{Cov}(\mathbf{y})$，得 $\hat{\theta}(x_0)$ 的近似协方差为三明治形式 $\bigl(\tilde{\mathbf{X}}^T \mathbf{K}\mathbf{V}\tilde{\mathbf{X}}\bigr)^{-1}\bigl(\tilde{\mathbf{X}}^T \mathbf{K}^2\mathbf{V}\tilde{\mathbf{X}}\bigr)\bigl(\tilde{\mathbf{X}}^T \mathbf{K}\mathbf{V}\tilde{\mathbf{X}}\bigr)^{-1}$（$\mathbf{K} = \mathbf{K}(x_0)$）。核权重只是局部化的工具，不是方差的倒数，所以中间夹的是 $\mathbf{K}^2$；直接拿加权 logistic 回归软件给出的 $\bigl(\tilde{\mathbf{X}}^T \mathbf{K}\mathbf{V}\tilde{\mathbf{X}}\bigr)^{-1}$ 当协方差是不对的，它会随核的整体缩放而变。6.4.2 节变系数模型 (6.17) 的系数协方差也是同样的三明治形式 $\sigma^2(\mathbf{X}^T\mathbf{W}\mathbf{X})^{-1}(\mathbf{X}^T\mathbf{W}^2\mathbf{X})(\mathbf{X}^T\mathbf{W}\mathbf{X})^{-1}$。取上式第 $(1, 1)$ 元开方得 logit 尺度上 $\hat{\beta}_{10}(x_0)$ 的标准误，把区间 $\hat{\beta}_{10}(x_0) \pm 2\,\mathrm{se}$ 经 logistic 函数映射回概率尺度，就得到图 6.12 那样的带子。同第 5 章一样，这种带只反映抽样方差，不含平滑带来的偏倚。
+\end{supderiv}
+
+\subsection{核密度估计与分类}
+
+核密度估计是一种无监督学习过程，历史上早于核回归出现。它也自然导出一族简单的非参数分类方法。
+
+\subsubsection{核密度估计}
+
+设我们有从概率密度 $f_X(x)$ 中抽取的随机样本 $x_1, \ldots, x_N$，希望估计 $f_X$ 在点 $x_0$ 处的取值。为简便起见，暂且假定 $X \in \mathbb{R}$。沿用前面的思路，一个自然的局部估计具有如下形式：
+\begin{equation}
+  \hat{f}_X(x_0) = \frac{\# x_i \in \mathcal{N}(x_0)}{N\lambda}, \tag{6.21}
+\end{equation}
+其中 $\mathcal{N}(x_0)$ 是 $x_0$ 附近宽度为 $\lambda$ 的小度量邻域。这一估计起伏不平，更可取的是光滑的 \term{Parzen 估计}{Parzen estimate}
+\begin{equation}
+  \hat{f}_X(x_0) = \frac{1}{N\lambda} \sum_{i=1}^{N} K_\lambda(x_0, x_i), \tag{6.22}
+\end{equation}
+因为它对 $x_0$ 附近的观测计数时，所赋权重随与 $x_0$ 的距离增大而递减。此时 $K_\lambda$ 的常用选择是 Gaussian 核 $K_\lambda(x_0, x) = \phi(|x - x_0|/\lambda)$。图 6.13 展示了对 \texttt{CHD} 组收缩压的样本值拟合的 Gaussian 核密度。令 $\phi_\lambda$ 表示均值为零、标准差为 $\lambda$ 的 Gaussian 密度，则式 (6.22) 可写作
+\begin{align}
+  \hat{f}_X(x) &= \frac{1}{N} \sum_{i=1}^{N} \phi_\lambda(x - x_i) \notag \\
+               &= (\hat{F} \star \phi_\lambda)(x), \tag{6.23}
+\end{align}
+即样本经验分布 $\hat{F}$ 与 $\phi_\lambda$ 的卷积。分布 $\hat{F}(x)$ 在每个观测 $x_i$ 处赋予 $1/N$ 的质量，呈跳跃状；在 $\hat{f}_X(x)$ 中，我们通过对每个观测 $x_i$ 加上独立的 Gaussian 噪声来平滑 $\hat{F}$。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6-13.pdf}   % book: Figure 6.13
+  \caption{收缩压（CHD 组）的核密度估计。每一点处的密度估计值等于各个核在该点贡献的平均值。为了使图形便于阅读，我们将各个核缩小为原来的 $1/10$。}
+\end{figure}
+
+Parzen 密度估计相当于局部平均，已有学者沿着局部回归的思路提出了改进方法［在密度的对数尺度上；见 Loader（1999）］。我们在此不作展开。在 $\mathbb{R}^p$ 中，Gaussian 密度估计的自然推广相当于在式 (6.23) 中使用 Gaussian 乘积核，
+\begin{equation}
+  \hat{f}_X(x_0) = \frac{1}{N (2\lambda^2 \pi)^{\frac{p}{2}}} \sum_{i=1}^{N} e^{-\frac{1}{2} (\|x_i - x_0\| / \lambda)^2}. \tag{6.24}
+\end{equation}
+
+\begin{supderiv}[补充推导：核密度估计的归一性、卷积表示 (6.23)、乘积核 (6.24) 与渐近偏倚--方差]
+设 $x_1, \ldots, x_N$ 为来自概率密度函数 $f_X(x)$ 的独立同分布随机样本，核轮廓函数 $D(t) \ge 0$ 偶对称且满足 $\int_{-\infty}^{\infty} D(t)\,dt = 1$（式 (6.4) 的 Epanechnikov 核与标准正态密度 $\phi(t)$ 均满足此条件；式 (6.6) 的三立方核在 $[-1, 1]$ 上积分为 $81/70$，用于密度估计时需乘以 $70/81$ 归一化，见图 6.2）。
+
+第一步，验证式 (6.22) 是合法密度，并推导式 (6.23) 及其“加独立正态噪声”的概率解释。在式 (6.22) 中取 $K_\lambda(x_0, x_i) = D(|x_0 - x_i|/\lambda)$，对 $x_0$ 积分并作变量替换 $t = (x_0 - x_i)/\lambda$（$dx_0 = \lambda\,dt$）：
+\begin{align*}
+\int_{-\infty}^{\infty} \hat{f}_X(x_0)\,dx_0
+&= \frac{1}{N}\sum_{i=1}^{N} \int_{-\infty}^{\infty} \frac{1}{\lambda} D\!\left(\frac{|x_0 - x_i|}{\lambda}\right) dx_0 \tag*{\small （式 (6.22) 逐项积分）} \\
+&= \frac{1}{N}\sum_{i=1}^{N} \int_{-\infty}^{\infty} D(|t|)\,dt = \frac{1}{N}\sum_{i=1}^{N} 1 = 1. \tag*{\small （换元 $t = (x_0 - x_i)/\lambda$，$D$ 偶对称且积分为 $1$）}
+\end{align*}
+当 $K_\lambda(x_0, x_i) = \phi(|x_0 - x_i|/\lambda)$ 时，因 $\phi$ 偶对称且 $N(0, \lambda^2)$ 密度为 $\phi_\lambda(u) = \frac{1}{\lambda}\phi(u/\lambda)$，式 (6.22) 改写为 $\hat{f}_X(x) = \frac{1}{N}\sum_{i=1}^{N} \phi_\lambda(x - x_i)$。设随机变量 $U \sim \hat{F}$（即 $U$ 以等概率 $1/N$ 取各样本值 $x_i$），$Z \sim N(0, \lambda^2)$（分布函数 $\Phi_\lambda$）且与 $U$ 独立，则 $U + Z$ 的累积分布函数与密度分别为
+\begin{align*}
+\Pr(U + Z \le x)
+&= \sum_{i=1}^{N} \Pr(U = x_i)\,\Pr(Z \le x - x_i) = \frac{1}{N}\sum_{i=1}^{N} \Phi_\lambda(x - x_i), \tag*{\small （全概率公式及 $U$ 与 $Z$ 独立）} \\
+f_{U+Z}(x)
+&= \frac{d}{dx}\Pr(U + Z \le x) = \frac{1}{N}\sum_{i=1}^{N} \phi_\lambda(x - x_i) \tag*{\small （对 $x$ 求导，得式 (6.23) 第一行）} \\
+&= \int_{-\infty}^{\infty} \phi_\lambda(x - t)\,d\hat{F}(t) = (\hat{F} \star \phi_\lambda)(x). \tag*{\small （对离散测度 $\hat{F}$ 写成卷积，即式 (6.23) 第二行）}
+\end{align*}
+这就是正文所说“给每个观测加上独立正态噪声来平滑 $\hat{F}$”的精确含义（且 $\mathrm{Var}(U + Z) = \mathrm{Var}(U) + \lambda^2$，平滑会使估计分布的方差比样本方差增加 $\lambda^2$）。
+
+第二步，由一维 Gaussian 乘积核导出 $\mathbb{R}^p$ 中的式 (6.24)。记 $x_0 = (x_{01}, \ldots, x_{0p})^T$、$x_i = (x_{i1}, \ldots, x_{ip})^T$，将 $p$ 个坐标上各自的一维核 $\phi_\lambda$ 相乘并平均：
+\begin{align*}
+\hat{f}_X(x_0)
+&= \frac{1}{N}\sum_{i=1}^{N} \prod_{j=1}^{p} \phi_\lambda(x_{0j} - x_{ij}) \tag*{\small （Gaussian 乘积核定义）} \\
+&= \frac{1}{N}\sum_{i=1}^{N} \prod_{j=1}^{p} \left[\frac{1}{(2\lambda^2\pi)^{1/2}} \exp\!\left(-\frac{(x_{ij} - x_{0j})^2}{2\lambda^2}\right)\right] \tag*{\small （代入 $\phi_\lambda(u) = (2\lambda^2\pi)^{-1/2} e^{-u^2/(2\lambda^2)}$）} \\
+&= \frac{1}{N(2\lambda^2\pi)^{p/2}}\sum_{i=1}^{N} \exp\!\left(-\frac{1}{2\lambda^2}\sum_{j=1}^{p} (x_{ij} - x_{0j})^2\right) \tag*{\small （常因子连乘、指数相加）} \\
+&= \frac{1}{N(2\lambda^2\pi)^{p/2}}\sum_{i=1}^{N} e^{-\frac{1}{2}(\|x_i - x_0\|/\lambda)^2}. \tag*{\small （$\sum_{j=1}^{p}(x_{ij} - x_{0j})^2 = \|x_i - x_0\|^2$，即式 (6.24)）}
+\end{align*}
+上式恰好是 $N$ 个球形多元正态密度 $\phi(x_0; x_i, \lambda^2 \mathbf{I})$ 的等权平均（与 6.8 节混合模型直接对应）。
+
+第三步，推导一维核密度估计 (6.22) 的渐近偏倚与方差（假定 $f_X$ 二阶连续可微，$\mu_2 = \int_{-\infty}^{\infty} t^2 D(t)\,dt < \infty$，$R(D) = \int_{-\infty}^{\infty} D(t)^2\,dt < \infty$，且 $\lambda \to 0$、$N\lambda \to \infty$）。由样本同分布及换元 $u = x_0 - \lambda t$（$du = -\lambda\,dt$，上下限互换消去负号）：
+\begin{align*}
+\mathrm{E}\bigl[\hat{f}_X(x_0)\bigr]
+&= \mathrm{E}\!\left[\frac{1}{\lambda} D\!\left(\frac{|x_0 - X_1|}{\lambda}\right)\right] = \int_{-\infty}^{\infty} \frac{1}{\lambda} D\!\left(\frac{|x_0 - u|}{\lambda}\right) f_X(u)\,du \tag*{\small （$X_1, \ldots, X_N$ 同分布）} \\
+&= \int_{-\infty}^{\infty} D(t)\,f_X(x_0 - \lambda t)\,dt \tag*{\small （换元 $u = x_0 - \lambda t$，$D$ 偶对称）} \\
+&= \int_{-\infty}^{\infty} D(t)\!\left[f_X(x_0) - \lambda t f_X'(x_0) + \frac{\lambda^2 t^2}{2} f_X''(x_0) + o(\lambda^2)\right] dt \tag*{\small （$f_X$ 在 $x_0$ 处二阶 Taylor 展开）} \\
+&= f_X(x_0) + \frac{\lambda^2}{2}\mu_2 f_X''(x_0) + o(\lambda^2). \tag*{\small （$\int D(t)\,dt = 1$、$\int t D(t)\,dt = 0$、$\int t^2 D(t)\,dt = \mu_2$）}
+\end{align*}
+再由样本独立同分布，利用相同的换元计算方差：
+\begin{align*}
+\mathrm{Var}\bigl(\hat{f}_X(x_0)\bigr)
+&= \frac{1}{N}\mathrm{Var}\!\left(\frac{1}{\lambda} D\!\left(\frac{|x_0 - X_1|}{\lambda}\right)\right) \tag*{\small （$N$ 个独立同分布项的均值方差）} \\
+&= \frac{1}{N}\left\{\frac{1}{\lambda^2}\int_{-\infty}^{\infty} D\!\left(\frac{|x_0 - u|}{\lambda}\right)^2 f_X(u)\,du - \Bigl(\mathrm{E}\bigl[\hat{f}_X(x_0)\bigr]\Bigr)^2\right\} \tag*{\small （方差展开为二阶矩减期望平方）} \\
+&= \frac{1}{N\lambda}\int_{-\infty}^{\infty} D(t)^2 f_X(x_0 - \lambda t)\,dt - \frac{1}{N}\bigl[f_X(x_0) + O(\lambda^2)\bigr]^2 \tag*{\small （换元 $u = x_0 - \lambda t$ 并代入期望展开）} \\
+&= \frac{R(D)\,f_X(x_0)}{N\lambda} + O\!\left(\frac{1}{N}\right). \tag*{\small （$\int D(t)^2\,dt = R(D)$，且 $\lambda \to 0$ 时 $\frac{1}{N} = o\bigl(\frac{1}{N\lambda}\bigr)$）}
+\end{align*}
+对 Gaussian 核 $D = \phi$，有 $\mu_2 = 1$、$R(\phi) = \int_{-\infty}^{\infty} \frac{1}{2\pi} e^{-t^2}\,dt = \frac{1}{2\sqrt{\pi}}$；推广到 $\mathbb{R}^p$ 的乘积核 (6.24) 时，方差主项变为 $\frac{f_X(x_0)}{(2\sqrt{\pi})^p N\lambda^p}$，随维数 $p$ 呈指数级恶化。此外，一维情形的相对方差 $\frac{\mathrm{Var}(\hat{f}_X(x_0))}{f_X(x_0)^2} \approx \frac{R(D)}{N\lambda f_X(x_0)}$ 在密度 $f_X(x_0)$ 极小的稀疏尾部急剧放大，这也是 6.6.2 节图 6.14 右图在高收缩压处剧烈波动的原因之一（见该节补充图）。
+\end{supderiv}
+
+\begin{supfig}{核密度估计：计数估计为什么起伏，带宽怎么选}
+\supgraphic[0.98]{S10-kde.pdf}
+数据同图 6.13：南非心脏病数据中 160 名 CHD 患者的收缩压。(a) 式 (6.21) 数宽 15 mmHg 的窗口内有几个点，得到阶梯状的起伏曲线；把这个窗口换成标准差相同（$15/\sqrt{12} = 4.3$）的 Gaussian 核，就是式 (6.22)，曲线变光滑，大的形状不变。(b) 带宽取 2、7.5、20 mmHg。7.5 来自 Silverman 经验法则 $\lambda = 0.9 \min(s, \mathrm{IQR}/1.34)\, n^{-1/5}$（$s$ 为样本标准差），也就是 R 中 \texttt{density()} 的默认带宽 \texttt{bw.nrd0}。底部短线是各个观测，灰色直方图的组距为 4 mmHg。
+\begin{itemize}[leftmargin=1.5em]
+  \item $\lambda = 2$ 时曲线有许多小峰，大多是抽样噪声；$\lambda = 20$ 时主峰被压低、展宽，160 mmHg 附近的小峰消失。在实际使用中，带宽的影响远大于核的形状（对比图 6.2 的三种核）。
+  \item 这份数据的收缩压 97\% 是偶数，记录时按 2 mmHg 取整。带宽小到与取整间隔相当时，估计会在偶数处出现锯齿，那是记录方式造成的，不是血压的真实分布。医学数据常有末位偏好（偏爱以 0 或 5 结尾），带宽应比取整间隔大得多。
+  \item Silverman 法则在分布接近正态时表现好，遇到多峰或明显偏态时往往偏大。另一个常用选择是 Sheather--Jones 法（R 中 \texttt{bw = "SJ"}）。
+\end{itemize}
+\end{supfig}

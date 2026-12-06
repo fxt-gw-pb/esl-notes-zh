@@ -1,0 +1,155 @@
+\subsection{关于 lasso 与相关路径算法的进一步讨论}
+自 LAR 算法发表以来（Efron 等，2004），针对各类不同问题开发正则化路径拟合算法的研究十分活跃。此外，$L_1$ 正则化已自成体系，并在信号处理文献中催生了\term{压缩感知}{compressed sensing}这一领域（Donoho，2006a；Candes，2006）。本节我们讨论若干相关方案以及其他路径算法，首先从 LAR 算法的一个前身谈起。
+
+\subsubsection{增量向前分步回归}
+这里我们介绍另一种类 LAR 算法，这一次聚焦于向前分步回归。有趣的是，理解一种灵活非线性回归过程（boosting）的努力，促成了针对线性模型的新算法（LAR）。在阅读本书第 1 版以及第 16 章的向前分步算法 16.1 时\footnote{在第 1 版中，这是第 10 章的算法 10.4。}，我们的同事 Brad Efron 意识到，在线性模型中可以显式构造出图 3.10 中的分段线性 lasso 路径。这促使他提出了 3.4.4 节的 LAR 过程，以及这里介绍的增量版向前分步回归。
+
+考虑 16.2.1 节（原书第 608 页）\footnote{译注：原书作“16.1 节”；算法 16.1 实际在 16.2.1 节。}提出的向前分步 boosting 算法 16.1 的线性回归版本。它反复将与当前残差最相关变量的系数更新一个小量 $\epsilon$，从而生成系数剖面。算法 3.4 给出了具体步骤。图 3.19（左图）展示了该算法在前列腺癌数据上取步长 $\epsilon = 0.01$ 时的运行过程。若取 $\delta_j = \langle \mathbf{x}_j, \mathbf{r} \rangle$（残差对第 $j$ 个预测变量的最小二乘系数），则恰好就是 3.3.3 节概述的常规向前分步过程（FS）。
+
+\begin{algobox}{算法 3.4}{增量向前分步回归——$\mathrm{FS}_\epsilon$}
+  \begin{enumerate}
+    \item 初始令残差 $\mathbf{r}$ 等于 $\mathbf{y}$，且 $\beta_1, \beta_2, \ldots, \beta_p = 0$。所有预测变量均标准化为零均值和单位范数。
+    \item 找出与 $\mathbf{r}$ 最相关的预测变量 $\mathbf{x}_j$。
+    \item 更新 $\beta_j \leftarrow \beta_j + \delta_j$，其中 $\delta_j = \epsilon \cdot \operatorname{sign}[\langle \mathbf{x}_j, \mathbf{r} \rangle]$，$\epsilon > 0$ 为一个小步长，并令 $\mathbf{r} \leftarrow \mathbf{r} - \delta_j \mathbf{x}_j$。
+    \item 多次重复步骤 2 和步骤 3，直至残差与所有预测变量均不相关。
+  \end{enumerate}
+\end{algobox}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-19.pdf}   % book: Figure 3.19
+  \caption{前列腺癌数据的系数剖面。左图展示步长 $\epsilon = 0.01$ 的增量向前分步回归。右图展示令 $\epsilon \to 0$ 所得的无穷小版本 $\mathrm{FS}_0$。该剖面通过对 LAR 算法 3.2 作修正 3.2b 拟合得到。本例中 $\mathrm{FS}_0$ 剖面是单调的，因而与 lasso 和 LAR 的剖面相同。}
+\end{figure}
+
+这里我们主要关注较小的 $\epsilon$ 值。令 $\epsilon \to 0$ 得到图 3.19 的右图，在本例中它与图 3.10 中的 lasso 路径相同。我们称这一极限过程为\term{无穷小向前分步回归}{infinitesimal forward stagewise regression}，或 $\mathrm{FS}_0$。这一过程在 boosting（第 10 章和第 16 章）这类非线性、自适应方法中发挥重要作用，也是增量向前分步回归中最便于理论分析的版本。由于它与 boosting 之间的联系，Bühlmann 与 Hothorn（2007）将同一过程称为“L2boost”。
+
+\begin{rcheck}[R 复现：图 3.19]
+代码见 \texttt{code/S04\_prostate.R}，数据设定同图 3.17 的 R 复现框。
+\begin{itemize}
+  \item 算法 3.4 说输入标准化为单位\emph{范数}，但图 3.19 的系数是按单位\emph{方差}标准化（用全部 97 例）的输入计的（终点就是表 3.2 的最小二乘系数）。按单位方差标准化、取 $\epsilon=0.01$ 运行，第 213 步开始出现同一个变量来回加减（振荡），此时系数为 $(0.67,\,0.26,\,-0.14,\,0.21,\,0.30,\,-0.27,\,-0.01,\,0.25)$，已接近最小二乘解。
+  \item 最小二乘系数的 $L_1$ 范数为 2.18，每步只走 0.01，所以至少要约 218 步，与图 3.19 左图横轴到 200 多步一致。若真按单位范数标准化，各列要再除以 7.97 到 9.04（训练集各列的范数），系数相应放大 8 倍左右，最小二乘系数的 $L_1$ 范数变为 18.4，同样取 $\epsilon=0.01$ 要到第 1839 步才开始振荡。
+  \item 右图：\texttt{lars} 包的 \texttt{type = "forward.stagewise"}（即算法 3.2b）与 \texttt{type = "lasso"} 在这份数据上得到同样的 9 个结点（含起点和终点），各结点的系数完全相同；终点的 $L_1$ 弧长为 2.18，与图中横轴一致。这正是图注所说的“$\mathrm{FS}_0$ 剖面单调，因而与 lasso、LAR 相同”。
+\end{itemize}
+\end{rcheck}
+
+Efron 最初认为 LAR 算法 3.2 就是 $\mathrm{FS}_0$ 的一种实现，它让每个相关性并列的预测变量都有机会以均衡的方式更新系数，同时保持相关性并列。然而，他随后意识到，LAR 在这些并列预测变量上所作的最小二乘拟合可能导致系数朝与其相关性\emph{相反}的方向移动，而这在算法 3.4 中是不可能发生的。对 LAR 算法作如下修正即可实现 $\mathrm{FS}_0$：
+
+\begin{algobox}{算法 3.2b}{最小角回归：$\mathrm{FS}_0$ 修正}
+  \begin{enumerate}[start=4]
+    \item 通过求解如下约束最小二乘问题来确定新方向
+    \[
+      \min_{b} \|\mathbf{r} - \mathbf{X}_{\mathcal{A}} b\|_2^2 \quad \text{满足} \quad b_j s_j \ge 0,\; j \in \mathcal{A},
+    \]
+    其中 $s_j$ 是 $\langle \mathbf{x}_j, \mathbf{r} \rangle$ 的符号。
+  \end{enumerate}
+\end{algobox}
+
+这一修正相当于作一次非负最小二乘拟合，使系数的符号与相关性的符号保持一致。可以证明，对于相关性并列最大的变量，这实现了无穷小“更新轮次”的最优均衡（Hastie 等，2007）。与 lasso 一样，整条 $\mathrm{FS}_0$ 路径都可以通过 LAR 算法非常高效地计算出来。
+
+作为这些结果的推论，若 LAR 剖面是单调不增或单调不减的（如图 3.19 所示），则三种方法——LAR、lasso 和 $\mathrm{FS}_0$——会给出相同的剖面。若剖面不单调但不穿过零轴，则 LAR 与 lasso 相同。
+
+\begin{supfig}{三条路径何时不同}
+图 3.19 的 prostate 数据恰好使三种方法的剖面相同。换一个模拟例子（$N=40$，4 个相关输入，代码 \texttt{code/supfig\_S04.py}），横轴都用 $L_1$ 弧长。
+$X_2$（粗线）先进入、取负值，随后被其他变量“挤”回零点。LAR 让它直接穿过零变成正值；lasso 在它到达零时把它移出活跃集，过一段再放回来；$\mathrm{FS}_0$ 不允许系数朝与相关性相反的方向走，于是把它“冻结”在原处，直到它与残差的相关性变为正、并且绝对值重新追上当前最大的那几个变量，才让它增加。三条路径的终点都是最小二乘解。
+右图的细阶梯是步长 $\epsilon=0.25$ 的 $\mathrm{FS}_\epsilon$，$\epsilon$ 越小越贴近 $\mathrm{FS}_0$。
+\supgraphic[0.98]{S04-lar-lasso-fs0.pdf}
+\end{supfig}
+
+既然 $\mathrm{FS}_0$ 与 lasso 不同，很自然会问它是否优化了某个准则。答案比 lasso 更为复杂：$\mathrm{FS}_0$ 的系数剖面是一个微分方程的解。lasso 在系数向量 $\beta$ 的 $L_1$ 范数每增加一个单位时，使残差平方和的下降达到最优；而 $\mathrm{FS}_0$ 则是在沿系数路径行进的 $L_1$ 弧长每增加一个单位时达到最优。因此，它的系数路径不易过于频繁地改变方向。
+
+\begin{supderiv}[补充推导（选读）：$\mathrm{FS}_0$ 修正（算法 3.2b）与单位 $L_1$ 弧长最优性的推导]
+考虑增量向前分步回归（算法 3.4）中某个时刻：当前残差为 $\mathbf{r}$，与残差绝对内积并列最大的活跃变量集合为 $\mathcal{A} = \{j : |\langle \mathbf{x}_j, \mathbf{r}\rangle| = \gamma\}$（$\gamma > 0$），对应符号 $s_j = \mathrm{sign}(\langle \mathbf{x}_j, \mathbf{r}\rangle) \in \{-1, 1\}$，非活跃变量满足 $|\langle \mathbf{x}_k, \mathbf{r}\rangle| < \gamma$。为简化记号，定义符号对齐后的列向量 $\tilde{\mathbf{x}}_j = s_j \mathbf{x}_j$ 并排成矩阵 $\tilde{\mathbf{X}}_{\mathcal{A}}$，则 $\tilde{\mathbf{X}}_{\mathcal{A}}^T \mathbf{r} = \gamma \mathbf{1}_{\mathcal{A}}$（$\mathbf{1}_{\mathcal{A}}$ 为全 $1$ 向量）。
+
+第一步，将 $\epsilon \to 0$ 时的单位 $L_1$ 弧长最优性写为二次优化问题。在算法 3.4 中，每次微小更新都只能给某个 $j \in \mathcal{A}$ 施加与 $s_j$ 同号的增量 $\epsilon s_j$。设在 $K$ 次微步中（总 $L_1$ 弧长增量为 $\Delta L = K\epsilon > 0$），分配给变量 $j \in \mathcal{A}$ 的步数比例为 $w_j \ge 0$（$\sum_{j \in \mathcal{A}} w_j = 1$），则系数变化为 $\Delta \beta_j = \Delta L \cdot (s_j w_j)$，对应的拟合增量向量为 $\Delta L \cdot \tilde{\mathbf{X}}_{\mathcal{A}} w$。展开更新后的残差平方和：
+\begin{align*}
+\|\mathbf{r} - \Delta L \cdot \tilde{\mathbf{X}}_{\mathcal{A}} w\|_2^2
+&= \|\mathbf{r}\|_2^2 - 2\Delta L\, w^T (\tilde{\mathbf{X}}_{\mathcal{A}}^T \mathbf{r}) + (\Delta L)^2 \|\tilde{\mathbf{X}}_{\mathcal{A}} w\|_2^2 \tag*{\small （欧氏范数平方展开）} \\
+&= \|\mathbf{r}\|_2^2 - 2\gamma \Delta L\, (\mathbf{1}_{\mathcal{A}}^T w) + (\Delta L)^2 \|\tilde{\mathbf{X}}_{\mathcal{A}} w\|_2^2 \tag*{\small （代入 $\tilde{\mathbf{X}}_{\mathcal{A}}^T \mathbf{r} = \gamma \mathbf{1}_{\mathcal{A}}$）} \\
+&= \|\mathbf{r}\|_2^2 - 2\gamma \Delta L + (\Delta L)^2 \|\tilde{\mathbf{X}}_{\mathcal{A}} w\|_2^2. \tag*{\small （$\mathbf{1}_{\mathcal{A}}^T w = \sum_{j \in \mathcal{A}} w_j = 1$）}
+\end{align*}
+一阶下降项 $-2\gamma\Delta L$ 对所有可行分配比例 $w$ 完全相同，因此单位 $L_1$ 弧长下使残差平方和下降最快等价于极小化二阶项：
+\[
+\min_{w} \frac{1}{2}\|\tilde{\mathbf{X}}_{\mathcal{A}} w\|_2^2 \qquad \text{subject to } w_j \ge 0,\ \mathbf{1}_{\mathcal{A}}^T w = 1.
+\]
+构造 Lagrange 函数 $\frac{1}{2}\|\tilde{\mathbf{X}}_{\mathcal{A}} w\|_2^2 - \mu(\mathbf{1}_{\mathcal{A}}^T w - 1) - \eta^T w$（乘子 $\eta_j \ge 0$），其 KKT 条件为：
+\begin{align*}
+\tilde{\mathbf{X}}_{\mathcal{A}}^T \tilde{\mathbf{X}}_{\mathcal{A}} w &= \mu \mathbf{1}_{\mathcal{A}} + \eta, \tag*{\small （对 $w$ 求导置零）} \\
+\eta_j \ge 0,\quad w_j \ge 0,\quad \eta_j w_j &= 0 \quad (j \in \mathcal{A}). \tag*{\small （非负性与互补松弛）}
+\end{align*}
+两端左乘 $w^T$ 并利用 $w^T\eta = 0$ 与 $w^T\mathbf{1}_{\mathcal{A}} = 1$，得 $\mu = \|\tilde{\mathbf{X}}_{\mathcal{A}} w\|_2^2$（假定 $\mu > 0$，即原点不在 $\{\tilde{\mathbf{x}}_j : j \in \mathcal{A}\}$ 的凸包内）。
+
+第二步，证明算法 3.2b 的非负最小二乘解与 $w$ 严格成正比。在算法 3.2b 中令 $\tilde{b}_j = b_j s_j$，约束 $b_j s_j \ge 0$ 化为 $\tilde{b}_j \ge 0$，且 $\mathbf{X}_{\mathcal{A}} b = \tilde{\mathbf{X}}_{\mathcal{A}}\tilde{b}$，问题写为 $\min_{\tilde{b} \ge 0} \frac{1}{2}\|\mathbf{r} - \tilde{\mathbf{X}}_{\mathcal{A}}\tilde{b}\|_2^2$。其 KKT 条件（乘子 $\tilde{\eta}_j \ge 0$）为：
+\begin{align*}
+\tilde{\mathbf{X}}_{\mathcal{A}}^T (\tilde{\mathbf{X}}_{\mathcal{A}}\tilde{b} - \mathbf{r}) &= \tilde{\eta}, \tag*{\small （对 $\tilde{b}$ 求导置零）} \\
+\tilde{\mathbf{X}}_{\mathcal{A}}^T \tilde{\mathbf{X}}_{\mathcal{A}}\tilde{b} &= \gamma \mathbf{1}_{\mathcal{A}} + \tilde{\eta}, \tag*{\small （代入 $\tilde{\mathbf{X}}_{\mathcal{A}}^T\mathbf{r} = \gamma\mathbf{1}_{\mathcal{A}}$）} \\
+\tilde{\eta}_j \ge 0,\quad \tilde{b}_j \ge 0,\quad \tilde{\eta}_j \tilde{b}_j &= 0 \quad (j \in \mathcal{A}). \tag*{\small （非负性与互补松弛）}
+\end{align*}
+令 $\tilde{b} = (\gamma/\mu) w$、$\tilde{\eta} = (\gamma/\mu)\eta$，两组 KKT 条件完全重合。
+
+这一对应关系还直接给出两点推论：其一，沿方向 $b$ 前进微步 $\alpha > 0$ 后，新残差内积为 $\tilde{\mathbf{X}}_{\mathcal{A}}^T(\mathbf{r} - \alpha \tilde{\mathbf{X}}_{\mathcal{A}}\tilde{b}) = \gamma(1 - \alpha)\mathbf{1}_{\mathcal{A}} - \alpha\tilde{\eta}$，所有实际更新的变量（$\tilde{b}_j > 0 \Rightarrow \tilde{\eta}_j = 0$）内积以相同速率下降而保持并列，被非负约束卡住的变量（$\tilde{b}_j = 0, \tilde{\eta}_j > 0$）内积下降更快，随即脱离最大相关集合；其二，若无约束 LAR 方向 $\delta = (\mathbf{X}_{\mathcal{A}}^T\mathbf{X}_{\mathcal{A}})^{-1}\mathbf{X}_{\mathcal{A}}^T\mathbf{r}$ 已满足 $\delta_j s_j \ge 0$（系数路径单调），则算法 3.2b 的非负约束不起作用（$b = \delta$），故此时 LAR、lasso 与 $\mathrm{FS}_0$ 的路径完全一致。
+\end{supderiv}
+
+$\mathrm{FS}_0$ 比 lasso 受到更强的约束，事实上可视为 lasso 的单调版本；原书第 614 页的图 16.3 给出了一个非常鲜明的例子。在 $p \gg N$ 的情形下，$\mathrm{FS}_0$ 可能很有用，此时它的系数剖面要平滑得多，因而方差比 lasso 更小。关于 $\mathrm{FS}_0$ 的更多细节见 16.2.3 节和 Hastie 等（2007）。图 3.16 中也包含了 $\mathrm{FS}_0$，其表现与 lasso 非常相似。
+
+\subsubsection{分段线性路径算法}
+最小角回归过程利用了 lasso 解路径的分段线性性质。这启发人们针对其他正则化问题提出了类似的“路径算法”。假设我们求解
+\begin{equation}
+  \hat{\beta}(\lambda) = \operatorname{argmin}_\beta [R(\beta) + \lambda J(\beta)], \tag{3.76}
+\end{equation}
+其中
+\begin{equation}
+  R(\beta) = \sum_{i=1}^{N} L\left(y_i, \beta_0 + \sum_{j=1}^{p} x_{ij}\beta_j\right), \tag{3.77}
+\end{equation}
+且损失函数 $L$ 与惩罚函数 $J$ 均为凸函数。那么，解路径 $\hat{\beta}(\lambda)$ 为分段线性的充分条件如下（Rosset 与 Zhu，2007）：
+\begin{enumerate}
+  \item $R$ 作为 $\beta$ 的函数是二次或分段二次的，且
+  \item $J$ 关于 $\beta$ 是分段线性的。
+\end{enumerate}
+这也意味着（原则上）解路径可以高效计算。例子包括平方误差损失与绝对误差损失、“Huber 化”损失，以及对 $\beta$ 的 $L_1, L_\infty$ 惩罚。另一个例子是支持向量机中使用的“合页损失”函数。在那里，损失是分段线性的，而惩罚是二次的。有趣的是，这在\emph{对偶空间}中导出了一个分段线性路径算法；更多细节见 12.3.5 节。
+
+\subsubsection{Dantzig 选择器}
+Candes 与 Tao（2007）提出了如下准则：
+\begin{equation}
+  \min\nolimits_\beta \|\beta\|_1 \quad \text{满足} \quad \|\mathbf{X}^T(\mathbf{y} - \mathbf{X}\beta)\|_\infty \le s. \tag{3.78}
+\end{equation}
+他们将该解称为\term{Dantzig 选择器}{Dantzig selector}（DS）。它也可以等价地写成
+\begin{equation}
+  \min\nolimits_\beta \|\mathbf{X}^T(\mathbf{y} - \mathbf{X}\beta)\|_\infty \quad \text{满足} \quad \|\beta\|_1 \le t. \tag{3.79}
+\end{equation}
+这里 $\|\cdot\|_\infty$ 表示 $L_\infty$ 范数，即向量各分量绝对值的最大值。写成这种形式后，它与 lasso 很相似，只是将平方误差损失替换为其梯度的最大绝对值。注意到当 $t$ 增大时，若 $N > p$，两种过程都会给出最小二乘解。若 $p \ge N$，两者都会给出具有最小 $L_1$ 范数的最小二乘解。然而，对于较小的 $t$ 值，DS 过程产生的解路径与 lasso 不同。
+
+Candes 与 Tao（2007）证明，DS 的求解是一个线性规划问题；因此命名为 Dantzig 选择器，以纪念已故的线性规划单纯形法发明者 George Dantzig。他们还证明了该方法若干有趣的数学性质，涉及其恢复潜在稀疏系数向量的能力。如 Bickel 等（2008）随后所证，这些相同的性质对 lasso 同样成立。
+
+遗憾的是，DS 方法的运行性质有些不尽如人意。该方法在思路上与 lasso 很相似，尤其是当我们考察 lasso 的驻点条件 (3.58) 时。与 LAR 算法一样，lasso 使活跃集中的所有变量与当前残差保持相同的内积（及相关性），并移动这些变量的系数以最优地减小残差平方和。在此过程中，这一共同的相关性单调递减（习题 3.23），并且在任何时刻都大于非活跃变量的相关性。Dantzig 选择器则试图最小化当前残差与所有预测变量之间的最大内积。因此它能达到比 lasso 更小的最大值，但在此过程中可能出现一种奇怪的现象。如果活跃集的大小为 $m$，那么将会有 $m$ 个变量在最大相关性上并列。然而，这些变量未必与活跃集重合！因此，它可能将某个变量纳入模型，而该变量与当前残差的相关性却小于某些未入选变量（Efron 等，2007）。这显得很不合理，也可能是其预测精度有时较差的原因。Efron 等（2007）还表明，随着正则化参数 $s$ 的变化，DS 可能产生极不规则的系数路径。
+
+\begin{supderiv}[补充推导：Dantzig 选择器式 (3.78)--(3.79) 的线性规划改写及与 lasso 的上界比较]
+先说明式 (3.78)--(3.79) 中 $\mathbf{X}^T(\mathbf{y} - \mathbf{X}\beta)$ 的梯度含义。平方误差损失 $\frac{1}{2}\|\mathbf{y} - \mathbf{X}\beta\|_2^2$ 对 $\beta$ 的梯度为 $-\mathbf{X}^T(\mathbf{y} - \mathbf{X}\beta)$，因此 $\|\mathbf{X}^T(\mathbf{y} - \mathbf{X}\beta)\|_\infty = \max_{1 \le j \le p} |\mathbf{x}_j^T(\mathbf{y} - \mathbf{X}\beta)|$ 即该梯度的最大绝对分量。
+
+第一步，将式 (3.78) 与 (3.79) 改写为线性规划。引入辅助非负变量 $u = (u_1, \ldots, u_p)^T \in \mathbb{R}^p$，用线性不等式 $-u_j \le \beta_j \le u_j$ 等价刻画 $|\beta_j| \le u_j$（在极小化 $\sum_{j=1}^p u_j$ 时必在最优点达到 $u_j = |\beta_j|$），并将 $L_\infty$ 范数约束逐分量拆成 $2p$ 条线性不等式：
+\begin{align*}
+\|\mathbf{X}^T(\mathbf{y} - \mathbf{X}\beta)\|_\infty \le s
+&\iff -s \le \mathbf{x}_j^T\mathbf{y} - \mathbf{x}_j^T\mathbf{X}\beta \le s \quad (j = 1, \ldots, p). \tag*{\small （$L_\infty$ 范数定义）}
+\end{align*}
+于是式 (3.78) 等价于关于 $(\beta, u) \in \mathbb{R}^{2p}$ 的线性规划：
+\[
+\min_{\beta,\, u} \sum_{j=1}^{p} u_j \qquad
+\text{subject to } -u_j \le \beta_j \le u_j,\quad -s \le \mathbf{x}_j^T(\mathbf{y} - \mathbf{X}\beta) \le s \quad (j = 1, \ldots, p).
+\]
+同理，在式 (3.79) 中引入标量变量 $s \ge 0$ 作为目标函数，即得关于 $(\beta, u, s)$ 的线性规划：
+\[
+\min_{\beta,\, u,\, s} s \qquad
+\text{subject to } -u_j \le \beta_j \le u_j,\quad \sum_{j=1}^{p} u_j \le t,\quad -s \le \mathbf{x}_j^T(\mathbf{y} - \mathbf{X}\beta) \le s.
+\]
+两问题的目标函数与全部约束均为线性函数，可用单纯形法等线性规划算法求解。
+
+第二步，比较 Dantzig 选择器与 lasso 的最大内积上界。设 $\hat{\beta}^{\mathrm{lasso}}(\lambda)$ 为式 (3.57) 的 lasso 解，由其驻点条件式 (3.58)--(3.59) 知：
+\begin{align*}
+|\mathbf{x}_j^T(\mathbf{y} - \mathbf{X}\hat{\beta}^{\mathrm{lasso}}(\lambda))| &= \lambda \quad (\hat{\beta}_j^{\mathrm{lasso}}(\lambda) \neq 0), \tag*{\small （活跃变量，式 (3.58)）} \\
+|\mathbf{x}_k^T(\mathbf{y} - \mathbf{X}\hat{\beta}^{\mathrm{lasso}}(\lambda))| &\le \lambda \quad (\hat{\beta}_k^{\mathrm{lasso}}(\lambda) = 0), \tag*{\small （非活跃变量，式 (3.59)）}
+\end{align*}
+合并即得 $\|\mathbf{X}^T(\mathbf{y} - \mathbf{X}\hat{\beta}^{\mathrm{lasso}}(\lambda))\|_\infty \le \lambda$。这意味着 $\hat{\beta}^{\mathrm{lasso}}(\lambda)$ 恒为式 (3.78)（取 $s = \lambda$）的可行解，从而对式 (3.78) 的最优解 $\hat{\beta}^{\mathrm{DS}}(\lambda)$ 有 $\|\hat{\beta}^{\mathrm{DS}}(\lambda)\|_1 \le \|\hat{\beta}^{\mathrm{lasso}}(\lambda)\|_1$；对称地，在式 (3.79) 中取 $t = \|\hat{\beta}^{\mathrm{lasso}}(\lambda)\|_1$ 时，$\hat{\beta}^{\mathrm{lasso}}(\lambda)$ 同样可行，因此 Dantzig 选择器解满足
+\[
+\|\mathbf{X}^T(\mathbf{y} - \mathbf{X}\hat{\beta}^{\mathrm{DS}}(t))\|_\infty \le \|\mathbf{X}^T(\mathbf{y} - \mathbf{X}\hat{\beta}^{\mathrm{lasso}}(\lambda))\|_\infty \le \lambda,
+\]
+这正是正文所说“它能达到比 lasso 更小的最大值”的来源。此外，当式 (3.79) 中 $t$ 充分大（对应 $s = 0$）时，约束化为正规方程 $\mathbf{X}^T(\mathbf{y} - \mathbf{X}\beta) = 0$：若 $N > p$ 且 $\mathbf{X}$ 列满秩（原书此处印作 $N<p$，本讲义改为 $N>p$），则有唯一最小二乘解；若 $p \ge N$，则存在无穷多零训练误差解，两者均选出其中 $L_1$ 范数最小者。
+\end{supderiv}

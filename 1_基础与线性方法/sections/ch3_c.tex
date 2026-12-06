@@ -1,0 +1,171 @@
+\subsubsection{从简单单变量回归到多重回归}
+
+含有 $p > 1$ 个输入的线性模型 (3.1) 称为\term{多重线性回归模型}{multiple linear regression model}。正如我们在本节中所说明的，该模型的最小二乘估计 (3.6) 最适合通过 $p = 1$ 的\term{单变量}{univariate}线性模型估计来理解。
+
+首先假设我们有一个无截距的单变量模型，即
+\begin{equation}
+  Y = X\beta + \varepsilon. \tag{3.23}
+\end{equation}
+最小二乘估计与残差为
+\begin{equation}
+\begin{aligned}
+  \hat{\beta} &= \frac{\sum_1^N x_i y_i}{\sum_1^N x_i^2}, \\
+  r_i &= y_i - x_i \hat{\beta}.
+\end{aligned}
+\tag{3.24}
+\end{equation}
+采用便捷的向量记号，我们令 $\mathbf{y} = (y_1, \ldots, y_N)^T$、$\mathbf{x} = (x_1, \ldots, x_N)^T$，并定义
+\begin{align}
+  \langle \mathbf{x}, \mathbf{y} \rangle &= \sum_{i=1}^{N} x_i y_i, \notag \\
+  &= \mathbf{x}^T \mathbf{y}, \tag{3.25}
+\end{align}
+即 $\mathbf{x}$ 与 $\mathbf{y}$ 之间的\term{内积}{inner product}。\footnote{内积记号提示了线性回归向不同度量空间以及概率空间的推广。}于是我们可以写成
+\begin{equation}
+\begin{aligned}
+  \hat{\beta} &= \frac{\langle \mathbf{x}, \mathbf{y} \rangle}{\langle \mathbf{x}, \mathbf{x} \rangle}, \\
+  \mathbf{r} &= \mathbf{y} - \mathbf{x}\hat{\beta}.
+\end{aligned}
+\tag{3.26}
+\end{equation}
+正如我们将看到的，这种简单单变量回归构成了多重线性回归的基本构件。接下来假设输入 $\mathbf{x}_1, \mathbf{x}_2, \ldots, \mathbf{x}_p$（数据矩阵 $\mathbf{X}$ 的各列）彼此正交，即对所有 $j \ne k$ 均有 $\langle \mathbf{x}_j, \mathbf{x}_k \rangle = 0$。于是容易验证，多重最小二乘估计 $\hat{\beta}_j$ 等于 $\langle \mathbf{x}_j, \mathbf{y} \rangle / \langle \mathbf{x}_j, \mathbf{x}_j \rangle$——即单变量估计。换言之，当输入彼此正交时，它们在模型中互不影响对方的参数估计。
+
+正交输入最常出现在平衡的设计试验中（其中通过设计强制保证正交性），而在观察性数据中几乎从未出现。因此，为了进一步推进这一思路，我们必须对它们作正交化。接下来假设我们有一个截距和单个输入 $\mathbf{x}$。此时 $\mathbf{x}$ 的最小二乘系数具有如下形式：
+\begin{equation}
+  \hat{\beta}_1 = \frac{\langle \mathbf{x} - \bar{x}\mathbf{1}, \mathbf{y} \rangle}{\langle \mathbf{x} - \bar{x}\mathbf{1}, \mathbf{x} - \bar{x}\mathbf{1} \rangle}, \tag{3.27}
+\end{equation}
+其中 $\bar{x} = \sum_i x_i / N$，$\mathbf{1} = \mathbf{x}_0$ 为由 $N$ 个 $1$ 构成的向量。我们可以将估计 (3.27) 视作两次应用简单回归 (3.26) 的结果，具体步骤为：
+\begin{enumerate}
+  \item 将 $\mathbf{x}$ 对 $\mathbf{1}$ 回归，得到残差 $\mathbf{z} = \mathbf{x} - \bar{x}\mathbf{1}$；
+  \item 将 $\mathbf{y}$ 对残差 $\mathbf{z}$ 回归，得到系数 $\hat{\beta}_1$。
+\end{enumerate}
+在这一过程中，“将 $\mathbf{b}$ 对 $\mathbf{a}$ 回归”是指以 $\mathbf{b}$ 对 $\mathbf{a}$ 作无截距的简单单变量回归，得到系数 $\hat{\gamma} = \langle \mathbf{a}, \mathbf{b} \rangle / \langle \mathbf{a}, \mathbf{a} \rangle$ 和残差向量 $\mathbf{b} - \hat{\gamma}\mathbf{a}$。我们称 $\mathbf{b}$ 经 $\mathbf{a}$ 调整，或称 $\mathbf{b}$ 关于 $\mathbf{a}$“正交化”。
+
+第 1 步将 $\mathbf{x}$ 关于 $\mathbf{x}_0 = \mathbf{1}$ 正交化。第 2 步则只是利用正交预测变量 $\mathbf{1}$ 和 $\mathbf{z}$ 作简单单变量回归。图 3.4 展示了两个一般输入 $\mathbf{x}_1$ 和 $\mathbf{x}_2$ 的这一过程。正交化不会改变由 $\mathbf{x}_1$ 和 $\mathbf{x}_2$ 张成的子空间，只是生成了一组表示该子空间的正交基。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-4.pdf}   % book: Figure 3.4
+  \caption{基于输入正交化的最小二乘回归。将向量 $\mathbf{x}_2$ 对向量 $\mathbf{x}_1$ 回归，得到残差向量 $\mathbf{z}$。将 $\mathbf{y}$ 对 $\mathbf{z}$ 回归，给出 $\mathbf{x}_2$ 的多重回归系数。将 $\mathbf{y}$ 分别在 $\mathbf{x}_1$ 和 $\mathbf{z}$ 上的投影相加，得到最小二乘拟合 $\hat{\mathbf{y}}$。}
+\end{figure}
+
+这一做法可推广至 $p$ 个输入的情形，如算法 3.1 所示。注意到第 2 步中的输入 $\mathbf{z}_0, \ldots, \mathbf{z}_{j-1}$ 彼此正交，因此那里计算出的简单回归系数实际上也是多重回归系数。
+
+\begin{algobox}{算法 3.1}{逐次正交化回归}
+\begin{enumerate}
+  \item 初始化 $\mathbf{z}_0 = \mathbf{x}_0 = \mathbf{1}$。
+  \item 对 $j = 1, 2, \ldots, p$：
+  \begin{itemize}[label={}, leftmargin=1.5em, topsep=2pt]
+    \item 将 $\mathbf{x}_j$ 对 $\mathbf{z}_0, \mathbf{z}_1, \ldots, \mathbf{z}_{j-1}$ 回归，得到系数 $\hat{\gamma}_{\ell j} = \langle \mathbf{z}_\ell, \mathbf{x}_j \rangle / \langle \mathbf{z}_\ell, \mathbf{z}_\ell \rangle$（$\ell = 0, \ldots, j - 1$）以及残差向量 $\mathbf{z}_j = \mathbf{x}_j - \sum_{k=0}^{j-1} \hat{\gamma}_{kj} \mathbf{z}_k$。
+  \end{itemize}
+  \item 将 $\mathbf{y}$ 对残差 $\mathbf{z}_p$ 回归，得到估计值 $\hat{\beta}_p$。
+\end{enumerate}
+\end{algobox}
+
+该算法的结果为
+\begin{equation}
+  \hat{\beta}_p = \frac{\langle \mathbf{z}_p, \mathbf{y} \rangle}{\langle \mathbf{z}_p, \mathbf{z}_p \rangle}. \tag{3.28}
+\end{equation}
+移项整理第 2 步中的残差表达式，我们可以看出每个 $\mathbf{x}_j$ 都是 $\mathbf{z}_k$（$k \le j$）的线性组合。由于所有 $\mathbf{z}_j$ 彼此正交，它们构成了 $\mathbf{X}$ 列空间的一组基，因此最小二乘向该子空间的投影就是 $\hat{\mathbf{y}}$。由于只有 $\mathbf{z}_p$ 包含 $\mathbf{x}_p$（且系数为 $1$），我们看出系数 (3.28) 确实是 $\mathbf{y}$ 对 $\mathbf{x}_p$ 的多重回归系数。这一关键结果揭示了多重回归中相关输入的影响。此外，注意到通过重新排列各 $\mathbf{x}_j$ 的顺序，其中任意一个都可以排在最后一位，且类似的结论同样成立。因此更一般地说，我们已证明第 $j$ 个多重回归系数就是 $\mathbf{y}$ 对 $\mathbf{x}_{j \cdot 012 \ldots (j-1)(j+1)\ldots p}$ 的单变量回归系数，后者是将 $\mathbf{x}_j$ 对 $\mathbf{x}_0, \mathbf{x}_1, \ldots, \mathbf{x}_{j-1}, \mathbf{x}_{j+1}, \ldots, \mathbf{x}_p$ 回归后所得的残差：
+\begin{quote}
+  \emph{多重回归系数 $\hat{\beta}_j$ 表示在 $\mathbf{x}_j$ 经 $\mathbf{x}_0, \mathbf{x}_1, \ldots, \mathbf{x}_{j-1}, \mathbf{x}_{j+1}, \ldots, \mathbf{x}_p$ 调整之后，$\mathbf{x}_j$ 对 $\mathbf{y}$ 的额外贡献。}
+\end{quote}
+
+如果 $\mathbf{x}_p$ 与其他某些 $\mathbf{x}_k$ 高度相关，残差向量 $\mathbf{z}_p$ 就会接近零，而由式 (3.28) 得到的系数 $\hat{\beta}_p$ 将非常不稳定。对于该相关变量集合中的所有变量，情况都是如此。在这类情形下，所有 $Z$ 分数（如表 3.2 所示）可能都很小——该集合中的任意单个变量都可以删去——但我们却不能将它们全部删去。由式 (3.28)，我们还可以得到式 (3.8) 所给方差的另一种公式，
+\begin{equation}
+  \mathrm{Var}(\hat{\beta}_p) = \frac{\sigma^2}{\langle \mathbf{z}_p, \mathbf{z}_p \rangle} = \frac{\sigma^2}{\|\mathbf{z}_p\|^2}. \tag{3.29}
+\end{equation}
+换言之，我们估计 $\beta_p$ 的精度取决于残差向量 $\mathbf{z}_p$ 的长度；它代表了 $\mathbf{x}_p$ 中有多少部分无法被其他 $\mathbf{x}_k$ 解释。
+
+\begin{supderiv}[补充推导：逐步正交化算法 3.1 给出偏回归系数 (3.28) 与方差 (3.29)]
+假定 $\mathbf{X} = [\mathbf{x}_0, \mathbf{x}_1, \dots, \mathbf{x}_p]$ 列满秩，从而每步残差 $\mathbf{z}_j \neq 0$（$j = 0, 1, \dots, p$）。
+
+第一步，用数学归纳法证明算法 3.1 产生的 $\mathbf{z}_0, \dots, \mathbf{z}_p$ 两两正交，且对每个 $j$ 满足 $\mathrm{span}(\mathbf{z}_0, \dots, \mathbf{z}_j) = \mathrm{span}(\mathbf{x}_0, \dots, \mathbf{x}_j)$。当 $j = 0$ 时，$\mathbf{z}_0 = \mathbf{x}_0 = \mathbf{1}$，两条件直接成立。假定前 $j$ 个向量 $\mathbf{z}_0, \dots, \mathbf{z}_{j-1}$ 两两正交且张成 $\mathrm{span}(\mathbf{x}_0, \dots, \mathbf{x}_{j-1})$。对任意 $\ell \in \{0, \dots, j - 1\}$，计算 $\mathbf{z}_\ell$ 与 $\mathbf{z}_j = \mathbf{x}_j - \sum_{k=0}^{j-1} \hat{\gamma}_{kj}\mathbf{z}_k$ 的内积：
+\begin{align*}
+\langle \mathbf{z}_\ell, \mathbf{z}_j \rangle
+&= \langle \mathbf{z}_\ell, \mathbf{x}_j \rangle - \sum_{k=0}^{j-1} \hat{\gamma}_{kj}\langle \mathbf{z}_\ell, \mathbf{z}_k \rangle \tag*{\small （内积的线性性）} \\
+&= \langle \mathbf{z}_\ell, \mathbf{x}_j \rangle - \hat{\gamma}_{\ell j}\langle \mathbf{z}_\ell, \mathbf{z}_\ell \rangle \tag*{\small （归纳假设：仅 $k = \ell$ 一项非零）} \\
+&= \langle \mathbf{z}_\ell, \mathbf{x}_j \rangle - \frac{\langle \mathbf{z}_\ell, \mathbf{x}_j \rangle}{\langle \mathbf{z}_\ell, \mathbf{z}_\ell \rangle}\langle \mathbf{z}_\ell, \mathbf{z}_\ell \rangle = 0. \tag*{\small （代入算法 3.1 中 $\hat{\gamma}_{\ell j}$ 的定义）}
+\end{align*}
+故 $\mathbf{z}_j$ 与 $\mathbf{z}_0, \dots, \mathbf{z}_{j-1}$ 均正交。又由 $\mathbf{x}_j = \mathbf{z}_j + \sum_{k=0}^{j-1} \hat{\gamma}_{kj}\mathbf{z}_k$，可得 $\mathrm{span}(\mathbf{z}_0, \dots, \mathbf{z}_j) = \mathrm{span}(\mathbf{x}_0, \dots, \mathbf{x}_j)$，归纳完成。特别地，取 $j = p$ 时：
+\begin{itemize}
+  \item 对每个 $j < p$，因 $\mathbf{x}_j \in \mathrm{span}(\mathbf{z}_0, \dots, \mathbf{z}_{p-1})$ 而 $\mathbf{z}_p$ 与 $\mathbf{z}_0, \dots, \mathbf{z}_{p-1}$ 均正交，故 $\langle \mathbf{z}_p, \mathbf{x}_j \rangle = 0$；
+  \item 对 $j = p$，由 $\mathbf{x}_p = \mathbf{z}_p + \sum_{k=0}^{p-1} \hat{\gamma}_{kp}\mathbf{z}_k$ 与正交性，得 $\langle \mathbf{z}_p, \mathbf{x}_p \rangle = \langle \mathbf{z}_p, \mathbf{z}_p \rangle$。
+\end{itemize}
+
+第二步，推导式 (3.28)。多重最小二乘估计 $\hat{\beta} = (\hat{\beta}_0, \dots, \hat{\beta}_p)^T$ 满足正规方程 (3.5)，即残差向量 $\mathbf{y} - \mathbf{X}\hat{\beta}$ 与 $\mathbf{X}$ 列空间中的任一向量正交。因为 $\mathbf{z}_p \in \mathrm{span}(\mathbf{z}_0, \dots, \mathbf{z}_p) = \mathrm{span}(\mathbf{x}_0, \dots, \mathbf{x}_p)$，将 $\mathbf{X}\hat{\beta} = \sum_{j=0}^{p} \mathbf{x}_j\hat{\beta}_j$ 代入内积 $\langle \mathbf{z}_p, \mathbf{y} - \mathbf{X}\hat{\beta} \rangle = 0$：
+\begin{align*}
+0
+&= \langle \mathbf{z}_p, \mathbf{y} - \mathbf{X}\hat{\beta} \rangle \tag*{\small （$\mathbf{z}_p$ 在 $\mathbf{X}$ 列空间内与正规方程 (3.5)）} \\
+&= \langle \mathbf{z}_p, \mathbf{y} \rangle - \sum_{j=0}^{p-1} \langle \mathbf{z}_p, \mathbf{x}_j \rangle \hat{\beta}_j - \langle \mathbf{z}_p, \mathbf{x}_p \rangle \hat{\beta}_p \tag*{\small （内积的线性性）} \\
+&= \langle \mathbf{z}_p, \mathbf{y} \rangle - \langle \mathbf{z}_p, \mathbf{z}_p \rangle \hat{\beta}_p. \tag*{\small （$\langle \mathbf{z}_p, \mathbf{x}_j \rangle = 0\ (j < p)$ 且 $\langle \mathbf{z}_p, \mathbf{x}_p \rangle = \langle \mathbf{z}_p, \mathbf{z}_p \rangle$）}
+\end{align*}
+移项并除以 $\langle \mathbf{z}_p, \mathbf{z}_p \rangle > 0$，即得式 (3.28)：$\hat{\beta}_p = \langle \mathbf{z}_p, \mathbf{y} \rangle/\langle \mathbf{z}_p, \mathbf{z}_p \rangle$。（当 $p = 1$ 时，$\mathbf{z}_0 = \mathbf{1}$、$\mathbf{z}_1 = \mathbf{x} - \bar{x}\mathbf{1}$，上式即退化为式 (3.27)。）
+
+第三步，推导方差公式 (3.29)。设计矩阵 $\mathbf{X}$ 固定，故 $\mathbf{z}_p$ 非随机。在 $\mathrm{Var}(\mathbf{y}) = \sigma^2\mathbf{I}$ 下（$\mathbf{I}$ 为 $N \times N$ 单位矩阵），由式 (3.28) 计算 $\hat{\beta}_p$ 的方差：
+\begin{align*}
+\mathrm{Var}(\hat{\beta}_p)
+&= \mathrm{Var}\!\left(\frac{\mathbf{z}_p^T\mathbf{y}}{\langle \mathbf{z}_p, \mathbf{z}_p \rangle}\right) \tag*{\small （将式 (3.28) 写作向量乘法）} \\
+&= \frac{1}{\langle \mathbf{z}_p, \mathbf{z}_p \rangle^2}\,\mathbf{z}_p^T\,\mathrm{Var}(\mathbf{y})\,\mathbf{z}_p \tag*{\small （线性函数的方差公式）} \\
+&= \frac{\sigma^2\,\mathbf{z}_p^T\mathbf{z}_p}{\langle \mathbf{z}_p, \mathbf{z}_p \rangle^2} \tag*{\small （代入 $\mathrm{Var}(\mathbf{y}) = \sigma^2\mathbf{I}$）} \\
+&= \frac{\sigma^2}{\langle \mathbf{z}_p, \mathbf{z}_p \rangle} = \frac{\sigma^2}{\|\mathbf{z}_p\|^2}. \tag*{\small （约去 $\mathbf{z}_p^T\mathbf{z}_p = \langle \mathbf{z}_p, \mathbf{z}_p \rangle = \|\mathbf{z}_p\|^2$，即式 (3.29)）}
+\end{align*}
+（如何通过单遍 Gram--Schmidt 过程及 QR 分解求得全部系数向量 $\hat{\beta}$，见习题 3.4。）
+\end{supderiv}
+
+\begin{supfig}{“调整其他变量之后”的系数：以 lcp 为例}
+左图：lpsa 对 lcp 单独回归，斜率为 $+0.59$（表 3.1 中 lcp 与 lcavol 的相关系数为 0.69，lcp 高的人 lcavol 也高）。
+右图：按算法 3.1 的思路，把 lcp 放在最后，先把它对截距和其余 7 个预测变量回归，取残差 $\mathbf z_p$（横轴）；纵轴是 lpsa 对同样这些变量回归的残差。
+右图直线的斜率就是式 (3.28) 的 $\hat\beta_p=-0.29$，即表 3.2 中 lcp 的系数（纵轴用 $\mathbf y$ 本身还是用它的残差，斜率相同，因为 $\mathbf z_p$ 与其余变量正交；用残差只是让散点更集中）。
+再看横轴：右图的点在横向上挤得多，$\|\mathbf z_p\|^2$ 只有 lcp 中心化后平方和的 0.32，按式 (3.29)，lcp 系数的方差因此是 lcp 与其余变量都不相关时的约 $1/0.32=3.1$ 倍。
+\supgraphic[0.95]{S03-partial.pdf}
+\end{supfig}
+
+算法 3.1 称为多重回归的 \term{Gram--Schmidt 过程}{Gram--Schmidt procedure}，同时也是计算估计值的一种实用数值策略。如习题 3.4 所示，从中我们不仅可以得到 $\hat{\beta}_p$，还能得到整个多重最小二乘拟合。
+
+我们可以将算法 3.1 的第 2 步写成矩阵形式：
+\begin{equation}
+  \mathbf{X} = \mathbf{Z}\symbf{\Gamma}, \tag{3.30}
+\end{equation}
+其中 $\mathbf{Z}$ 按顺序以各 $\mathbf{z}_j$ 为列，而 $\symbf{\Gamma}$ 是元素为 $\hat{\gamma}_{kj}$ 的上三角矩阵。引入第 $j$ 个对角元素为 $D_{jj} = \|\mathbf{z}_j\|$ 的对角矩阵 $\mathbf{D}$，我们得到
+\begin{align}
+  \mathbf{X} &= \mathbf{Z}\mathbf{D}^{-1}\mathbf{D}\symbf{\Gamma} \notag \\
+  &= \mathbf{Q}\mathbf{R}, \tag{3.31}
+\end{align}
+即所谓 $\mathbf{X}$ 的 \term{QR 分解}{QR decomposition}。其中 $\mathbf{Q}$ 为 $N \times (p + 1)$ 正交矩阵，满足 $\mathbf{Q}^T\mathbf{Q} = \mathbf{I}$，而 $\mathbf{R}$ 为 $(p + 1) \times (p + 1)$ 上三角矩阵。
+
+$\mathbf{QR}$ 分解给出了 $\mathbf{X}$ 列空间的一组便捷正交基。例如，容易看出最小二乘解由下式给出：
+\begin{align}
+  \hat{\beta} &= \mathbf{R}^{-1}\mathbf{Q}^T\mathbf{y}, \tag{3.32} \\
+  \hat{\mathbf{y}} &= \mathbf{Q}\mathbf{Q}^T\mathbf{y}. \tag{3.33}
+\end{align}
+方程 (3.32) 很容易求解，因为 $\mathbf{R}$ 是上三角矩阵（习题 3.4）。
+
+\subsubsection{多输出}
+
+假设我们有多个输出 $Y_1, Y_2, \ldots, Y_K$，希望利用输入 $X_0, X_1, X_2, \ldots, X_p$ 来预测它们。我们对每个输出假定一个线性模型：
+\begin{align}
+  Y_k &= \beta_{0k} + \sum_{j=1}^{p} X_j \beta_{jk} + \varepsilon_k \tag{3.34} \\
+  &= f_k(X) + \varepsilon_k. \tag{3.35}
+\end{align}
+在有 $N$ 个训练样本时，我们可以将模型写成矩阵形式：
+\begin{equation}
+  \mathbf{Y} = \mathbf{X}\mathbf{B} + \mathbf{E}. \tag{3.36}
+\end{equation}
+这里 $\mathbf{Y}$ 是 $N \times K$ 响应矩阵，其第 $(i, k)$ 个元素为 $y_{ik}$；$\mathbf{X}$ 是 $N \times (p + 1)$ 输入矩阵；$\mathbf{B}$ 是 $(p + 1) \times K$ 参数矩阵；$\mathbf{E}$ 是 $N \times K$ 误差矩阵。单变量损失函数 (3.2) 的直接推广为
+\begin{align}
+  \mathrm{RSS}(\mathbf{B}) &= \sum_{k=1}^{K} \sum_{i=1}^{N} (y_{ik} - f_k(x_i))^2 \tag{3.37} \\
+  &= \mathrm{tr}[(\mathbf{Y} - \mathbf{X}\mathbf{B})^T(\mathbf{Y} - \mathbf{X}\mathbf{B})]. \tag{3.38}
+\end{align}
+最小二乘估计具有与先前完全相同的形式：
+\begin{equation}
+  \hat{\mathbf{B}} = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{Y}. \tag{3.39}
+\end{equation}
+因此，第 $k$ 个结局的系数恰恰就是将 $\mathbf{y}_k$ 对 $\mathbf{x}_0, \mathbf{x}_1, \ldots, \mathbf{x}_p$ 回归所得的最小二乘估计。多个输出彼此不影响各自的最小二乘估计。
+
+如果式 (3.34) 中的误差 $\varepsilon = (\varepsilon_1, \ldots, \varepsilon_K)$ 彼此相关，那么把式 (3.37) 修改为多元版本似乎较为恰当。具体而言，假设 $\mathrm{Cov}(\varepsilon) = \symbf{\Sigma}$，则多元加权准则
+\begin{equation}
+  \mathrm{RSS}(\mathbf{B}; \symbf{\Sigma}) = \sum_{i=1}^{N} (y_i - f(x_i))^T \symbf{\Sigma}^{-1} (y_i - f(x_i)) \tag{3.40}
+\end{equation}
+自然源于多元 Gaussian 理论。这里 $f(x)$ 是向量函数 $(f_1(x), \ldots, f_K(x))^T$，$y_i$ 是第 $i$ 个观测的 $K$ 维响应向量。然而，可以证明，其解仍然由式 (3.39) 给出，即忽略相关性的 $K$ 个单独回归（习题 3.11）。如果 $\symbf{\Sigma}_i$ 随观测不同而变化，则情况不再如此，关于 $\mathbf{B}$ 的解也不再解耦。
+
+在第 3.7 节中，我们将继续探讨多结局问题，并考察将各回归结合起来确实有益的情形。

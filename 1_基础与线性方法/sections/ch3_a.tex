@@ -1,0 +1,244 @@
+\section{回归的线性方法}
+
+\subsection{引言}
+
+线性回归模型假定回归函数 $\mathrm{E}(Y \mid X)$ 关于输入 $X_1, \ldots, X_p$ 是线性的。线性模型大多发展于统计学的前计算机时代，但即便在当今的计算机时代，仍有充分的理由去学习和使用它们。它们形式简单，往往能够对输入如何影响输出给出适当且可解释的描述。就预测而言，线性模型有时甚至优于更花哨的非线性模型，尤其是在训练样本数较少、信噪比较低或数据稀疏的情形下。最后，线性方法可以应用于输入的变换，这大大拓展了其适用范围。这类推广有时称为基函数方法，将在第 5 章中讨论。
+
+本章中我们介绍回归的线性方法，下一章则讨论分类的线性方法。在若干主题上我们会展开得相当细致，因为我们坚信，理解线性方法是理解非线性方法的关键。事实上，许多非线性技术都是这里所讨论线性方法的直接推广。
+
+\subsection{线性回归模型与最小二乘}
+
+如第 2 章所介绍，我们有一个输入向量 $X^T = (X_1, X_2, \ldots, X_p)$，并希望预测实值输出 $Y$。线性回归模型具有如下形式：
+\begin{equation}
+  f(X) = \beta_0 + \sum_{j=1}^{p} X_j \beta_j. \tag{3.1}
+\end{equation}
+
+线性模型要么假定回归函数 $\mathrm{E}(Y \mid X)$ 是线性的，要么假定线性模型是一个合理的近似。这里 $\beta_j$ 是未知参数或系数，变量 $X_j$ 可以有多种不同来源：
+\begin{itemize}
+  \item 定量输入；
+  \item 定量输入的变换，如对数、平方根或平方；
+  \item 基展开，如 $X_2 = X_1^2, X_3 = X_1^3$，从而得到多项式表示；
+  \item 定性输入各水平的数值或“哑变量”编码。例如，若 $G$ 是一个五水平的因子输入，我们可以构造 $X_j$（$j = 1, \ldots, 5$），使得 $X_j = I(G = j)$。这一组 $X_j$ 共同通过一组依赖于水平的常数来表示 $G$ 的效应，因为在 $\sum_{j=1}^{5} X_j \beta_j$ 中，有一个 $X_j$ 为 $1$，其余为 $0$。
+  \item 变量之间的交互作用，例如 $X_3 = X_1 \cdot X_2$。
+\end{itemize}
+无论 $X_j$ 的来源为何，模型关于参数都是线性的。
+
+通常我们有一组训练数据 $(x_1, y_1) \ldots (x_N, y_N)$，用以估计参数 $\beta$。每个 $x_i = (x_{i1}, x_{i2}, \ldots, x_{ip})^T$ 是第 $i$ 个样本的特征测量值向量。最常用的估计方法是\term{最小二乘}{least squares}，其中我们选取系数 $\beta = (\beta_0, \beta_1, \ldots, \beta_p)^T$，使残差平方和最小：
+\begin{align}
+  \mathrm{RSS}(\beta) &= \sum_{i=1}^{N} (y_i - f(x_i))^2 \notag \\
+                      &= \sum_{i=1}^{N} \left(y_i - \beta_0 - \sum_{j=1}^{p} x_{ij}\beta_j\right)^2. \tag{3.2}
+\end{align}
+
+从统计学观点来看，若训练观测 $(x_i, y_i)$ 是从其总体中独立随机抽取的，则该准则是合理的。即使 $x_i$ 并非随机抽取，只要在给定输入 $x_i$ 的条件下 $y_i$ 相互条件独立，该准则仍然有效。图 3.1 展示了数据对 $(X, Y)$ 所在的 $(p+1)$ 维空间 $\mathbb{R}^{p+1}$ 中最小二乘拟合的几何结构。注意，式 (3.2) 并未对模型 (3.1) 是否有效作出任何假定；它只是寻找对数据的最佳线性拟合。无论数据是如何产生的，最小二乘拟合在直觉上都令人满意；这一准则度量的是平均失拟程度。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-1.pdf}   % book: Figure 3.1
+  \caption{当 $X \in \mathbb{R}^2$ 时的线性最小二乘拟合。我们寻找 $X$ 的线性函数，使其与 $Y$ 之间的残差平方和最小。}
+\end{figure}
+
+我们如何最小化式 (3.2)？记 $\mathbf{X}$ 为 $N \times (p + 1)$ 矩阵，其每一行为一个输入向量（第一个位置为 $1$）；类似地，设 $\mathbf{y}$ 为训练集中输出构成的 $N$ 维向量。于是我们可以将残差平方和写作
+\begin{equation}
+  \mathrm{RSS}(\beta) = (\mathbf{y} - \mathbf{X}\beta)^T (\mathbf{y} - \mathbf{X}\beta). \tag{3.3}
+\end{equation}
+这是关于 $p + 1$ 个参数的二次函数。对 $\beta$ 求导可得
+\begin{equation}
+\begin{aligned}
+  \frac{\partial \mathrm{RSS}}{\partial \beta} &= -2\mathbf{X}^T (\mathbf{y} - \mathbf{X}\beta) \\[4pt]
+  \frac{\partial^2 \mathrm{RSS}}{\partial \beta \partial \beta^T} &= 2\mathbf{X}^T \mathbf{X}.
+\end{aligned} \tag{3.4}
+\end{equation}
+（暂且）假定 $\mathbf{X}$ 列满秩，从而 $\mathbf{X}^T \mathbf{X}$ 正定，我们令一阶导数为零
+\begin{equation}
+  \mathbf{X}^T (\mathbf{y} - \mathbf{X}\beta) = 0 \tag{3.5}
+\end{equation}
+即得唯一解
+\begin{equation}
+  \hat{\beta} = (\mathbf{X}^T \mathbf{X})^{-1} \mathbf{X}^T \mathbf{y}. \tag{3.6}
+\end{equation}
+在输入向量 $x_0$ 处的预测值由 $\hat{f}(x_0) = (1 : x_0)^T \hat{\beta}$ 给出；训练输入处的拟合值为
+\begin{equation}
+  \hat{\mathbf{y}} = \mathbf{X}\hat{\beta} = \mathbf{X}(\mathbf{X}^T \mathbf{X})^{-1} \mathbf{X}^T \mathbf{y}, \tag{3.7}
+\end{equation}
+其中 $\hat{y}_i = \hat{f}(x_i)$。式 (3.7) 中出现的矩阵 $\mathbf{H} = \mathbf{X}(\mathbf{X}^T \mathbf{X})^{-1} \mathbf{X}^T$ 有时称为“帽子”矩阵，因为它给 $\mathbf{y}$ 戴上了一顶帽子。
+
+图 3.2 展示了最小二乘估计的另一种几何表示，这一次是在 $\mathbb{R}^N$ 中。我们用 $\mathbf{x}_0, \mathbf{x}_1, \ldots, \mathbf{x}_p$ 表示 $\mathbf{X}$ 的列向量，其中 $\mathbf{x}_0 \equiv 1$。在后文的大部分内容中，第一列将与其他列同等对待。这些向量张成 $\mathbb{R}^N$ 的一个子空间，也称为 $\mathbf{X}$ 的列空间。我们通过选取 $\hat{\beta}$ 使残差向量 $\mathbf{y} - \hat{\mathbf{y}}$ 正交于该子空间，从而最小化 $\mathrm{RSS}(\beta) = \|\mathbf{y} - \mathbf{X}\beta\|^2$。这一正交性由式 (3.5) 表达，所得估计 $\hat{\mathbf{y}}$ 从而便是 $\mathbf{y}$ 在该子空间上的\term{正交投影}{orthogonal projection}。帽子矩阵 $\mathbf{H}$ 计算的正是这一正交投影，因此也称为投影矩阵。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-2.pdf}   % book: Figure 3.2
+  \caption{含两个预测变量的最小二乘回归的 $N$ 维几何结构。结局向量 $\mathbf{y}$ 正交投影到由输入向量 $\mathbf{x}_1$ 和 $\mathbf{x}_2$ 张成的超平面上。投影 $\hat{\mathbf{y}}$ 表示最小二乘预测值构成的向量。}
+\end{figure}
+
+有时 $\mathbf{X}$ 的各列可能并非线性无关，从而 $\mathbf{X}$ 不满秩。例如，当两个输入完全相关时（如 $\mathbf{x}_2 = 3\mathbf{x}_1$）就会出现这种情况。此时 $\mathbf{X}^T \mathbf{X}$ 奇异，最小二乘系数 $\hat{\beta}$ 并非唯一确定。然而，拟合值 $\hat{\mathbf{y}} = \mathbf{X}\hat{\beta}$ 仍然是 $\mathbf{y}$ 在 $\mathbf{X}$ 列空间上的投影，只不过用 $\mathbf{X}$ 的列向量来表示这一投影的方式不止一种。非满秩情形最常出现在一个或多个定性输入采用冗余方式编码时。通常有一种自然的方法来解决表示不唯一的问题，即重新编码和／或剔除 $\mathbf{X}$ 中的冗余列。大多数回归软件包都能检测到这些冗余，并自动采用某种策略将其移除。在信号与图像分析中也可能出现秩亏，此时输入个数 $p$ 可能超过训练样本数 $N$。对此，通常通过滤波缩减特征，或借助正则化来控制拟合（5.2.3 节和第 18 章）。
+
+到目前为止，我们对数据的真实分布所作的假定极少。为确定 $\hat{\beta}$ 的抽样性质，我们现在假定观测 $y_i$ 互不相关且具有恒定方差 $\sigma^2$，并且 $x_i$ 是固定的（非随机的）。最小二乘参数估计的方差-协方差矩阵很容易由式 (3.6) 导出：
+\begin{equation}
+  \mathrm{Var}(\hat{\beta}) = (\mathbf{X}^T \mathbf{X})^{-1}\sigma^2. \tag{3.8}
+\end{equation}
+通常用下式估计方差 $\sigma^2$：
+\[
+  \hat{\sigma}^2 = \frac{1}{N - p - 1} \sum_{i=1}^{N} (y_i - \hat{y}_i)^2.
+\]
+分母取 $N - p - 1$ 而非 $N$，使 $\hat{\sigma}^2$ 成为 $\sigma^2$ 的无偏估计：$\mathrm{E}(\hat{\sigma}^2) = \sigma^2$。
+
+\begin{supderiv}[补充推导：帽子矩阵是正交投影；式 (3.8) 与 $\hat{\sigma}^2$ 的无偏性]
+设 $\mathbf{X}$ 固定（非随机）且列满秩，$N > p + 1$，$\mathbf{H} = \mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T$。
+
+（1）$\mathbf{H}$ 对称且幂等：
+\[
+\mathbf{H}^T = \mathbf{X}\big[(\mathbf{X}^T\mathbf{X})^{-1}\big]^T\mathbf{X}^T = \mathbf{H},
+\qquad
+\mathbf{H}^2 = \mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}(\mathbf{X}^T\mathbf{X})(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T = \mathbf{H};
+\]
+并且 $\mathbf{H}\mathbf{X} = \mathbf{X}$，从而 $(\mathbf{I} - \mathbf{H})\mathbf{X} = 0$。$\mathbf{I} - \mathbf{H}$ 同样对称且幂等。
+
+（2）正规方程 (3.5) 说的是残差 $\mathbf{y} - \hat{\mathbf{y}}$ 与 $\mathbf{X}$ 的每一列正交。于是对任意 $\beta$，
+\begin{align*}
+\mathrm{RSS}(\beta)
+&= \|(\mathbf{y} - \hat{\mathbf{y}}) + \mathbf{X}(\hat{\beta} - \beta)\|^2 \tag*{\small （加减 $\hat{\mathbf{y}} = \mathbf{X}\hat{\beta}$）} \\
+&= \|\mathbf{y} - \hat{\mathbf{y}}\|^2 + 2(\hat{\beta} - \beta)^T\mathbf{X}^T(\mathbf{y} - \hat{\mathbf{y}}) + \|\mathbf{X}(\hat{\beta} - \beta)\|^2 \tag*{\small （展开平方）} \\
+&= \|\mathbf{y} - \hat{\mathbf{y}}\|^2 + \|\mathbf{X}(\hat{\beta} - \beta)\|^2. \tag*{\small （式 (3.5)：$\mathbf{X}^T(\mathbf{y} - \hat{\mathbf{y}}) = 0$）}
+\end{align*}
+第二项只在 $\mathbf{X}\beta = \hat{\mathbf{y}}$ 时为 0，所以 $\hat{\mathbf{y}}$ 是列空间中离 $\mathbf{y}$ 最近的点，即 $\mathbf{y}$ 的正交投影。
+这一步只用到正规方程，$\mathbf{X}$ 不满秩时同样成立：把上式的 $\hat{\beta}$、$\beta$ 分别取为 (3.5) 的两个解 $\hat{\beta}^{(1)}$、$\hat{\beta}^{(2)}$，再交换两者，两式相加得 $\|\mathbf{X}(\hat{\beta}^{(1)} - \hat{\beta}^{(2)})\|^2 = 0$。系数不唯一，拟合值却唯一。
+
+（3）式 (3.8)。只需 $\mathrm{Var}(\mathbf{y}) = \sigma^2\mathbf{I}$，再用 $\mathrm{Var}(\mathbf{A}\mathbf{y}) = \mathbf{A}\,\mathrm{Var}(\mathbf{y})\,\mathbf{A}^T$：
+\begin{align*}
+\mathrm{Var}(\hat{\beta})
+&= (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T(\sigma^2\mathbf{I})\mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1} \tag*{\small （$\hat{\beta} = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y}$，$(\mathbf{X}^T\mathbf{X})^{-1}$ 对称）} \\
+&= (\mathbf{X}^T\mathbf{X})^{-1}\sigma^2. \tag*{\small （中间的 $\mathbf{X}^T\mathbf{X}$ 与一个逆抵消）}
+\end{align*}
+
+（4）$\hat{\sigma}^2$ 的无偏性还要求均值模型正确：$\mathrm{E}(\mathbf{y}) = \mathbf{X}\beta$。记 $\mathbf{e} = \mathbf{y} - \mathbf{X}\beta$，由 $(\mathbf{I} - \mathbf{H})\mathbf{X} = 0$ 得残差 $\mathbf{y} - \hat{\mathbf{y}} = (\mathbf{I} - \mathbf{H})\mathbf{e}$，于是
+\begin{align*}
+\mathrm{E}\,\|\mathbf{y} - \hat{\mathbf{y}}\|^2
+&= \mathrm{E}\big[\mathbf{e}^T(\mathbf{I} - \mathbf{H})\mathbf{e}\big] \tag*{\small （$\mathbf{I} - \mathbf{H}$ 对称幂等）} \\
+&= \mathrm{E}\,\mathrm{tr}\big[(\mathbf{I} - \mathbf{H})\mathbf{e}\mathbf{e}^T\big] = \mathrm{tr}\big[(\mathbf{I} - \mathbf{H})\,\sigma^2\mathbf{I}\big] \tag*{\small （$\mathrm{tr}(\mathbf{A}\mathbf{B}) = \mathrm{tr}(\mathbf{B}\mathbf{A})$；$\mathrm{E}$ 与 $\mathrm{tr}$ 可交换，$\mathrm{E}(\mathbf{e}\mathbf{e}^T) = \sigma^2\mathbf{I}$）} \\
+&= \sigma^2\big[N - \mathrm{tr}\big((\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{X}\big)\big] = \sigma^2(N - p - 1). \tag*{\small （对 $\mathrm{tr}(\mathbf{H})$ 再用一次循环性质）}
+\end{align*}
+除以 $N - p - 1$ 即得 $\mathrm{E}(\hat{\sigma}^2) = \sigma^2$。这里没有用到正态性。
+若均值模型不对，$\mathrm{E}(\mathbf{y}) = \boldsymbol{\mu}$ 不在 $\mathbf{X}$ 的列空间里，残差中多出一项 $(\mathbf{I} - \mathbf{H})\boldsymbol{\mu}$，
+$\mathrm{E}(\hat{\sigma}^2) = \sigma^2 + \|(\mathbf{I} - \mathbf{H})\boldsymbol{\mu}\|^2/(N - p - 1)$，$\hat{\sigma}^2$ 平均而言偏大。
+\end{supderiv}
+
+要对参数和模型进行推断，还需要额外的假定。我们现在假定式 (3.1) 是均值的正确模型；也就是说，$Y$ 的条件期望关于 $X_1, \ldots, X_p$ 是线性的。此外，我们还假定 $Y$ 围绕其期望的偏离是加性且服从 Gaussian 分布的。因此
+\begin{align}
+  Y &= \mathrm{E}(Y \mid X_1, \ldots, X_p) + \varepsilon \notag \\
+    &= \beta_0 + \sum_{j=1}^{p} X_j \beta_j + \varepsilon, \tag{3.9}
+\end{align}
+其中误差 $\varepsilon$ 是期望为零、方差为 $\sigma^2$ 的 Gaussian 随机变量，记作 $\varepsilon \sim N(0, \sigma^2)$。
+
+在式 (3.9) 的假定下，容易证明
+\begin{equation}
+  \hat{\beta} \sim N(\beta, (\mathbf{X}^T \mathbf{X})^{-1}\sigma^2). \tag{3.10}
+\end{equation}
+这是一个具有上述均值向量与方差-协方差矩阵的多元正态分布。此外，
+\begin{equation}
+  (N - p - 1)\hat{\sigma}^2 \sim \sigma^2 \chi^2_{N - p - 1}, \tag{3.11}
+\end{equation}
+其中 $\chi^2_{N - p - 1}$ 是自由度为 $N - p - 1$ 的卡方分布。而且 $\hat{\beta}$ 与 $\hat{\sigma}^2$ 统计独立。我们利用这些分布性质来构造参数 $\beta_j$ 的假设检验与置信区间。
+
+\begin{supderiv}[补充推导（选读）：式 (3.10)、(3.11) 与 $\hat{\beta}$、$\hat{\sigma}^2$ 的独立性]
+在式 (3.9) 下，并且各观测的误差相互独立，$\mathbf{e} = \mathbf{y} - \mathbf{X}\beta \sim N(0, \sigma^2\mathbf{I})$；$\mathbf{X}$ 的条件同上一个补充推导。
+
+（1）式 (3.10)。$\hat{\beta} = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y}$ 是多元正态向量 $\mathbf{y}$ 的线性变换，仍服从多元正态分布；均值为 $(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{X}\beta = \beta$，方差即式 (3.8)。
+
+（2）一个引理，后面的 $F$ 检验和置信集也要用：\emph{若 $\mathbf{M}$ 是非随机的 $N \times N$ 对称幂等矩阵、迹为 $r \ge 1$，则 $\mathbf{e}^T\mathbf{M}\mathbf{e}/\sigma^2 \sim \chi^2_r$。}
+由 $\mathbf{M}^2 = \mathbf{M}$，$\mathbf{M}$ 的特征值 $\mu$ 满足 $\mu^2 = \mu$，只能是 0 或 1，其中等于 1 的恰有 $\mathrm{tr}(\mathbf{M}) = r$ 个。
+作谱分解 $\mathbf{M} = \mathbf{P}\symbf{\Lambda}\mathbf{P}^T$，$\mathbf{P}$ 为正交矩阵，$\symbf{\Lambda}$ 的对角线上是 $r$ 个 1 和 $N - r$ 个 0。
+令 $\mathbf{w} = \mathbf{P}^T\mathbf{e}/\sigma$，它仍是多元正态向量，均值为 0，$\mathrm{Var}(\mathbf{w}) = \mathbf{P}^T\mathbf{P} = \mathbf{I}$，所以 $w_1, \dots, w_N$ 相互独立且服从 $N(0, 1)$，于是
+\[
+\frac{\mathbf{e}^T\mathbf{M}\mathbf{e}}{\sigma^2} = \mathbf{w}^T\symbf{\Lambda}\mathbf{w} = \sum_{i:\,\Lambda_{ii} = 1} w_i^2 \sim \chi^2_r .
+\]
+
+（3）式 (3.11)。由上一个补充推导，$(N - p - 1)\hat{\sigma}^2 = \mathbf{e}^T(\mathbf{I} - \mathbf{H})\mathbf{e}$，而 $\mathbf{I} - \mathbf{H}$ 对称幂等、迹为 $N - p - 1$，套用引理即得。
+
+（4）独立性。$\hat{\beta}$ 与残差 $\mathbf{r} = (\mathbf{I} - \mathbf{H})\mathbf{y}$ 都是 $\mathbf{y}$ 的线性变换，联合服从多元正态分布，并且
+\begin{align*}
+\mathrm{Cov}(\hat{\beta}, \mathbf{r})
+&= (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T(\sigma^2\mathbf{I})(\mathbf{I} - \mathbf{H})^T \tag*{\small （$\mathrm{Cov}(\mathbf{A}\mathbf{y}, \mathbf{B}\mathbf{y}) = \mathbf{A}\,\mathrm{Var}(\mathbf{y})\,\mathbf{B}^T$）} \\
+&= \sigma^2(\mathbf{X}^T\mathbf{X})^{-1}\big[(\mathbf{I} - \mathbf{H})\mathbf{X}\big]^T = 0. \tag*{\small （乘积的转置；$(\mathbf{I} - \mathbf{H})\mathbf{X} = 0$）}
+\end{align*}
+联合正态且协方差为零，所以 $\hat{\beta}$ 与 $\mathbf{r}$ 独立；$\hat{\sigma}^2 = \|\mathbf{r}\|^2/(N - p - 1)$ 只依赖 $\mathbf{r}$，故与 $\hat{\beta}$ 独立。
+因此在 $\beta_j = 0$ 下，下文式 (3.12) 的 $z_j$（$v_j$ 是 $(\mathbf{X}^T\mathbf{X})^{-1}$ 中与 $\hat{\beta}_j$ 对应的对角元）可以写成
+\[
+z_j = \frac{\hat{\beta}_j/(\sigma\sqrt{v_j})}{\sqrt{\hat{\sigma}^2/\sigma^2}},
+\]
+分子是标准正态变量，分母是与之独立的 $\sqrt{\chi^2_{N-p-1}/(N - p - 1)}$，所以 $z_j \sim t_{N-p-1}$。
+\end{supderiv}
+
+为检验特定系数满足 $\beta_j = 0$ 的假设，我们构造标准化系数或\term{$Z$ 分数}{Z-score}：
+\begin{equation}
+  z_j = \frac{\hat{\beta}_j}{\hat{\sigma}\sqrt{v_j}}, \tag{3.12}
+\end{equation}
+其中 $v_j$ 是 $(\mathbf{X}^T \mathbf{X})^{-1}$ 的第 $j$ 个对角元。在 $\beta_j = 0$ 的原假设下，$z_j$ 服从 $t_{N - p - 1}$ 分布（自由度为 $N - p - 1$ 的 $t$ 分布），因此 $z_j$ 的（绝对）值较大时会拒绝这一原假设。若用已知值 $\sigma$ 替换 $\hat{\sigma}$，则 $z_j$ 服从标准正态分布。随着样本量增大，$t$ 分布与标准正态分布尾部分位数之间的差异可忽略不计，因此我们通常采用正态分位数（见图 3.3）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-3.pdf}   % book: Figure 3.3
+  \caption{$t_{30}$、$t_{100}$ 与标准正态三种分布的尾概率 $\Pr(|Z| > z)$。图中展示了在 $p = 0.05$ 和 $0.01$ 水平下检验显著性所用的相应分位数。当 $N$ 大于约 100 时，$t$ 分布与标准正态分布之间的差异可忽略不计。}
+\end{figure}
+
+我们常常需要同时检验成组系数的显著性。例如，要检验一个有 $k$ 个水平的分类变量能否从模型中排除，就需检验表示各水平的哑变量系数能否全部设为零。此处我们使用 $F$ 统计量：
+\begin{equation}
+  F = \frac{(\mathrm{RSS}_0 - \mathrm{RSS}_1)/(p_1 - p_0)}{\mathrm{RSS}_1/(N - p_1 - 1)}, \tag{3.13}
+\end{equation}
+其中 $\mathrm{RSS}_1$ 是含 $p_1 + 1$ 个参数的较大模型最小二乘拟合的残差平方和，$\mathrm{RSS}_0$ 是嵌套较小模型（含 $p_0 + 1$ 个参数，有 $p_1 - p_0$ 个参数约束为零）的对应值。$F$ 统计量衡量较大模型中每增加一个参数所带来的残差平方和变化，并以 $\sigma^2$ 的一个估计加以归一化。在 Gaussian 假定以及较小模型正确的原假设下，$F$ 统计量服从 $F_{p_1 - p_0,\, N - p_1 - 1}$ 分布。可以证明（习题 3.1），式 (3.12) 中的 $z_j$ 等价于从模型中剔除单个系数 $\beta_j$ 时的 $F$ 统计量。当 $N$ 较大时，$F_{p_1 - p_0,\, N - p_1 - 1}$ 的分位数趋近于 $\chi^2_{p_1 - p_0}/(p_1 - p_0)$ 的分位数。
+
+类似地，我们可以从式 (3.10) 中分离出 $\beta_j$，得到 $\beta_j$ 的 $1 - 2\alpha$ 置信区间：
+\begin{equation}
+  (\hat{\beta}_j - z^{(1-\alpha)} v_j^{\frac{1}{2}} \hat{\sigma},\; \hat{\beta}_j + z^{(1-\alpha)} v_j^{\frac{1}{2}} \hat{\sigma}). \tag{3.14}
+\end{equation}
+这里 $z^{(1-\alpha)}$ 是正态分布的 $1 - \alpha$ 百分位数：
+\begin{align*}
+  z^{(1-0.025)} &= 1.96, \\
+  z^{(1-0.05)}  &= 1.645\;\text{等。}
+\end{align*}
+因此，报告 $\hat{\beta} \pm 2 \cdot \mathrm{se}(\hat{\beta})$ 这一标准做法相当于给出一个近似的 95\% 置信区间。即使 Gaussian 误差假定不成立，该区间仍近似正确，且随着样本量 $N \to \infty$，其覆盖概率趋近于 $1 - 2\alpha$。
+
+以类似的方式，我们可以得到整个参数向量 $\beta$ 的近似置信集，即
+\begin{equation}
+  C_\beta = \bigl\{\beta \mid (\hat{\beta} - \beta)^T \mathbf{X}^T \mathbf{X} (\hat{\beta} - \beta) \le \hat{\sigma}^2 {\chi^2_{p+1}}^{(1-\alpha)}\bigr\}, \tag{3.15}
+\end{equation}
+其中 ${\chi^2_\ell}^{(1-\alpha)}$ 是自由度为 $\ell$ 的卡方分布的 $1 - \alpha$ 百分位数：例如，${\chi^2_5}^{(1-0.05)} = 11.1$，${\chi^2_5}^{(1-0.1)} = 9.2$。这一 $\beta$ 的置信集可生成真实函数 $f(x) = x^T\beta$ 的相应置信集，即 $\{x^T\beta \mid \beta \in C_\beta\}$（习题 3.2；关于函数置信带的例子，亦见 5.2.2 节图 5.4）。
+
+\begin{supderiv}[补充推导（选读）：$F$ 统计量 (3.13) 与置信集 (3.15) 的分布]
+仍在式 (3.9) 下，沿用式 (3.11) 后补充推导中的引理。
+
+（1）$F$ 检验。设较小模型的设计矩阵 $\mathbf{X}_0$ 的各列是较大模型 $\mathbf{X}_1$ 的一部分，$\mathbf{X}_1$ 列满秩且 $N > p_1 + 1$，帽子矩阵分别为 $\mathbf{H}_0$、$\mathbf{H}_1$，迹分别为 $p_0 + 1$、$p_1 + 1$。
+$\mathbf{X}_0$ 的列在 $\mathbf{X}_1$ 的列空间里，所以 $\mathbf{H}_1\mathbf{X}_0 = \mathbf{X}_0$，从而 $\mathbf{H}_1\mathbf{H}_0 = \mathbf{H}_0$，转置得 $\mathbf{H}_0\mathbf{H}_1 = \mathbf{H}_0$。于是
+\[
+(\mathbf{H}_1 - \mathbf{H}_0)^2 = \mathbf{H}_1 - \mathbf{H}_0 - \mathbf{H}_0 + \mathbf{H}_0 = \mathbf{H}_1 - \mathbf{H}_0,
+\qquad
+(\mathbf{H}_1 - \mathbf{H}_0)(\mathbf{I} - \mathbf{H}_1) = \mathbf{H}_1 - \mathbf{H}_1 - \mathbf{H}_0 + \mathbf{H}_0 = 0 .
+\]
+原假设是较小模型正确：$\mathbf{y} = \mathbf{X}_0\beta^{(0)} + \mathbf{e}$。由 $(\mathbf{H}_1 - \mathbf{H}_0)\mathbf{X}_0 = 0$、$(\mathbf{I} - \mathbf{H}_1)\mathbf{X}_0 = 0$，
+\[
+\mathrm{RSS}_0 - \mathrm{RSS}_1 = \mathbf{y}^T(\mathbf{H}_1 - \mathbf{H}_0)\mathbf{y} = \mathbf{e}^T(\mathbf{H}_1 - \mathbf{H}_0)\mathbf{e},
+\qquad
+\mathrm{RSS}_1 = \mathbf{e}^T(\mathbf{I} - \mathbf{H}_1)\mathbf{e}.
+\]
+两个矩阵都对称幂等，迹分别为 $p_1 - p_0$ 与 $N - p_1 - 1$，由引理，两者除以 $\sigma^2$ 后分别服从 $\chi^2_{p_1 - p_0}$ 与 $\chi^2_{N - p_1 - 1}$。
+两个平方和分别是 $(\mathbf{H}_1 - \mathbf{H}_0)\mathbf{e}$ 与 $(\mathbf{I} - \mathbf{H}_1)\mathbf{e}$ 的长度平方，这两个向量联合正态、协方差为 $\sigma^2(\mathbf{H}_1 - \mathbf{H}_0)(\mathbf{I} - \mathbf{H}_1) = 0$，因而独立。
+按 $F$ 分布的定义，$F \sim F_{p_1 - p_0,\, N - p_1 - 1}$。$p_1$ 固定、$N$ 很大时，$\mathrm{RSS}_1/\sigma^2 \sim \chi^2_{N - p_1 - 1}$ 是 $N - p_1 - 1$ 个独立 $\chi^2_1$ 之和，由大数定律，分母 $\mathrm{RSS}_1/(N - p_1 - 1)$ 依概率趋于 $\sigma^2$，再由 Slutsky 定理，$F$ 依分布趋于 $\chi^2_{p_1 - p_0}/(p_1 - p_0)$。
+
+（2）置信集。由 $\hat{\beta} - \beta = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{e}$，
+\[
+(\hat{\beta} - \beta)^T\mathbf{X}^T\mathbf{X}(\hat{\beta} - \beta) = \|\mathbf{X}(\hat{\beta} - \beta)\|^2 = \|\mathbf{H}\mathbf{e}\|^2 = \mathbf{e}^T\mathbf{H}\mathbf{e},
+\]
+$\mathbf{H}$ 对称幂等、迹为 $p + 1$，所以左边除以 $\sigma^2$ 服从 $\chi^2_{p+1}$：$\sigma^2$ 已知时，把 (3.15) 右边的 $\hat{\sigma}^2$ 换成 $\sigma^2$，覆盖概率恰为 $1 - \alpha$。
+用 $\hat{\sigma}^2$ 代替 $\sigma^2$ 时，因 $\mathbf{H}(\mathbf{I} - \mathbf{H}) = 0$，$\mathbf{H}\mathbf{e}$ 与 $(\mathbf{I} - \mathbf{H})\mathbf{e}$ 独立，同 (1) 得
+\[
+\frac{(\hat{\beta} - \beta)^T\mathbf{X}^T\mathbf{X}(\hat{\beta} - \beta)}{(p + 1)\hat{\sigma}^2} \sim F_{p+1,\, N-p-1},
+\]
+精确的置信集要把 (3.15) 的右边换成 $(p + 1)\hat{\sigma}^2 F^{(1-\alpha)}_{p+1,\, N-p-1}$。$p$ 固定、$N \to \infty$ 时 $(p + 1)F^{(1-\alpha)}_{p+1,\, N-p-1} \to {\chi^2_{p+1}}^{(1-\alpha)}$，所以原书称 (3.15) 为近似置信集。
+以 3.2.1 节的 prostate 训练集为例（$N = 67$，$p + 1 = 9$，$N - p - 1 = 58$）：$9F^{(0.95)}_{9,58} = 18.4$，而 ${\chi^2_9}^{(0.95)} = 16.9$。
+\end{supderiv}
+
+\begin{supfig}{两个系数的联合置信域与各自的置信区间}
+用表 3.2 的拟合（3.2.1 节，训练集 67 例）画两对系数。阴影是这两个系数的联合 95\% 置信域，做法同式 (3.15)，只是取 $(\mathbf X^T\mathbf X)^{-1}$ 中这两个系数对应的 $2\times2$ 子矩阵、右边换成 $\hat\sigma^2{\chi^2_2}^{(0.95)}$；
+虚线框是按式 (3.14) 对两个系数分别作的 95\% 区间。表 3.1 中 lcavol 与 lcp 的相关系数为 0.69，gleason 与 pgg45 为 0.76：预测变量正相关，两个系数的估计就负相关，椭圆向左上—右下倾斜。
+框的四角有一部分落在椭圆外，椭圆也有一部分伸出框外，所以“两个区间各自包含某个值”与“联合置信域包含这一对值”是两回事。右图中两个区间都含 0，联合置信域也含原点，即这两个系数同时为 0 与数据并不矛盾。
+\supgraphic[0.95]{S03-confset.pdf}
+\end{supfig}

@@ -1,0 +1,147 @@
+% !TeX program = xelatex
+% 统计学习要素（中文译注版）卷一：基础与线性方法
+% 译自 Hastie, Tibshirani & Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009; 12th printing 2017)
+% 构建：python3 build.py --preview
+% 纯译本（隐藏全部补充框）：把下面的 \showsuptrue 改成 \showsupfalse 再编译。
+\AddToHook{package/projlib-language/before}{\RequirePackage{fvextra}}
+\documentclass[11pt,a4paper,plain,CN,colored-proof=false,
+  load-custom-latin-font-file=pku-font-latin.tex,
+  load-custom-math-font-file=pku-font-math.tex,
+  load-custom-cjk-font-file=pku-font-cjk.tex]{einfart}
+\input{settings}
+\renewcommand{\PKUDocumentType}{notes}
+\renewcommand{\PKUShortTitle}{统计学习要素（中文译注版）卷一}
+\renewcommand{\PKUSubtitle}{译自 T.~Hastie, R.~Tibshirani \& J.~Friedman, \emph{The Elements of Statistical Learning}, 2nd ed.\ (Springer, 2009; 12th printing, 2017)}
+\usepackage{pku-notes}
+
+% ---- 版式补充（结构性调整，不改主题） ----
+\usepackage{enumitem}
+\usepackage{environ}
+\usepackage{multirow}
+\usepackage{needspace}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing,calc}
+% 一章用 \section（显示“第 N 章”），节用 \subsection（N.1），小节用 \subsubsection（N.1.1）。
+\titleformat{\section}
+  {\centering\sffamily\bfseries\LARGE\color{black}}
+  {第\,\thesection\,章}{1em}{#1}
+\titlespacing*{\section}{0pt}{0.5\baselineskip}{1.2\baselineskip}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+\titlecontents{section}[0em]
+  {\addvspace{0.5\baselineskip}\PKUTOCFont}
+  {第\,\thecontentslabel\,章\quad}{}
+  {\titlerule*[0.7em]{.}\contentspage}
+\makeatletter\renewcommand{\@pnumwidth}{2.2em}\makeatother
+% 图、表按章编号，与原书一致（原书的每张图表都按顺序出现）。方程一律用 \tag{原书编号}。
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+% 中英混排的长术语（如“有效自由度（effective degrees of freedom）”）容易溢出版心，给断行留一点余地。
+\setlength{\emergencystretch}{2em}
+\tolerance=1000
+
+% 原书章末的“文献注记”“习题”两节不编号：切片里照 STYLE 写 \subsection{文献注记}、\subsection{习题}，这里自动改成不编号、仍进目录。
+\ExplSyntaxOn
+\NewCommandCopy \__esl_subsection: \subsection
+\RenewDocumentCommand \subsection { s o m }
+  {
+    \IfBooleanTF {#1}
+      { \__esl_subsection: * {#3} }
+      {
+        \bool_lazy_or:nnTF { \str_if_eq_p:nn {#3} {文献注记} } { \str_if_eq_p:nn {#3} {习题} }
+          { \__esl_subsection: * {#3} \phantomsection \addcontentsline {toc} {subsection} {#3} }
+          { \IfNoValueTF {#2} { \__esl_subsection: {#3} } { \__esl_subsection: [#2] {#3} } }
+      }
+  }
+\ExplSyntaxOff
+% 粗体希腊字母：Pagella Math 没有粗体数学版本，\boldsymbol 改用 unicode-math 的粗斜体字符。
+\AtBeginDocument{\renewcommand{\boldsymbol}[1]{\symbfit{#1}}}
+% 术语：首次出现写“中文（English）”。
+\newcommand{\term}[2]{\textbf{#1}（#2）}
+% 原书图（从原书裁剪的矢量 PDF）。
+\newcommand{\origfig}[2][0.62]{\includegraphics[width=#1\linewidth]{figures/orig/#2}}
+% 原书页边的“难点”标志（较难、初读可跳过的节或段）。
+\newcommand{\hardmark}{\texorpdfstring{\,{\color{black!55}\textsf{\small［难］}}}{［难］}}
+% 习题里挑出的“推荐”题（只在译注版显示，纯译本不显示）：写在 \item 后面，如 \item \recmark{} 证明……
+\newcommand{\recmark}{\ifshowsup{\color{black!55}\textsf{\small［推荐］}}\,\fi}
+% 原书的算法框。
+\newtcolorbox{algobox}[2]{pkubase,colbacktitle=white,title={#1\quad #2}}
+
+% ---- 补充框：原书之外另加的内容，可整体隐藏 ----
+\newif\ifshowsup
+\showsuptrue
+\ifshowsup
+  \newtcolorbox{supnote}[1][补充理解]{pkunote,title={#1}}
+  \newtcolorbox{supderiv}[1][补充推导]{pkubase,colbacktitle=white,title={#1}}
+  \newtcolorbox{rcheck}[1][R 复现]{pkubase,frame hidden,colback=black!3!white,
+    borderline west={1.2pt}{0pt}{black!60!white},title={#1}}
+  \newtcolorbox{supfig}[1]{pkunote,title={补充图：#1}}
+  \newtcolorbox{extbox}[1][延伸]{pkubase,frame hidden,colback=black!3!white,
+    borderline west={1.2pt}{0pt}{PKURed!70!black},title={#1}}
+  \newtcolorbox{selftest}[1][自测与动手]{pkubase,colbacktitle=white,title={#1}}
+\else
+  \NewEnviron{supnote}[1][]{}
+  \NewEnviron{supderiv}[1][]{}
+  \NewEnviron{rcheck}[1][]{}
+  \NewEnviron{supfig}[1]{}
+  \NewEnviron{extbox}[1][]{}
+  \NewEnviron{selftest}[1][]{}
+\fi
+% 补充图：另画的示意图（matplotlib 或 TikZ），放在 supfig 框里，不进原书的图编号。
+\newcommand{\supgraphic}[2][0.8]{\begin{center}\includegraphics[width=#1\linewidth]{figures/sup/#2}\end{center}}
+
+% ---- 配套译读：并读书目（CASI、SLS、Steyerberg、Harrell RMS 等）的对应章，译成中文放在 ESL 各章章末 ----
+% 单独开关：\showcompfalse 编出不含配套译读的译注版；纯译本（\showsupfalse）自动不含。
+% 入口处写 \ifshowcomp\input{sections/ch3_comp_casi7}\fi。
+\newif\ifshowcomp
+\showcomptrue
+\ifshowsup\else\showcompfalse\fi
+% \compstart{CASI 第 7 章}{中文章名}{英文原章名}；节 \compsub{CASI 7.1}{中文节名}；方程 \tag{CASI 7.3}；
+% 图表用 \caption*{\textbf{CASI 图 7.1}\quad …}，不占 ESL 的图表编号。
+\newcommand{\compstart}[3]{%
+  \clearpage
+  \subsection*{配套译读：#1\quad #2}%
+  \addcontentsline{toc}{subsection}{配套译读：#1\texorpdfstring{\quad}{ }#2}%
+  {\small\color{black!60}原章名：\emph{#3}\par}\medskip}
+\newcommand{\compsub}[2]{\subsubsection*{#1\quad #2}}
+\newcommand{\compfig}[2][0.62]{\includegraphics[width=#1\linewidth]{figures/comp/#2}}
+
+\title{统计学习要素（中文译注版）\\[0.3em]\large 卷一：基础与线性方法}
+\author{}
+\date{\number\year 年 \number\month 月}
+
+\begin{document}
+\MakeNotesTitle
+\begin{notesabstract}
+本讲义由 Hastie、Tibshirani 与 Friedman 的 \emph{The Elements of Statistical Learning}（第 2 版）逐段翻译、转写而来，
+章节、编号、例子、图表和习题均依照原书。\ifshowsup 标有“补充推导”“补充理解”“补充图”“R 复现”“延伸”“自测与动手”的方框是另加的内容，
+可以整体隐藏。\else 本册是纯译本，不含另加的补充内容。\fi 来源与处理方式见下文“关于本讲义”。
+\end{notesabstract}
+
+\input{sections/guide}
+\clearpage
+\tableofcontents
+\clearpage
+% ---- 正文：每个任务一个总入口 sections/<任务>.tex，由该任务自己写（见 ../AGENTS.md“多会话协作”）。----
+% 还没做的任务文件不存在，自动跳过。各任务总入口的第一行自己设好章、节、图、表计数器，所以可以单独编译。
+\input{sections/S01}% 第 1 章；第 2 章 2.1–2.4
+\InputIfFileExists{sections/S02}{}{}% 第 2 章 2.5–2.9、习题
+\InputIfFileExists{sections/S03}{}{}% 第 3 章 3.1–3.4
+\InputIfFileExists{sections/S04}{}{}% 第 3 章 3.5–3.9、习题
+\ifshowcomp
+  \InputIfFileExists{sections/C01}{}{}% CASI 第 7 章
+  \InputIfFileExists{sections/C02}{}{}% SLS 第 2 章
+\fi
+\InputIfFileExists{sections/S05}{}{}% 第 4 章
+\ifshowcomp\InputIfFileExists{sections/C03}{}{}\fi% RMS 第 10 章
+\InputIfFileExists{sections/S06}{}{}% 第 7 章 7.1–7.9
+\InputIfFileExists{sections/S07}{}{}% 第 7 章 7.10–7.12、习题
+\ifshowcomp\InputIfFileExists{sections/C04}{}{}\fi% Steyerberg 第 5 章
+\ifshowcomp\InputIfFileExists{sections/C05}{}{}\fi% 卷末专题
+\InputIfFileExists{sections/V1}{}{}% 卷一收尾（记分牌等）
+\clearpage
+\input{sections/glossary}
+\clearpage
+\input{sections/errata}
+\ifshowsup\clearpage\input{sections/hints}\fi
+\ifshowsup\clearpage\input{sections/solutions}\fi
+\end{document}

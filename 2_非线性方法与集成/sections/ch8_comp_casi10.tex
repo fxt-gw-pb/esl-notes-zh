@@ -1,0 +1,496 @@
+% 配套译读：Efron & Hastie, Computer Age Statistical Inference (2016) 第 10 章，第 155–180 页。C07。
+% 10.1–10.4 节全译，10.5 节不译，10.6 节选译（注 †1–†4）。置于 ESL 中文译注讲义第 8 章章末。
+
+\compstart{CASI 第 10 章}{刀切法与自助法}{The Jackknife and the Bootstrap}
+\begin{supnote}[导读]
+\textbf{出处}：Efron \& Hastie, \emph{Computer Age Statistical Inference}（Cambridge University Press，2016），第 10 章，第 155--180 页。10.1--10.4 节全译；10.5 节（影响函数与稳健估计）不译；10.6 节“注记与细节”只译节首几段和正文 † 处对应的注 †1--†4，略去介绍 R 程序包的一段和对应 10.5 节的注 †5。原书的错印在正文里改正，并在脚注说明。
+
+\textbf{为什么读}：ESL 7.11 节用自助法估计预测误差，8.2 节用它给 B 样条平滑画置信带，8.7 节的 bagging 也建立在自助样本上，但 ESL 没有专门讲自助法本身：标准误怎么算、要抽多少次、什么时候不可靠。本章补上这些：10.1 节的刀切法是自助法的前身；10.2 节给出自助法标准误 (10.16) 和选 $B$ 的经验法则；10.3 节把各种重抽样方法统一成单纯形上的“重抽样向量”；10.4 节比较参数与非参数自助法的效率。
+
+\textbf{与 ESL 的对应}：CASI 10.2 节、10.4 节 ↔ ESL 8.2.1 节的非参数与参数自助法；ESL 式 (8.6)--(8.7) 就是把 CASI 的参数自助法 (10.49) 用在 Gaussian 误差的线性平滑上。CASI 10.3 节的贝叶斯自助法 (10.44)--(10.46) ↔ ESL 8.4 节式 (8.34)--(8.35)，那里已用 8.4 节的补充图（“穷人的贝叶斯后验”）比较过两者，本章不重复。
+
+\textbf{记号差异}：CASI 的样本量写 $n$（ESL 写 $N$）；一个自助样本写 $\boldsymbol{x}^*$（ESL 写 $\mathbf{Z}^{*b}$），自助重复值写 $\hat{\theta}^*$ 或 $\hat{\theta}^{*b}$；转置写撇号，如 $\boldsymbol{P}'$。
+
+\textbf{与医学的联系}：医学数据里独立的单位常常不是一行数据：同一患者多次随访，同一医院多名患者。自助法要按独立的单位重抽。10.3 节的多样本自助法（各组分别重抽）和移动块自助法（整块重抽，保留相邻观测之间的相关）都是在照顾数据的结构；对重复测量数据，相应的做法是以患者为单位整体重抽。本章末补充图 (c) 演示：每名患者测 6 次、组内相关系数 0.5 时，按行重抽的 95\% 区间实际只覆盖约 69\%。
+
+\textbf{怎么读}：读完 ESL 8.2 节后读，约 3 小时。10.3 节偏抽象，可以先看图 10.3 的三角形，再看式 (10.33)--(10.36) 与 (10.41) 的结论；10.4 节的表 10.2 值得细看。注记选读。
+\end{supnote}
+
+频率学派推断的核心要素之一是\term{标准误}{standard error}。某个算法给出了所关注参数的一个估计值，例如 CASI 图 1.4 上图所示 47 个 \texttt{ALL} 得分的均值 $\bar{x} = 0.752$。这个估计值有多准确？在本例中，按样本均值的标准差\footnote{我们将交替使用“标准误”和“标准差”这两个术语。}公式 CASI 式 (1.2)，标准误的估计值为
+\begin{equation}
+  \widehat{\mathrm{se}} = 0.040, \tag{CASI 10.1}
+\end{equation}
+因此 $\bar{x} = 0.752$ 的第三位小数不能太当真，甚至数字 5 也值得怀疑。
+
+像 CASI 式 (1.2) 这样直接的标准误公式，仅适用于各种形式的平均（例如线性回归中的 CASI 式 (7.34)），除此之外几乎无计可施。Taylor 级数近似（CASI 2.1 节的“手段 2”）将这些公式推广到了平均值的光滑函数，如 CASI 式 (8.30) 所示。在计算机出现之前，应用统计学家哪怕只是想评估稍复杂一些统计量的精度，也不得不成为 Taylor 级数专家，为此费尽周折。
+
+刀切法（1957）迈出了通往基于计算、非公式化的标准误方法的第一步。自助法（1979）则更进一步，将包括标准误在内的各类推断计算推向自动化。除了免去统计学家深陷繁琐常规计算的疲惫之外，刀切法与自助法还为更复杂的估计算法敞开了大门——人们可以放心去探索这些算法，因为它们的精度如今能够轻松评估。本章聚焦于标准误，而更具探索性的自助法思想将留待 CASI 第 11 章讨论。最后，我们将简要讨论稳健统计量的精度估计。
+
+\compsub{CASI 10.1}{刀切法标准误估计}
+
+刀切法的基本应用对象是\term{单样本问题}{one-sample problems}，即统计学家观测到来自某个空间 $\mathcal{X}$ 上未知概率分布 $F$ 的独立同分布（iid）样本 $\boldsymbol{x} = (x_1, x_2, \ldots, x_n)'$：
+\begin{equation}
+  x_i \stackrel{\mathrm{iid}}{\sim} F \qquad \text{对 } i = 1, 2, \ldots, n. \tag{CASI 10.2}
+\end{equation}
+$\mathcal{X}$ 可以是任何空间：实直线、平面或函数空间。\footnote{如果 $\mathcal{X}$ 是实直线上的一个区间，我们可以把 $F$ 看作通常的累积分布函数；但在这里，我们只需将 $F$ 理解为对 $\mathcal{X}$ 上 $x_i$ 概率分布的任意完整刻画。}将某个算法 $s(\cdot)$ 应用于 $\boldsymbol{x}$，算得一个\emph{实值}统计量 $\hat{\theta}$，
+\begin{equation}
+  \hat{\theta} = s(\boldsymbol{x}), \tag{CASI 10.3}
+\end{equation}
+我们希望为 $\hat{\theta}$ 赋予一个标准误。也就是说，我们希望在抽样模型 (10.2) 下估计 $\hat{\theta} = s(\boldsymbol{x})$ 的标准差。
+
+设 $\boldsymbol{x}_{(i)}$ 为去掉 $x_i$ 后的样本，
+\begin{equation}
+  \boldsymbol{x}_{(i)} = (x_1, x_2, \ldots, x_{i-1}, x_{i+1}, \ldots, x_n)', \tag{CASI 10.4}
+\end{equation}
+并将所关注统计量的相应取值记为
+\begin{equation}
+  \hat{\theta}_{(i)} = s(\boldsymbol{x}_{(i)}). \tag{CASI 10.5}
+\end{equation}
+则 $\hat{\theta}$ 的\term{刀切法标准误估计}{jackknife estimate of standard error}为
+\begin{equation}
+  \widehat{\mathrm{se}}_{\mathrm{jack}} = \left[ \frac{n - 1}{n} \sum_{1}^{n} \left( \hat{\theta}_{(i)} - \hat{\theta}_{(\cdot)} \right)^2 \right]^{1/2}, \quad \text{其中 } \hat{\theta}_{(\cdot)} = \sum_{1}^{n} \hat{\theta}_{(i)} / n. \tag{CASI 10.6}
+\end{equation}
+
+当 $\hat{\theta}$ 为实数 $x_1, x_2, \ldots, x_n$ 的均值 $\bar{x}$（即 $\mathcal{X}$ 是实直线上的一个区间）时，$\hat{\theta}_{(i)}$ 是剔除 $x_i$ 后的平均值，可写为
+\begin{equation}
+  \hat{\theta}_{(i)} = (n\bar{x} - x_i) / (n - 1). \tag{CASI 10.7}
+\end{equation}
+由式 (10.7) 可得 $\hat{\theta}_{(\cdot)} = \bar{x}$、$\hat{\theta}_{(i)} - \hat{\theta}_{(\cdot)} = (\bar{x} - x_i)/(n - 1)$，以及
+\begin{equation}
+  \widehat{\mathrm{se}}_{\mathrm{jack}} = \left[ \sum_{i=1}^{n} (x_i - \bar{x})^2 / \bigl(n(n - 1)\bigr) \right]^{1/2}, \tag{CASI 10.8}
+\end{equation}
+这与经典公式 CASI 式 (1.2) 完全一致。这并非巧合：定义 (10.6) 中的修正因子 $(n - 1)/n$ 正是为了使 $\hat{\theta} = \bar{x}$ 时 $\widehat{\mathrm{se}}_{\mathrm{jack}}$ 与 CASI 式 (1.2) 一致而特意加入的。
+
+$\widehat{\mathrm{se}}_{\mathrm{jack}}$ 的优势在于，定义 (10.6) 可以自动应用于\emph{任意}统计量 $\hat{\theta} = s(\boldsymbol{x})$。所需的只是一个能对删去单个观测的数据集 $\boldsymbol{x}_{(i)}$ 计算 $s(\cdot)$ 的算法。计算机的算力正在取代理论上的 Taylor 级数推导。后面我们会看到，其背后的推断思想——频率学派标准误的代入估计——并未改变，改变的只是实现方式。
+
+举个例子，考虑 CASI 1.1 节的肾功能数据集。该数据包含 $n = 157$ 个数据点 $(x_i, y_i)$，对应 CASI 图 1.1 中的 $x = \mathrm{age}$ 与 $y = \mathrm{tot}$。（因此，式 (10.2) 中泛指的 $x_i$ 在此处表示数对 $(x_i, y_i)$，而 $F$ 描述平面上的一个分布。）假设我们关注 age 与 tot 之间的相关，并用通常的样本相关系数 $\hat{\theta} = s(\boldsymbol{x})$ 来估计：
+\begin{equation}
+  s(\boldsymbol{x}) = \sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y}) \Bigg/ \left[ \sum_{1}^{n} (x_i - \bar{x})^2 \sum_{1}^{n} (y_i - \bar{y})^2 \right]^{1/2}, \tag{CASI 10.9}
+\end{equation}
+对肾功能数据算得 $\hat{\theta} = -0.572$。
+
+应用式 (10.6) 算得 $\hat{\theta}$ 的精度为 $\widehat{\mathrm{se}}_{\mathrm{jack}} = 0.058$。10.2 节的非参数自助法计算给出的标准误估计同样为 0.058。而本例中经典的 Taylor 级数公式则显得相当令人生畏：
+\begin{equation}
+  \widehat{\mathrm{se}}_{\mathrm{taylor}} = \left\{ \frac{\hat{\theta}^2}{4n} \left[ \frac{\hat{\mu}_{40}}{\hat{\mu}_{20}^2} + \frac{\hat{\mu}_{04}}{\hat{\mu}_{02}^2} + \frac{2\hat{\mu}_{22}}{\hat{\mu}_{20}\hat{\mu}_{02}} + \frac{4\hat{\mu}_{22}}{\hat{\mu}_{11}^2} - \frac{4\hat{\mu}_{31}}{\hat{\mu}_{11}\hat{\mu}_{20}} - \frac{4\hat{\mu}_{13}}{\hat{\mu}_{11}\hat{\mu}_{02}} \right] \right\}^{1/2} \tag{CASI 10.10}
+\end{equation}
+其中
+\begin{equation}
+  \hat{\mu}_{hk} = \sum_{i=1}^{n} (x_i - \bar{x})^h (y_i - \bar{y})^k / n. \tag{CASI 10.11}
+\end{equation}
+它给出的结果为 $\widehat{\mathrm{se}} = 0.057$。
+
+刀切法公式 (10.6) 有几项特点值得强调。
+\begin{itemize}
+  \item 它是非参数的，无需对底层分布 $F$ 的形式作任何特殊假定。
+  \item 它是完全自动化的：只需编写一个通用主算法，输入数据集 $\boldsymbol{x}$ 和函数 $s(\boldsymbol{x})$，即可输出 $\widehat{\mathrm{se}}_{\mathrm{jack}}$。
+  \item 该算法处理的是样本量为 $n - 1$ 而非 $n$ 的数据集，其中隐含了统计量随样本量平滑变化的假定。对于像样本中位数这样在奇数与偶数样本量下定义不同的统计量，这一点可能令人担忧。
+  \item 作为真实标准误的估计量，刀切法标准误具有向上偏倚。\textsuperscript{†1}
+  \item 刀切法公式 (10.6) 与 Taylor 级数方法之间的联系比表面看起来更为紧密。我们可以写成
+  \begin{equation}
+    \widehat{\mathrm{se}}_{\mathrm{jack}} = \left[ \frac{\sum_{1}^{n} D_i^2}{n^2} \right]^{1/2}, \qquad \text{其中 } D_i = \frac{\hat{\theta}_{(i)} - \hat{\theta}_{(\cdot)}}{1/\sqrt{n(n - 1)}}. \tag{CASI 10.12}
+  \end{equation}
+  如 10.3 节将要讨论的，$D_i$ 是近似的\term{方向导数}{directional derivatives}，衡量当我们减小数据点 $x_i$ 的权重时，统计量 $s(\boldsymbol{x})$ 的变化速度。因此，$\mathrm{se}_{\mathrm{jack}}^2$ 与 $s(\boldsymbol{x})$ 在 $n$ 个分量方向上的导数平方和成正比。像式 (10.10) 这样的 Taylor 级数表达式，相当于用公式而非数值方式求这些导数。
+\end{itemize}
+
+刀切法的主要弱点在于它依赖于局部导数。对于不光滑的统计量 $s(\boldsymbol{x})$——例如 CASI 图 1.2 中肾功能数据的 \texttt{lowess} 曲线——$\widehat{\mathrm{se}}_{\mathrm{jack}}$ 可能会表现得极不稳定。图 10.1 说明了这一点。蓝色虚线竖条表示在年龄 $20, 25, \ldots, 85$ 处计算的 \texttt{lowess} 曲线的 $\pm 2$ 倍刀切法标准误。在大多数位置上，它们与 10.2 节介绍的可靠自助法标准误（红色实线竖条）一致。但在 25 岁处却出了岔子：局部导数严重高估了 \texttt{lowess} 曲线对样本 $\boldsymbol{x}$ 整体变化的敏感度。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi10-1.pdf}   % book: Figure 10.1
+  \caption*{\textbf{CASI 图 10.1}\quad CASI 图 1.2 中肾功能数据的 \texttt{lowess} 曲线。竖条表示 $\pm 2$ 倍标准误：\emph{刀切法} (10.6) 为蓝色虚线，\emph{自助法} (10.16) 为红色实线。刀切法在 25 岁处严重高估了变异。}
+\end{figure}
+
+\compsub{CASI 10.2}{非参数自助法}
+
+从自助法的视角来看，刀切法是经典方法论与全面动用电子计算之间的过渡产物。（“计算密集型统计学”这一术语正是为描述自助法而造出来的。）理想情况下，估计值 $\hat{\theta} = s(\boldsymbol{x})$ 的频率学派标准误，就是从 $F$ 中反复抽取新的 $\boldsymbol{x}$ 时所观测到的标准差。由于 $F$ 未知，这无法做到。相反，自助法（CASI 2.1 节“巧妙手段”中的第 4 项）用估计值 $\hat{F}$ 替代 $F$，再通过直接模拟来估计频率学派标准误——这种策略只有在电子计算问世之后才成为可能。
+
+对于由随机样本 $\boldsymbol{x} = (x_1, x_2, \ldots, x_n)$（式 (10.2)）算得的统计量 $\hat{\theta} = s(\boldsymbol{x})$，其自助法标准误估计始于\term{自助样本}{bootstrap sample}的概念：
+\begin{equation}
+  \boldsymbol{x}^* = (x_1^*, x_2^*, \ldots, x_n^*), \tag{CASI 10.13}
+\end{equation}
+其中每个 $x_i^*$ 均从 $\{x_1, x_2, \ldots, x_n\}$ 中以相等概率有放回地随机抽取。每个自助样本都会给出所关注统计量的一个\term{自助重复值}{bootstrap replication}，\footnote{星号记号 $\boldsymbol{x}^*$ 旨在避免与原始数据 $\boldsymbol{x}$ 混淆——在自助法计算中 $\boldsymbol{x}$ 保持固定；$\hat{\theta}^*$ 与 $\hat{\theta}$ 的区分亦然。}
+\begin{equation}
+  \hat{\theta}^* = s(\boldsymbol{x}^*). \tag{CASI 10.14}
+\end{equation}
+
+独立抽取数量很大的 $B$ 个自助样本（图 10.1 中取 $B = 500$），并计算相应的自助重复值，记作
+\begin{equation}
+  \hat{\theta}^{*b} = s(\boldsymbol{x}^{*b}) \qquad \text{对 } b = 1, 2, \ldots, B. \tag{CASI 10.15}
+\end{equation}
+由此得到的 $\hat{\theta}$ 的自助法标准误估计，就是这些 $\hat{\theta}^{*b}$ 取值的经验标准差：
+\begin{equation}
+  \widehat{\mathrm{se}}_{\mathrm{boot}} = \left[ \sum_{b=1}^{B} \left(\hat{\theta}^{*b} - \hat{\theta}^{*\cdot}\right)^2 \Big/ (B - 1) \right]^{1/2}, \quad \text{其中 } \hat{\theta}^{*\cdot} = \sum_{b=1}^{B} \hat{\theta}^{*b} \big/ B. \tag{CASI 10.16}
+\end{equation}
+
+要理解 $\widehat{\mathrm{se}}_{\mathrm{boot}}$ 的出发点，首先注意到 $\hat{\theta}$ 是分两步得到的：先从概率分布 $F$ 中独立同分布抽样生成 $\boldsymbol{x}$，再按算法 $s(\cdot)$ 由 $\boldsymbol{x}$ 算出 $\hat{\theta}$，
+\begin{equation}
+  F \xrightarrow{\mathrm{iid}} \boldsymbol{x} \xrightarrow{s} \hat{\theta}. \tag{CASI 10.17}
+\end{equation}
+我们并不知道 $F$，但可以用\term{经验概率分布}{empirical probability distribution} $\hat{F}$ 来估计它，即在每个点 $x_i$ 上赋予概率 $1/n$（例如在 CASI 图 1.2 的每个点 $(x_i, y_i)$ 上赋予权重 $1/157$）。注意到式 (10.13) 中的自助样本 $\boldsymbol{x}^*$ \emph{正是从 $\hat{F}$ 中抽取的独立同分布样本}，因为此时每个 $x_i^*$ 都独立地以相等概率取 $\{x_1, x_2, \ldots, x_n\}$ 中的任意成员。\footnote{译注：原书此处印作粗体的 $\boldsymbol{x}^*$，实指式 (10.13) 中的单个分量 $x_i^*$。}可以证明，在式 (10.2) 对 $F$ 的所有可能选择中，$\hat{F}$ 使观测到样本 $\boldsymbol{x}$ 的概率达到最大，也就是说，它是 $F$ 的\term{非参数 MLE}{nonparametric MLE}。
+
+自助重复值 $\hat{\theta}^*$ 通过与式 (10.17) 类似的过程得到：
+\begin{equation}
+  \hat{F} \xrightarrow{\mathrm{iid}} \boldsymbol{x}^* \xrightarrow{s} \hat{\theta}^*. \tag{CASI 10.18}
+\end{equation}
+在真实世界 (10.17) 中，我们只能看到单个值 $\hat{\theta}$；但自助世界 (10.18) 则慷慨得多：只要我们愿意或时间允许，可以生成任意多个自助重复值 $\hat{\theta}^{*b}$，并按式 (10.16) 直接估计它们的变异。随着 $n$ 增大，$\hat{F}$ 趋近于 $F$，这提示 $\widehat{\mathrm{se}}_{\mathrm{boot}}$ 也会趋近于 $\hat{\theta}$ 的真实标准误——在大多数情形下，这一直觉是正确的。
+
+$\hat{\theta}$ 的真实标准差（即其标准误）可以看作生成数据的概率分布 $F$ 的函数，记为 $\mathrm{Sd}(F)$。在假想情形下，$\mathrm{Sd}(F)$ 以 $F$ 为输入，输出 $\hat{\theta}$ 的标准差；我们可以想象将式 (10.17) 独立运行极其巨大的次数 $N$，再计算所得各 $\hat{\theta}$ 值的经验标准差来求出它：
+\begin{equation}
+  \mathrm{Sd}(F) = \left[ \sum_{j=1}^{N} \left(\hat{\theta}^{(j)} - \hat{\theta}^{(\cdot)}\right)^2 \Big/ (N - 1) \right]^{1/2}, \quad \text{其中 } \hat{\theta}^{(\cdot)} = \sum_{1}^{N} \hat{\theta}^{(j)} \big/ N. \tag{CASI 10.19}
+\end{equation}
+
+$\hat{\theta}$ 的自助法标准误就是代入估计值
+\begin{equation}
+  \widehat{\mathrm{se}}_{\mathrm{boot}} = \mathrm{Sd}(\hat{F}). \tag{CASI 10.20}
+\end{equation}
+更确切地说，$\mathrm{Sd}(\hat{F})$ 是标准误的\term{理想自助法估计}{ideal bootstrap estimate}，即令自助重复次数 $B$ 趋于无穷大时所得到的结果。在实际应用中，我们必须在某个有限的 $B$ 处停下来，下文将讨论这一问题。
+
+与刀切法类似，关于 $\widehat{\mathrm{se}}_{\mathrm{boot}}$ 也有几个要点值得强调。
+\begin{itemize}
+  \item 它是完全自动化的。同样只需编写一个通用主算法，输入数据 $\boldsymbol{x}$ 与函数 $s(\cdot)$，即可输出 $\widehat{\mathrm{se}}_{\mathrm{boot}}$。
+  \item 以上介绍的是\term{单样本非参数自助法}{one-sample nonparametric bootstrap}。参数版本和多样本版本将在后文讨论。
+  \item 与刀切法相比，自助法对原始数据的“摇晃”更为剧烈，使 $\boldsymbol{x}^*$ 相对 $\boldsymbol{x}$ 产生非局部偏离。由于不依赖局部导数，自助法对于不光滑统计量比刀切法更为可靠。
+  \item 评估 $\widehat{\mathrm{se}}_{\mathrm{boot}}$ 时，取 $B = 200$ 通常就足够了。\textsuperscript{†2}对于 CASI 第 11 章的自助法置信区间，则需要更大的取值，如 1000 或 2000。
+  \item 标准误并没有什么特殊之处。我们同样可以用自助重复值来估计期望绝对误差 $E\{|\hat{\theta} - \theta|\}$，或其他任意精度指标。
+  \item Fisher 的 MLE 公式 CASI 式 (4.27) 在实践中按如下方式应用：
+  \begin{equation}
+    \widehat{\mathrm{se}}_{\mathrm{fisher}} = (n\mathcal{I}_{\hat{\theta}})^{-1/2}, \tag{CASI 10.21}
+  \end{equation}
+  也就是在完成 $\mathrm{se}$ 的理论计算之后，将 $\hat{\theta}$ 代入 $\theta$。自助法在式 (10.20) 中遵循同样的思路，只不过代入发生在计算之前而非之后。对于 10.4 节的参数自助法，它与 Fisher 理论的联系会更加明显。
+\end{itemize}
+
+无论在假定还是在应用（标准误与偏倚）上，刀切法都是一种纯粹的频率学派手段。自助法基本上也属于频率学派，但也带有几分 Fisher 学派的色彩，正如它与式 (10.21) 的关联所示。它的通用性使其广泛应用于各类估计与预测问题，甚至还带有一些贝叶斯联系。\textsuperscript{†3}刀切法也时常会冒出一些别出心裁的应用；参见本章章末注释中关于自助后刀切法的说明。\textsuperscript{†4}
+
+从经典统计学的观点来看，自助法在计算上堪称挥金如土。经典统计学当初的构造正是为了尽量减少机械计算的繁重劳作，而自助法却偏偏要把计算量成倍放大，动辄乘以 $B = 200$、2000 甚至更大的倍数。令人欣慰的是，这种在计算上的慷慨投入，往往能带来出人意料的数据分析回报。
+
+CASI 表 3.1 中的 22 名学生实际上每人参加了五门考试：\texttt{mechanics}、\texttt{vectors}、\texttt{algebra}、\texttt{analytics} 和 \texttt{statistics}。\footnote{译注：原书正文和表 10.1 的列名作 analytics，表的行名作 analysis；Mardia、Kent 与 Bibby 原数据中这门课叫 analysis。}表 10.1 给出了样本相关矩阵及其特征值。“特征值比”统计量
+\begin{equation}
+  \hat{\theta} = \text{最大特征值}/\text{特征值之和}, \tag{CASI 10.22}
+\end{equation}
+衡量这五门成绩在多大程度上可以由单个线性组合（实质上是每位学生的 IQ 得分）来预测：此处 $\hat{\theta} = 0.693$，表明该 IQ 得分具有很强的预测能力。0.693 有多准确？
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{CASI 表 10.1}\quad 学生成绩数据的相关矩阵。特征值为 3.463、0.660、0.447、0.234 和 0.197。特征值比统计量 $\hat{\theta} = 0.693$，其自助法标准误估计为 0.075（$B = 2000$）。}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    & \texttt{mechanics} & \texttt{vectors} & \texttt{algebra} & \texttt{analytics} & \texttt{statistics} \\
+    \midrule
+    \texttt{mechanics}  & 1.00 & 0.50 & 0.76 & 0.65 & 0.54 \\
+    \texttt{vectors}    & 0.50 & 1.00 & 0.59 & 0.51 & 0.38 \\
+    \texttt{algebra}    & 0.76 & 0.59 & 1.00 & 0.76 & 0.67 \\
+    \texttt{analysis}   & 0.65 & 0.51 & 0.76 & 1.00 & 0.74 \\
+    \texttt{statistics} & 0.54 & 0.38 & 0.67 & 0.74 & 1.00 \\
+    \bottomrule
+  \end{tabular}
+\end{table} % book: Table 10.1
+
+取 $B = 2000$ 次自助重复 (10.15)，按式 (10.16) 算得自助法标准误估计为 $\widehat{\mathrm{se}}_{\mathrm{boot}} = 0.075$。（对于计算 $\widehat{\mathrm{se}}_{\mathrm{boot}}$ 而言，这一自助重复次数是所需次数的 10 倍，但在 CASI 第 11 章计算自助法置信区间时会用到。）刀切法 (10.6) 给出了更大的估计值，$\widehat{\mathrm{se}}_{\mathrm{jack}} = 0.083$。
+
+标准误通常用于给出近似置信区间，95\% 覆盖率下常取 $\hat{\theta} \pm 1.96\widehat{\mathrm{se}}$。这类区间基于 $\hat{\theta}$ 服从正态分布的假定。如图 10.2 所示，这 2000 次 $\hat{\theta}$ 的自助重复值所构成的直方图，连近似正态性的信念也一并打破了。与经典方法相比，绘制这张直方图投入了海量计算，但在 CASI 第 11 章中，这份投入将以更准确的置信限得到回报。在这里，自助法带来了双重收获：更广泛的适用性与更佳的推断。这张为经典统计学家所无从得见的自助法直方图，生动地展现了计算机时代统计推断的优势。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi10-2.pdf}   % book: Figure 10.2
+  \caption*{\textbf{CASI 图 10.2}\quad 学生成绩数据中特征值比统计量 (10.22) 的 $B = 2000$ 次自助重复 $\hat{\theta}^*$ 直方图。黑色竖线位于 $\hat{\theta} = 0.693$ 处。很长的左尾表明，在本例中假定正态性是危险的。}
+\end{figure}
+
+\compsub{CASI 10.3}{重抽样方案}
+
+还有第二种看待刀切法与自助法的角度：将它们看作对原始数据向量 $\boldsymbol{x} = (x_1, x_2, \ldots, x_n)'$ 重新加权或\term{重抽样}{resample}的算法。只需付出少许抽象的代价，重抽样的观点就能将这两种算法联系起来，并引出一类其他可能的方法。
+
+按照定义，\term{重抽样向量}{resampling vector}$\boldsymbol{P} = (P_1, P_2, \ldots, P_n)'$ 是分量非负且和为 $1$ 的权重向量，
+\begin{equation}
+  \boldsymbol{P} = (P_1, P_2, \ldots, P_n)' \qquad \text{其中 } P_i \ge 0 \text{ 且 } \sum_{i=1}^{n} P_i = 1. \tag{CASI 10.23}
+\end{equation}
+也就是说，$\boldsymbol{P}$ 属于单纯形 $\mathcal{S}_n$（CASI 式 (5.39)）。重抽样方案的做法是固定原始数据集 $\boldsymbol{x}$，观察权重向量 $\boldsymbol{P}$ 在 $\mathcal{S}_n$ 上变化时，所关注的统计量 $\hat{\theta}$ 如何随之变化。
+
+对在 $x_i$ 上赋予权重 $P_i$ 的向量，我们将相应的 $\hat{\theta}$ 取值记为
+\begin{equation}
+  \hat{\theta}^* = S(\boldsymbol{P}), \tag{CASI 10.24}
+\end{equation}
+这里的星号记号现在表示任意一种重新加权，不一定来自自助法；$\hat{\theta} = s(\boldsymbol{x})$ 描述 $\hat{\theta}$ 在真实世界（式 (10.17)）中的行为，而 $\hat{\theta}^* = S(\boldsymbol{P})$ 描述它在重抽样世界中的行为。对样本均值 $s(\boldsymbol{x}) = \bar{x}$，有 $S(\boldsymbol{P}) = \sum_{1}^{n} P_i x_i$。对方差的无偏估计 $s(\boldsymbol{x}) = \sum_{i}^{n} (x_i - \bar{x})^2 / (n - 1)$，可得
+\begin{equation}
+  S(\boldsymbol{P}) = \frac{n}{n - 1}\left[\sum_{i=1}^{n} P_i x_i^2 - \left(\sum_{i=1}^{n} P_i x_i\right)^2\right]. \tag{CASI 10.25}
+\end{equation}
+
+令
+\begin{equation}
+  \boldsymbol{P}_0 = (1, 1, \ldots, 1)'/n, \tag{CASI 10.26}
+\end{equation}
+即对每个观测值 $x_i$ 赋予相等权重的重抽样向量；我们在定义 $S(\cdot)$ 时要求
+\begin{equation}
+  S(\boldsymbol{P}_0) = s(\boldsymbol{x}) = \hat{\theta}, \tag{CASI 10.27}
+\end{equation}
+即等于原始估计值。第 $i$ 个刀切法取值 $\hat{\theta}_{(i)}$（式 (10.5)）对应的重抽样向量为
+\begin{equation}
+  \boldsymbol{P}_{(i)} = (1, 1, \ldots, 1, 0, 1, \ldots, 1)'/(n - 1), \tag{CASI 10.28}
+\end{equation}
+其中第 $i$ 个位置为 $0$。图 10.3 展示了样本量 $n = 3$ 时的重抽样单纯形 $\mathcal{S}_3$：中心点为 $\boldsymbol{P}_0$，空心圆圈为三个可能的刀切法向量 $\boldsymbol{P}_{(i)}$。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi10-3.pdf}   % book: Figure 10.3
+  \caption*{\textbf{CASI 图 10.3}\quad 样本量 $n = 3$ 时的重抽样单纯形。中心点为 $\boldsymbol{P}_0$（式 (10.26)）；绿色圆圈为刀切法点 $\boldsymbol{P}_{(i)}$（式 (10.28)）；三元组表示自助法重抽样次数 $(N_1, N_2, N_3)$（式 (10.29)）。\emph{自助法概率}为：$\boldsymbol{P}_0$ 处为 $6/27$，每个顶点处为 $1/27$，六个星号点处各为 $3/27$。}
+\end{figure}
+
+当有 $n = 3$ 个样本点 $\{x_1, x_2, x_3\}$ 时，不同的自助法向量（式 (10.13)）只有 10 个，图 10.3 中也标出了它们。记
+\begin{equation}
+  N_i = \#\{x_j^* = x_i\}, \tag{CASI 10.29}
+\end{equation}
+即 $\boldsymbol{x}^*$ 中等于 $x_i$ 的自助法抽样次数。图中的三元组为 $(N_1, N_2, N_3)$，例如 $(1, 0, 2)$ 表示 $\boldsymbol{x}^*$ 中 $x_1$ 出现一次、$x_3$ 出现两次。\footnote{定义式 (10.24) 隐含一个假定：$\hat{\theta} = s(\boldsymbol{x})$ 对 $\boldsymbol{x}$ 的任意置换都取相同的值，例如 $s(x_1, x_3, x_3) = s(x_3, x_1, x_3) = S(1/3, 0, 2/3)$。}自助法重抽样向量的形式为
+\begin{equation}
+  \boldsymbol{P}^* = (N_1, N_2, \ldots, N_n)'/n, \tag{CASI 10.30}
+\end{equation}
+其中 $N_i$ 为和等于 $n$ 的非负整数。根据自助法抽样的定义式 (10.13)，向量 $\boldsymbol{N} = (N_1, N_2, \ldots, N_n)'$ 服从在 $n$ 个等概率类别上抽取 $n$ 次的多项分布（CASI 式 (5.38)），
+\begin{equation}
+  \boldsymbol{N} \sim \mathrm{Mult}_n(n, \boldsymbol{P}_0). \tag{CASI 10.31}
+\end{equation}
+由此给出式 (10.30) 中 $\boldsymbol{P}^*$ 上的自助法概率（CASI 式 (5.37)）为
+\begin{equation}
+  \frac{n!}{N_1! N_2! \ldots N_n!}\,\frac{1}{n^n}. \tag{CASI 10.32}
+\end{equation}
+
+图 10.3 容易产生误导，因为其中刀切法向量 $\boldsymbol{P}_{(i)}$ 看起来只比自助法向量 $\boldsymbol{P}^*$ 略微靠近 $\boldsymbol{P}_0$。当 $n$ 增大时，前者实际上要近一个量级。将式 (10.26) 从式 (10.28) 中减去，可得欧氏距离
+\begin{equation}
+  \|\boldsymbol{P}_{(i)} - \boldsymbol{P}_0\| = 1\big/\sqrt{n(n - 1)}. \tag{CASI 10.33}
+\end{equation}
+对于自助法，注意到式 (10.29) 中的 $N_i$ 服从二项分布，
+\begin{equation}
+  N_i \sim \mathrm{Bi}\!\left(n, \frac{1}{n}\right), \tag{CASI 10.34}
+\end{equation}
+其均值为 $1$，方差为 $(n - 1)/n$。于是 $P_i^* = N_i/n$ 的均值和方差为 $(1/n, (n - 1)/n^3)$。对全部 $n$ 个坐标求和，即得自助法向量 $\boldsymbol{P}^*$ 的期望均方根距离
+\begin{equation}
+  \left(E\|\boldsymbol{P}^* - \boldsymbol{P}_0\|^2\right)^{1/2} = \sqrt{(n - 1)/n^2}, \tag{CASI 10.35}
+\end{equation}
+在量级上比式 (10.33) 远 $\sqrt{n}$ 倍。
+
+函数 $S(\boldsymbol{P})$ 沿从 $\boldsymbol{P}_0$ 指向 $\boldsymbol{P}_{(i)}$ 的方向（沿着图 10.3 中的虚线度量）具有近似方向导数
+\begin{equation}
+  D_i = \frac{S(\boldsymbol{P}_{(i)}) - S(\boldsymbol{P}_0)}{\|\boldsymbol{P}_{(i)} - \boldsymbol{P}_0\|}. \tag{CASI 10.36}
+\end{equation}
+$D_i$ 度量函数 $S(\boldsymbol{P})$ 在 $\boldsymbol{P}_0$ 处沿 $\boldsymbol{P}_{(i)}$ 方向的斜率。式 (10.12) 表明，$\widehat{\mathrm{se}}_{\mathrm{jack}}$ 与这些斜率的均方根成正比。\footnote{译注：严格说，“均方根”只对线性统计量精确成立。式 (10.36) 的分子是 $S(\boldsymbol{P}_{(i)}) - S(\boldsymbol{P}_0) = \hat{\theta}_{(i)} - \hat{\theta}$，式 (10.12) 中 $D_i$ 的分子是 $\hat{\theta}_{(i)} - \hat{\theta}_{(\cdot)}$，两者相差与 $i$ 无关的 $\hat{\theta} - \hat{\theta}_{(\cdot)}$。$S$ 是线性函数时 $\hat{\theta}_{(\cdot)} = \hat{\theta}$，两式相同；分母 $\|\boldsymbol{P}_{(i)} - \boldsymbol{P}_0\| = 1/\sqrt{n(n - 1)}$ 与式 (10.12) 一致。}
+
+若 $S(\boldsymbol{P})$ 是 $\boldsymbol{P}$ 的\emph{线性}函数（样本均值即如此），则 $\widehat{\mathrm{se}}_{\mathrm{jack}}$ 等于 $\widehat{\mathrm{se}}_{\mathrm{boot}}$（除式 (10.6) 中的修正因子 $(n - 1)/n$ 外）。绝大多数统计量都不是线性的，此时局部的刀切法重抽样可能无法很好地近似 $S(\boldsymbol{P})$ 的全局重抽样行为。图 10.1 中就有一处属于这种情况。
+
+由于可能的重抽样点 $\boldsymbol{P}^*$ 只有 10 个，我们可以轻松计算\emph{理想}自助法标准误估计
+\begin{equation}
+  \widehat{\mathrm{se}}_{\mathrm{boot}} = \left[\sum_{k=1}^{10} p_k \left(\hat{\theta}^{*k} - \hat{\theta}^{*\cdot}\right)^2\right]^{1/2}, \qquad \hat{\theta}^{*\cdot} = \sum_{k=1}^{10} p_k \hat{\theta}^{*k}, \tag{CASI 10.37}
+\end{equation}
+其中 $\hat{\theta}^{*k} = S(\boldsymbol{P}^k)$，$p_k$ 为式 (10.32) 给出的概率（已列于图 10.3 中）。这种做法很快就会变得不切实际。$n$ 个样本点所能形成的不同自助样本数等于
+\begin{equation}
+  \binom{2n - 1}{n}. \tag{CASI 10.38}
+\end{equation}
+当 $n = 10$ 时，这一数目已达 92,378；而当 $n = 20$ 时，不同重抽样样本的可能数高达 $6.9 \times 10^{10}$。随机选取 $B$ 个向量 $\boldsymbol{P}^*$——这正是算法 (10.13)--(10.15) 实质上所做的——即可使非理想的自助法标准误估计 (10.16) 在 $B$ 小至 200 甚至更少时，就几乎与式 (10.37) 同样准确。
+
+能够直接考察重抽样曲面，在推断与方法学两方面都为现代统计学家带来了重大优势。此外还提出了多种其他重抽样方案，下面介绍其中几种。
+
+\paragraph{无穷小刀切法}
+再次观察图 10.3，向量
+\begin{equation}
+  \boldsymbol{P}_i(\epsilon) = (1 - \epsilon)\boldsymbol{P}_0 + \epsilon \boldsymbol{P}_{(i)} = \boldsymbol{P}_0 + \epsilon(\boldsymbol{P}_{(i)} - \boldsymbol{P}_0) \tag{CASI 10.39}
+\end{equation}
+位于从 $\boldsymbol{P}_0$ 到 $\boldsymbol{P}_{(i)}$ 线段上比例为 $\epsilon$ 的位置。于是
+\begin{equation}
+  \tilde{D}_i = \lim_{\epsilon \to 0} \frac{S\bigl(\boldsymbol{P}_i(\epsilon)\bigr) - S(\boldsymbol{P}_0)}{\epsilon\|\boldsymbol{P}_{(i)} - \boldsymbol{P}_0\|} \tag{CASI 10.40}
+\end{equation}
+精确定义了 $\boldsymbol{P}_0$ 处沿 $\boldsymbol{P}_{(i)}$ 方向的方向导数。无穷小刀切法标准误估计为
+\begin{equation}
+  \widehat{\mathrm{se}}_{\mathrm{IJ}} = \left(\sum_{i=1}^{n} \tilde{D}_i^2 / n^2\right)^{1/2}, \tag{CASI 10.41}
+\end{equation}
+通常在式 (10.40)--(10.41) 中取某个很小的 $\epsilon$ 值进行数值计算（而非如式 (10.12) 那样取 $\epsilon = 1$）。我们将在 CASI 第 17 章和第 20 章再次遇到无穷小刀切法。
+
+\paragraph{多样本自助法}
+CASI 图 1.4 中 \texttt{AML} 与 \texttt{ALL} 得分的中位数之差为
+\begin{equation}
+  \texttt{mediff} = 0.968 - 0.733 = 0.235. \tag{CASI 10.42}
+\end{equation}
+$0.235$ 有多准确？一种恰当的自助法是从 25 名 \texttt{AML} 患者中有放回抽取 25 次，从 47 名 \texttt{ALL} 患者中有放回抽取 47 次，再计算这两个自助样本的中位数之差 $\texttt{mediff}^*$。（若从全部患者中整体抽取一个样本量为 72 的自助样本，则 $\texttt{AML}^*/\texttt{ALL}^*$ 两组的样本量会变成随机的，给频率学派标准误估计引入不恰当的变异。）
+
+图 10.4 给出了 $B = 500$ 个 $\texttt{mediff}^*$ 值的直方图，由此算得 $\widehat{\mathrm{se}}_{\mathrm{boot}} = 0.074$。估计值 (10.42) 位于零上方 $3.18$ 个 $\widehat{\mathrm{se}}$ 单位处，与通常的两样本 $t$ 统计量 $3.01$（基于\emph{均值}之差）及其置换直方图（CASI 图 4.3）惊人地一致。置换检验也可以视为另一种形式的重抽样。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi10-4.pdf}   % book: Figure 10.4
+  \caption*{\textbf{CASI 图 10.4}\quad 针对 CASI 图 1.4 中 \texttt{AML} 与 \texttt{ALL} 得分的中位数之差所作的 $B = 500$ 次自助重复，得到 $\widehat{\mathrm{se}}_{\mathrm{boot}} = 0.074$。观测值 $\texttt{mediff} = 0.235$（黑色竖线）高于零超过 3 个标准误。}
+\end{figure}
+
+\paragraph{移动块自助法}
+假设 $\boldsymbol{x} = (x_1, x_2, \ldots, x_n)$ 并非式 (10.2) 中的独立同分布样本，而是一条时间序列。也就是说，各个 $x$ 值按某种有意义的顺序排列，相邻观测之间可能高度相关。记 $\mathcal{B}_m$ 为长度为 $m$ 的连续块所构成的集合，例如
+\begin{equation}
+  \mathcal{B}_3 = \{(x_1, x_2, x_3), (x_2, x_3, x_4), \ldots, (x_{n-2}, x_{n-1}, x_n)\}. \tag{CASI 10.43}
+\end{equation}
+这里假定所选的 $m$ 足够大，使得当 $|j - i| > m$ 时，$x_i$ 与 $x_j$ 之间的相关可以忽略。移动块自助法先从 $\mathcal{B}_m$ 中选取 $n/m$ 个块，再将它们按随机顺序拼接起来，构造出一个自助样本 $\boldsymbol{x}^*$。构造出 $B$ 个这样的样本后，即可按式 (10.15)--(10.16) 计算 $\widehat{\mathrm{se}}_{\mathrm{boot}}$。
+
+\paragraph{贝叶斯自助法}
+设 $G_1, G_2, \ldots, G_n$ 为相互独立的单侧指数随机变量（在 CASI 表 5.1 中记为 $\mathrm{Gam}(1, 1)$），各自的密度均为 $\exp(-x)$（$x > 0$）。贝叶斯自助法使用的重抽样向量为
+\begin{equation}
+  \boldsymbol{P}^* = (G_1, G_2, \ldots, G_n)\Big/\sum_{1}^{n} G_i. \tag{CASI 10.44}
+\end{equation}
+可以证明，$\boldsymbol{P}^*$ 在重抽样单纯形 $\mathcal{S}_n$ 上服从均匀分布；当 $n = 3$ 时，即均匀分布在图 10.3 的三角形上。公式 (10.44) 的动机，是对式 (10.2) 中的未知分布 $F$ 假定一个 Jeffreys 型的无信息先验分布（CASI 3.2 节）。
+
+式 (10.44) 中 $\boldsymbol{P}^*$ 的分布具有均值向量和协方差矩阵
+\begin{equation}
+  \boldsymbol{P}^* \sim \left[\boldsymbol{P}_0, \frac{1}{n + 1}\left(\mathrm{diag}(\boldsymbol{P}_0) - \boldsymbol{P}_0 \boldsymbol{P}_0'\right)\right]. \tag{CASI 10.45}
+\end{equation}
+这与自助法重抽样 $\boldsymbol{P}^* \sim \mathrm{Mult}_n(n, \boldsymbol{P}_0)/n$ 的均值和协方差几乎完全相同，后者为
+\begin{equation}
+  \boldsymbol{P}^* \sim \left[\boldsymbol{P}_0, \frac{1}{n}\left(\mathrm{diag}(\boldsymbol{P}_0) - \boldsymbol{P}_0 \boldsymbol{P}_0'\right)\right] \tag{CASI 10.46}
+\end{equation}
+（CASI 式 (5.40)）。至少对于光滑定义的统计量 $\hat{\theta}^* = S(\boldsymbol{P}^*)$，贝叶斯自助法与普通自助法的结果往往相近。
+
+自助法刚问世时，由于它在估计精度问题上带有鲜明的频率学派色彩，曾受到贝叶斯学派的一些贬抑。然而，像式 (10.45)--(10.46) 这样的联系却不断涌现，正如我们将在 CASI 第 13 章看到的。
+
+\compsub{CASI 10.4}{参数自助法}
+
+在式 (10.18) 对自助重抽样的描述中，
+\begin{equation}
+  \hat{F} \xrightarrow{\mathrm{iid}} \boldsymbol{x}^* \longrightarrow \hat{\theta}^*, \tag{CASI 10.47}
+\end{equation}
+并不必坚持将 $\hat{F}$ 取为 $F$ 的非参数 MLE。假如我们愿意假定观测数据向量 $\boldsymbol{x}$ 来自如 CASI 式 (5.1) 所示的\term{参数族}{parametric family}$\mathcal{F}$，
+\begin{equation}
+  \mathcal{F} = \left\{f_\mu(\boldsymbol{x}),\; \mu \in \Omega\right\}. \tag{CASI 10.48}
+\end{equation}
+设 $\hat{\mu}$ 为 $\mu$ 的 MLE。\term{参数自助法}{parametric bootstrap}从 $f_{\hat{\mu}}(\cdot)$ 中重抽样，
+\begin{equation}
+  f_{\hat{\mu}} \longrightarrow \boldsymbol{x}^* \longrightarrow \hat{\theta}^*, \tag{CASI 10.49}
+\end{equation}
+随后按式 (10.14)--(10.16) 计算 $\widehat{\mathrm{se}}_{\mathrm{boot}}$。
+
+举个例子，设 $\boldsymbol{x} = (x_1, x_2, \ldots, x_n)$ 是来自正态分布、样本量为 $n$ 的 iid 样本，
+\begin{equation}
+  x_i \stackrel{\mathrm{iid}}{\sim} \mathcal{N}(\mu, 1), \qquad i = 1, 2, \ldots, n. \tag{CASI 10.50}
+\end{equation}
+则 $\hat{\mu} = \bar{x}$，参数自助样本为 $\boldsymbol{x}^* = (x_1^*, x_2^*, \ldots, x_n^*)$，其中
+\begin{equation}
+  x_i^* \stackrel{\mathrm{iid}}{\sim} \mathcal{N}(\bar{x}, 1), \qquad i = 1, 2, \ldots, n. \tag{CASI 10.51}
+\end{equation}
+
+更大胆地说，若 $\mathcal{F}$ 是针对 $\boldsymbol{x}$ 的一族时间序列模型，算法 (10.49) 依然适用（此时不再有任何 iid 结构）：$\boldsymbol{x}^*$ 是从模型 $f_{\hat{\mu}}(\cdot)$ 中抽取的时间序列，而 $\hat{\theta}^* = s(\boldsymbol{x}^*)$ 是所关注的重抽样统计量。$B$ 个独立实现值 $\boldsymbol{x}^{*b}$ 给出 $\hat{\theta}^{*b}$，$b = 1, 2, \ldots, B$，并由式 (10.16) 得到 $\widehat{\mathrm{se}}_{\mathrm{boot}}$。
+
+作为参数自助法的示例，图 10.5 扩展了 CASI 图 5.7 对 \texttt{gfr} 数据的研究。除 CASI 式 (5.62) 中的七次多项式拟合外，我们现在还展示了自由度为 2、3、4、5 和 6 的低次多项式拟合；$\mathrm{df} = 2$ 的拟合显然很差；$\mathrm{df} = 3, 4, 5, 6$ 给出的曲线几乎相同；$\mathrm{df} = 7$ 对原始数据的拟合仅略有改善。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi10-5.pdf}   % book: Figure 10.5
+  \caption*{\textbf{CASI 图 10.5}\quad CASI 图 5.7 中的 \texttt{gfr} 数据（直方图）。各曲线展示了自由度 $\mathrm{df} = 2, 3, \ldots, 7$ 下多项式 Poisson 模型的 MLE 拟合。曲线上的点表示在各分箱中心 $x_{(j)}$ 处计算的拟合值，响应变量为各分箱中的计数。图底部的短线标出了表 10.2 中出现的九个 \texttt{gfr} 值。}
+\end{figure}
+
+图中绘制的曲线由 CASI 8.3 节所用的 Poisson 回归方法得到，我们称之为“Lindsey 方法”。
+\begin{itemize}
+  \item 将 $x$ 轴划分为 $K = 32$ 个分箱，端点为 $13, 16, 19, \ldots, 109$，中心点记为
+  \begin{equation}
+    \boldsymbol{x}_{()} = (x_{(1)}, x_{(2)}, \ldots, x_{(K)}), \tag{CASI 10.52}
+  \end{equation}
+  其中 $x_{(1)} = 14.5$，$x_{(2)} = 17.5$，依此类推。
+  \item 计算计数向量 $\boldsymbol{y} = (y_1, y_2, \ldots, y_K)$，
+  \begin{equation}
+    y_k = \#\{x_i \text{ in } \mathrm{bin}_k\} \tag{CASI 10.53}
+  \end{equation}
+  （因此 $\boldsymbol{y}$ 给出图 10.5 中各柱条的高度）。
+  \item 对计数假定独立 Poisson 模型，
+  \begin{equation}
+    y_k \stackrel{\mathrm{ind}}{\sim} \mathrm{Poi}(\mu_k) \qquad \text{对 } k = 1, 2, \ldots, K. \tag{CASI 10.54}
+  \end{equation}
+  \item 次数为“$\mathrm{df}$”的参数模型假定，各 $\mu_k$ 值由关于 $x_{(k)}$ 的 $\mathrm{df}$ 次指数多项式刻画，
+  \begin{equation}
+    \log(\mu_k) = \sum_{j=0}^{\mathrm{df}} \beta_j x_{(k)}^j. \tag{CASI 10.55}
+  \end{equation}
+  \item 求得模型 (10.54)--(10.55) 中的 MLE $\hat{\boldsymbol{\beta}} = (\hat{\beta}_0, \hat{\beta}_1, \ldots, \hat{\beta}_{\mathrm{df}})$。\footnote{只需一条 R 命令 \texttt{glm(y\textasciitilde{}poly(x,df),family=poisson)} 即可实现。}
+  \item 图 10.5 中绘制的曲线描绘了 MLE 取值 $\hat{\mu}_k$，
+  \begin{equation}
+    \log(\hat{\mu}_k) = \sum_{j=0}^{\mathrm{df}} \hat{\beta}_j x_{(k)}^j. \tag{CASI 10.56}
+  \end{equation}
+\end{itemize}
+
+这些曲线有多准确？采用参数自助法评估其标准误。也就是说，按
+\begin{equation}
+  y_k^* \stackrel{\mathrm{ind}}{\sim} \mathrm{Poi}(\hat{\mu}_k) \qquad \text{对 } k = 1, 2, \ldots, K, \tag{CASI 10.57}
+\end{equation}
+生成 Poisson 重抽样样本，并如上计算自助 MLE $\hat{\mu}_k^*$，只是此时基于计数向量 $\boldsymbol{y}^*$ 而非 $\boldsymbol{y}$。上述过程重复 $B = 200$ 次，由式 (10.16) 得到自助法标准误。
+
+结果列于表 10.2，展示了 $\mathrm{df} = 2, 3, \ldots, 7$ 个自由度下在九个 \texttt{gfr} 取值处算得的 $\widehat{\mathrm{se}}_{\mathrm{boot}}$。不出所料，变异性总体上随 $\mathrm{df}$ 增大而增大。选择“最佳”模型需要在标准误与图 10.5 所提示的潜在定义偏倚之间权衡，或许以 $\mathrm{df} = 3$ 或 $4$ 胜出。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{CASI 表 10.2}\quad \texttt{gfr} 密度标准误的自助法估计。采用图 10.5 中的 Poisson 回归模型 (10.54)--(10.55)，$\mathrm{df} = 2, 3, \ldots, 7$；各自进行 $B = 200$ 次自助重复；非参数标准误基于二项分箱计数计算。}
+  \small
+  \begin{tabular}{rrrrrrrr}
+    \toprule
+    & \multicolumn{6}{c}{自由度} & \multicolumn{1}{c}{非参数} \\
+    \cmidrule(lr){2-7}
+    \texttt{gfr} & 2 & 3 & 4 & 5 & 6 & 7 & \multicolumn{1}{c}{标准误} \\
+    \midrule
+    20.5 & 0.28 & 0.07 & 0.13 & 0.13 & 0.12 & 0.05 & 0.00 \\
+    29.5 & 0.65 & 0.57 & 0.57 & 0.66 & 0.74 & 1.11 & 1.72 \\
+    38.5 & 1.05 & 1.39 & 1.33 & 1.52 & 1.72 & 1.73 & 2.77 \\
+    47.5 & 1.47 & 1.91 & 2.12 & 1.93 & 2.15 & 2.39 & 4.25 \\
+    56.5 & 1.57 & 1.60 & 1.79 & 1.93 & 1.87 & 2.28 & 4.35 \\
+    65.5 & 1.15 & 1.10 & 1.07 & 1.31 & 1.34 & 1.27 & 1.72 \\
+    74.5 & 0.76 & 0.61 & 0.62 & 0.68 & 0.81 & 0.71 & 1.72 \\
+    83.5 & 0.40 & 0.30 & 0.40 & 0.38 & 0.49 & 0.68 & 1.72 \\
+    92.5 & 0.13 & 0.20 & 0.29 & 0.29 & 0.34 & 0.46 & 0.00 \\
+    \bottomrule
+  \end{tabular}
+\end{table} % book: Table 10.2
+
+如果我们继续增大自由度，最终（在 $\mathrm{df} = 32$ 处\footnote{译注：直方图有 32 个分箱。式 (10.55) 含截距 $\beta_0$，$\mathrm{df}$ 次多项式有 $\mathrm{df} + 1$ 个参数，所以 32 个参数、即 $\mathrm{df} = 31$ 时就能精确拟合；原书的 32 应是参数个数。}）将精确匹配直方图中的柱条高度 $y_k$。此时，参数自助法将归并入非参数自助法。“非参数”其实是“极高度参数化”的另一种说法。现代应用所伴随的庞大样本量助推了非参数方法的流行，其理由是估计效率已不再需要顾虑——而这一理由有时是错误的。正如表 10.2 的“非参数”一列所示，这里为此付出的代价颇高。\footnote{这些是二项标准误 $[y_k(n - y_k)/n]^{1/2}$，其中 $n = 211$。在估计累积分布函数（cdf）而非密度函数时，非参数结果看起来要更具竞争力。}
+
+图 10.6 回到图 10.2 中学生成绩特征值比的计算。实心直方图展示了按式 (10.49) 得到的 2000 次参数自助重复，其中 $f_{\hat{\mu}}$ 为五维正态分布 $\mathcal{N}_5(\bar{x}, \hat{\Sigma})$。\footnote{译注：原书作“five-dimensional bivariate normal”，“bivariate”（二元）是笔误；图 10.6 的图注作 five-dimensional normal。}这里，$\bar{x}$ 与 $\hat{\Sigma}$ 由 22 个五分量学生成绩向量算得，分别为期望向量和协方差矩阵的常规 MLE 估计值。该直方图比相应的非参数自助法直方图更窄，$\widehat{\mathrm{se}}_{\mathrm{boot}} = 0.070$，而非参数估计值为 0.075。（注意，此处直方图的分箱边界与图 10.2 不同，这改变了非参数直方图的细节。）
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{casi10-6.pdf}   % book: Figure 10.6
+  \caption*{\textbf{CASI 图 10.6}\quad 特征值比示例，学生成绩数据。\emph{实心直方图}为来自五维正态 MLE 的 $B = 2000$ 次参数自助重复 $\hat{\theta}^*$；\emph{轮廓线直方图}为图 10.2 中的 2000 次非参数重复。红色竖线表示 MLE $\hat{\theta} = 0.693$。}
+\end{figure}
+
+参数族起着\term{正则化器}{regularizer}的作用，能够平滑原始数据并削弱离群值的影响。事实上，学生成绩数据并不适合正态建模，其中至少存在一个显著的离群值，\footnote{通过逐对查看五个变量的散点图即可发现。快速、省力地作图是 21 世纪数据分析师的另一大优势。}这令较小的标准误估计值存疑。
+
+经典统计学家只能想象一种数学装置：给定任意统计量 $\hat{\theta} = s(\boldsymbol{x})$，就能给出其标准误的公式，正如 CASI 式 (1.2) 对 $\bar{x}$ 所做的那样。电子计算机\emph{正是}这样一种装置。在自助法的驾驭下，它无需任何额外的巧思，就能自动给出标准误的数值估计（尽管不是公式）。CASI 第 11 章将讨论一种更具雄心的做法，以算力替代数学分析：用自助法计算置信区间。
+
+\begin{rcheck}[复现：第 10 章的标准误]
+代码见 \texttt{code/C07\_boot.py}、\texttt{code/C07\_sim.py}（Python），输出在同名 \texttt{.out} 文件里。学生成绩数据取自 R 包 \texttt{bootstrap} 的 \texttt{scor}（88 名学生），其中与 CASI 表 10.1 一致的 22 行存为 \texttt{code/data/C07\_student\_score.csv}。
+\begin{itemize}[leftmargin=1.5em]
+  \item 特征值比 $\hat{\theta} = 0.693$；刀切法标准误 0.083（图 10.2：0.083）；非参数自助法标准误 0.075（$B = 2000$，原书 0.075）；参数自助法 0.069（图 10.6：0.070）。
+  \item $B$ 带来的蒙特卡罗误差（每个 $B$ 取 40 组随机种子）：$B = 25$ 时 $\widehat{\mathrm{se}}_{\mathrm{boot}} = 0.076 \pm 0.012$，$B = 200$ 时 $0.075 \pm 0.004$，$B = 2000$ 时 $0.076 \pm 0.001$（$B = 20000$ 时为 0.0753）。
+  \item 自助后刀切法（注 †4）：不含 $x_i$ 的自助样本平均占 35.9\%，与 $(1 - 1/22)^{22} = 0.359$ 相符。$B = 2000$、12 组种子得 $\widehat{\mathrm{se}}_{\mathrm{jack}} = 0.017 \pm 0.003$（0.015--0.024），原书的 0.022 在这个范围的上端；$B = 20000$ 时约 0.016（3 组种子 0.015--0.018）。作为对照，双层自助法（外层对 22 名学生重抽 150 次，内层 $B = 500$）给出 $\widehat{\mathrm{se}}_{\mathrm{boot}}$ 自身的标准差约 0.012。几种算法都说明 0.075 的相对误差在 15\%--25\% 左右，与原书“0.075 并不很准确”的结论一致。
+\end{itemize}
+\end{rcheck}
+
+\begin{supfig}{刀切法与自助法标准误：中位数、$B$ 的取值与重复测量}
+\supgraphic[0.98]{C07-se.pdf}
+代码见 \texttt{code/C07\_sim.py}（模拟，单核约 1.5 分钟）与 \texttt{code/supfig\_C07.py}（作图）。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 对数正态数据（$\sigma = 0.8$，右偏），$n = 25$ 与 101 各模拟 1000 组样本；纵轴是估计的标准误除以真实标准差（后者由 20 万组样本算得），自助法取 $B = 200$。样本均值的两种估计表现相近，$n = 25$ 时都偏低约 10\%。样本中位数的刀切法估计很不稳定：$n = 25$ 时删去一个点后的中位数 $\hat{\theta}_{(i)}$ 只有 3 个不同取值，估计值的 10\%--90\% 范围是真值的 0.27--1.83 倍，$n$ 增到 101 也不变窄；自助法的范围从 0.63--1.53 缩到 0.72--1.35。本章注记开头说 Miller 的“值得信赖的刀切法”对中位数不成立，指的就是这种情况。
+  \item (b) 学生成绩特征值比，每个 $B$ 取 40 组随机种子。$B = 25$ 时 $\widehat{\mathrm{se}}_{\mathrm{boot}}$ 在 0.05--0.10 之间跳动；$B = 200$ 时多数落在 $0.075 \pm 0.008$ 以内；$B \ge 1000$ 后几乎不变。灰带是自助后刀切法给出的 $\pm 0.017$，即只有 22 名学生时 $\widehat{\mathrm{se}}_{\mathrm{boot}}$ 本身的不确定性。$B = 200$ 的蒙特卡罗误差已比它小得多，再加大 $B$ 用处不大，这就是注 †2 的意思。
+  \item (c) 30 名患者各测 6 次，组内相关系数从 0 变到 0.7，要估计的是总均值。把 180 行当作独立数据重抽（按行重抽），自助法标准误只有真值的 $1/\sqrt{1 + 5\rho}$（$\rho$ 为组内相关系数，0.5 时约 0.53 倍），95\% 百分位数区间的实际覆盖率降到 69\%（0.7 时 63\%）。以患者为单位重抽（每名患者的 6 次测量整体抽入），覆盖率保持在 93\%--95\%；患者只有 30 名，百分位数区间本身略窄，所以略低于 95\%。
+\end{itemize}
+\end{supfig}
+
+\compsub{CASI 10.6}{注记与细节（选译）}
+
+Quenouille（1956）提出了如今称为刀切法偏倚估计的方法。Tukey（1958）意识到 Quenouille 式的计算可改用于非参数标准误估计，发明了公式 (10.6)，并将其命名为“刀切法”，视作一种粗略而趁手的工具。Miller 在 1964 年发表的重要论文“值得信赖的刀切法”（A trustworthy jackknife）探讨了公式 (10.6) 何时值得信赖。（对中位数则不然。）
+
+自助法（Efron，1979）最初源于更好地理解刀切法成败的尝试。其名称意在致敬 Munchausen 男爵拽着靴带（bootstraps）成功把自己从湖底拉上来的壮举。迅速增长的计算能力很快克服了自助法的主要缺陷——庞大的计算量，推动它走向广泛应用。与此同时，超过 1000 篇理论论文相继发表，探讨自助法本身何时值得信赖。（在常见实践中大多数时候可以，但并非总是如此。）
+
+本章的一部主要参考文献是 Efron 1982 年的专著 \emph{The Jackknife, the Bootstrap and Other Resampling Plans}。该书第 6 章表明三种非参数标准误估计相等：Jaeckel（1972）的无穷小刀切法 (10.41)、基于 CASI 式 (10.62)（在未译的 10.5 节）的经验影响函数估计，以及所谓的非参数 delta 法。
+
+% 原书此处“Bootstrap Packages”小节及 Algorithm 10.1（非参数自助法的 R 程序）略去不译。
+
+\textbf{†1}［原书第 158 页］\emph{刀切法标准误}。上述 1982 年专著还收录了 Efron 与 Stein（1981）关于刀切法方差估计（即公式 (10.6) 的平方）偏倚的结论：除某些样本量方面的考量外，刀切法方差估计的期望相对真实方差向上偏倚。
+
+对于样本均值 $\bar{x}$，刀切法恰好给出常规方差估计 CASI 式 (1.2)，即 $\sum_i (x_i - \bar{x})^2 / (n(n - 1))$，而理想自助法估计（$B \to \infty$）给出
+\begin{equation}
+  \sum_{i=1}^{n} (x_i - \bar{x})^2 / n^2. \tag{CASI 10.70}
+\end{equation}
+与刀切法一样，我们可以附加一个修正因子，使其与 CASI 式 (1.2) 完全一致，但这样做并没有实际益处。
+
+\textbf{†2}［原书第 161 页］\emph{自助重复次数}。设 $\widehat{\mathrm{se}}_B$ 表示基于 $B$ 次重复的自助法标准误估计 (10.16)，$\widehat{\mathrm{se}}_\infty$ 表示 $B \to \infty$ 时的“理想自助法”。在任何实际应用中，将 $B$ 增大到某一点之后都会出现收益递减。这是因为 $\widehat{\mathrm{se}}_\infty$ 本身也是一个统计量，其取值随观测样本 $\boldsymbol{x}$ 而变化（如式 (10.70) 所示），从而在任何标准误估计中都留有不可约的残余随机性。Efron 与 Tibshirani（1993）的 6.4 节表明，$B = 200$ 几乎总是绰绰有余（适用于标准误，但不适用于 CASI 第 11 章的自助法置信区间）。在重抽样代价高昂的复杂情形下，更小的次数（25 次甚至更少）仍然颇为有用。早年曾有人抱怨“自助法估计是随机的”，但在频繁开展大规模模拟的时代，这种声音已较少听闻。
+
+\textbf{†3}［原书第 161 页］\emph{贝叶斯自助法}。Rubin（1981）提出了贝叶斯自助法 (10.44)。Efron（1982）的 10.6 节利用式 (10.45)--(10.46)，为自助法置信区间中的百分位数法（这一名称见 CASI 第 11 章\footnote{译注：原书作“Chapter 12”。自助法置信区间在 CASI 第 11 章，第 12 章讲交叉验证与 $C_p$。}）提供了客观贝叶斯依据。
+
+\textbf{†4}［原书第 161 页］\emph{自助后刀切法}。在图 10.2 所示的特征值比示例中，$B = 2000$ 次非参数自助重复给出 $\widehat{\mathrm{se}}_{\mathrm{boot}} = 0.075$。这个值有多准确？对自助法再做自助似乎工作量太大，或许需要 $200 \times 2000$ 次重抽样。不过事实表明，我们只需基于原来的 2000 次重复，就可以用刀切法来估计 $\widehat{\mathrm{se}}_{\mathrm{boot}}$ 的变异性。
+
+此时，式 (10.6) 中删去单个观测后的样本估计为 $\widehat{\mathrm{se}}_{\mathrm{boot}(i)}$。核心思路是考虑原有 2000 个自助样本 $\boldsymbol{x}^*$（式 (10.13)）中那些\emph{不包含点} $x_i$ 的样本。原有 $B$ 个样本中约有 37\% 会落入这一子集。Efron 与 Tibshirani（1993）的 19.4 节表明，将定义 (10.16) 应用于这一子集即可得到 $\widehat{\mathrm{se}}_{\mathrm{boot}(i)}$。对图 10.2 的估计值，自助后刀切法算得 $\widehat{\mathrm{se}}_{\mathrm{boot}} = 0.075$ 对应的 $\widehat{\mathrm{se}}_{\mathrm{jack}} = 0.022$。也就是说，0.075 并不很准确；仅由 $n = 22$ 个观测估计复杂统计量的标准误，这本在意料之中。该技术的无穷小刀切法版本将在 CASI 第 20 章发挥重要作用。
+
+% 原书注 †5（对应未译的 10.5 节）略去不译。

@@ -1,0 +1,152 @@
+\subsubsection{RKHS 的例子}
+
+上述机制由核 $K$ 和损失函数 $L$ 的选择驱动。我们首先考虑采用平方误差损失的回归问题。此时，式 (5.48) 特化为惩罚最小二乘，其解可按对应于式 (5.49) 或式 (5.52) 的两种等价方式刻画：
+\begin{equation}
+  \min_{\{c_j\}_1^\infty} \sum_{i=1}^{N} \left( y_i - \sum_{j=1}^{\infty} c_j \phi_j(x_i) \right)^2 + \lambda \sum_{j=1}^{\infty} \frac{c_j^2}{\gamma_j} \tag{5.53}
+\end{equation}
+这是一个无穷维的广义岭回归问题，或者写成
+\begin{equation}
+  \min_{\boldsymbol{\alpha}} (\mathbf{y} - \mathbf{K}\boldsymbol{\alpha})^T (\mathbf{y} - \mathbf{K}\boldsymbol{\alpha}) + \lambda \boldsymbol{\alpha}^T \mathbf{K}\boldsymbol{\alpha}. \tag{5.54}
+\end{equation}
+$\boldsymbol{\alpha}$ 的解可直接求得为
+\begin{equation}
+  \hat{\boldsymbol{\alpha}} = (\mathbf{K} + \lambda \mathbf{I})^{-1} \mathbf{y}, \tag{5.55}
+\end{equation}
+且
+\begin{equation}
+  \hat{f}(x) = \sum_{j=1}^{N} \hat{\alpha}_j K(x, x_j). \tag{5.56}
+\end{equation}
+由 $N$ 个拟合值构成的向量为
+\begin{align}
+  \hat{\mathbf{f}} &= \mathbf{K}\hat{\boldsymbol{\alpha}} \notag \\
+                   &= \mathbf{K}(\mathbf{K} + \lambda \mathbf{I})^{-1}\mathbf{y} \tag{5.57} \\
+                   &= (\mathbf{I} + \lambda \mathbf{K}^{-1})^{-1}\mathbf{y}. \tag{5.58}
+\end{align}
+估计值 (5.57) 在空间统计学中也作为 Gaussian 随机场的\term{克里金}{kriging}估计出现（Cressie，1993）。另可将式 (5.58) 与 5.4.1 节（原书第 154 页）中的平滑样条拟合 (5.17) 比较。
+
+\begin{supderiv}[补充推导：核岭回归解 (5.55)、拟合值 (5.57)--(5.58) 及与平滑矩阵 (5.17) 的关系]
+设 $N \times N$ 核矩阵 $\mathbf{K}$（元素为 $K(x_i, x_j)$）对称半正定，$\lambda > 0$。记式 (5.54) 的目标函数为 $Q(\boldsymbol{\alpha}) = (\mathbf{y} - \mathbf{K}\boldsymbol{\alpha})^T (\mathbf{y} - \mathbf{K}\boldsymbol{\alpha}) + \lambda \boldsymbol{\alpha}^T \mathbf{K}\boldsymbol{\alpha}$。
+
+第一步，对 $\boldsymbol{\alpha}$ 求导导出式 (5.55) 与拟合值 (5.57)--(5.58)。利用 $\mathbf{K}^T = \mathbf{K}$ 展开 $Q(\boldsymbol{\alpha})$ 并令梯度为零：
+\begin{align*}
+Q(\boldsymbol{\alpha})
+&= \mathbf{y}^T \mathbf{y} - 2\boldsymbol{\alpha}^T \mathbf{K}\mathbf{y} + \boldsymbol{\alpha}^T \mathbf{K}^2 \boldsymbol{\alpha} + \lambda \boldsymbol{\alpha}^T \mathbf{K}\boldsymbol{\alpha} \tag*{\small （展开式 (5.54)，$\mathbf{K}^T = \mathbf{K}$）} \\
+&= \mathbf{y}^T \mathbf{y} - 2\boldsymbol{\alpha}^T \mathbf{K}\mathbf{y} + \boldsymbol{\alpha}^T (\mathbf{K}^2 + \lambda \mathbf{K})\boldsymbol{\alpha}, \tag*{\small （合并二次型）} \\
+\frac{\partial Q(\boldsymbol{\alpha})}{\partial \boldsymbol{\alpha}}
+&= -2\mathbf{K}\mathbf{y} + 2(\mathbf{K}^2 + \lambda \mathbf{K})\boldsymbol{\alpha} = \mathbf{0}, \tag*{\small （求梯度置零；$\mathbf{K}^2 + \lambda \mathbf{K}$ 对称）} \\
+\mathbf{K}(\mathbf{K} + \lambda \mathbf{I})\hat{\boldsymbol{\alpha}}
+&= \mathbf{K}\mathbf{y}. \tag*{\small （移项、约去 $2$ 并提取左公因子 $\mathbf{K}$）}
+\end{align*}
+因为 $\mathbf{K}$ 半正定且 $\lambda > 0$，$\mathbf{K} + \lambda \mathbf{I}$ 的特征值均不小于 $\lambda > 0$，恒严格正定可逆。当 $\mathbf{K}$ 可逆时，上式两端左乘 $\mathbf{K}^{-1}$ 即得唯一解 $\hat{\boldsymbol{\alpha}} = (\mathbf{K} + \lambda \mathbf{I})^{-1}\mathbf{y}$（式 (5.55)）；即便 $\mathbf{K}$ 奇异，该 $\hat{\boldsymbol{\alpha}}$ 仍满足驻点方程 $\mathbf{K}(\mathbf{K} + \lambda \mathbf{I})\hat{\boldsymbol{\alpha}} = \mathbf{K}\mathbf{y}$，且因 $Q(\boldsymbol{\alpha})$ 的 Hessian 矩阵 $2(\mathbf{K}^2 + \lambda \mathbf{K})$ 半正定，它仍是全局极小点并给出唯一的拟合向量 $\hat{\mathbf{f}} = \mathbf{K}\hat{\boldsymbol{\alpha}}$。由式 (5.56) 知 $\hat{f}(x_i) = \sum_{j=1}^{N} K(x_i, x_j)\hat{\alpha}_j = \{\mathbf{K}\hat{\boldsymbol{\alpha}}\}_i$，从而
+\begin{align*}
+\hat{\mathbf{f}}
+&= \mathbf{K}\hat{\boldsymbol{\alpha}} = \mathbf{K}(\mathbf{K} + \lambda \mathbf{I})^{-1}\mathbf{y} \tag*{\small （代入式 (5.55)，即式 (5.57)）} \\
+&= \bigl[(\mathbf{K} + \lambda \mathbf{I})\mathbf{K}^{-1}\bigr]^{-1}\mathbf{y} \tag*{\small （$\mathbf{K}$ 可逆时，利用 $\mathbf{A}\mathbf{B}^{-1} = (\mathbf{B}\mathbf{A}^{-1})^{-1}$）} \\
+&= (\mathbf{I} + \lambda \mathbf{K}^{-1})^{-1}\mathbf{y}. \tag*{\small （展开括号，即式 (5.58)）}
+\end{align*}
+
+第二步，对 $\mathbf{K}(\mathbf{K} + \lambda \mathbf{I})^{-1}$ 作特征分解，并与 5.4.1 节平滑矩阵 (5.17) 对照。先注意两节记号不同：本节的 $\mathbf{K}$ 是\textbf{核矩阵}（$\{\mathbf{K}\}_{ij} = K(x_i, x_j)$），而 5.4.1 节式 (5.17) 的 $\mathbf{S}_\lambda = (\mathbf{I} + \lambda \mathbf{K})^{-1}$ 中，同一字母是\textbf{惩罚矩阵}（下文暂记为 $\mathbf{K}_{\mathrm{pen}}$ 以区分）。将对称半正定的核矩阵作实特征分解 $\mathbf{K} = \symbf{\Phi}\mathbf{D}_\gamma \symbf{\Phi}^T = \sum_{k=1}^{N} \gamma_k \boldsymbol{\phi}_k \boldsymbol{\phi}_k^T$，其中 $\symbf{\Phi} = [\boldsymbol{\phi}_1, \ldots, \boldsymbol{\phi}_N]$ 为正交矩阵（$\symbf{\Phi}^T\symbf{\Phi} = \symbf{\Phi}\symbf{\Phi}^T = \mathbf{I}$），$\mathbf{D}_\gamma = \mathrm{diag}(\gamma_1, \ldots, \gamma_N)$ 且 $\gamma_k \ge 0$：
+\begin{align*}
+\mathbf{K} + \lambda \mathbf{I}
+&= \symbf{\Phi}\mathbf{D}_\gamma \symbf{\Phi}^T + \lambda \symbf{\Phi}\symbf{\Phi}^T = \symbf{\Phi}(\mathbf{D}_\gamma + \lambda \mathbf{I})\symbf{\Phi}^T, \tag*{\small （代入 $\mathbf{K} = \symbf{\Phi}\mathbf{D}_\gamma \symbf{\Phi}^T$ 与 $\mathbf{I} = \symbf{\Phi}\symbf{\Phi}^T$）} \\
+\mathbf{K}(\mathbf{K} + \lambda \mathbf{I})^{-1}
+&= \bigl(\symbf{\Phi}\mathbf{D}_\gamma \symbf{\Phi}^T\bigr)\bigl(\symbf{\Phi}(\mathbf{D}_\gamma + \lambda \mathbf{I})^{-1}\symbf{\Phi}^T\bigr) \tag*{\small （正交阵满足 $\symbf{\Phi}^{-1} = \symbf{\Phi}^T$）} \\
+&= \symbf{\Phi}\,\mathbf{D}_\gamma(\mathbf{D}_\gamma + \lambda \mathbf{I})^{-1}\symbf{\Phi}^T \tag*{\small （利用 $\symbf{\Phi}^T\symbf{\Phi} = \mathbf{I}$）} \\
+&= \sum_{k=1}^{N} \frac{\gamma_k}{\gamma_k + \lambda}\,\boldsymbol{\phi}_k \boldsymbol{\phi}_k^T, \tag*{\small （对角阵相乘并按秩一外积展开）} \\
+\hat{\mathbf{f}}
+&= \sum_{k=1}^{N} \frac{\gamma_k}{\gamma_k + \lambda}\,\langle \boldsymbol{\phi}_k, \mathbf{y} \rangle\,\boldsymbol{\phi}_k. \tag*{\small （右乘 $\mathbf{y}$，记 $\langle \boldsymbol{\phi}_k, \mathbf{y} \rangle = \boldsymbol{\phi}_k^T \mathbf{y}$）}
+\end{align*}
+对照 5.4.1 节式 (5.19)--(5.20) 的平滑样条 $\mathbf{S}_\lambda \mathbf{y} = \sum_{k=1}^{N} \frac{1}{1 + \lambda d_k}\,\langle \mathbf{u}_k, \mathbf{y} \rangle\,\mathbf{u}_k$（$d_k \ge 0$ 为 $\mathbf{K}_{\mathrm{pen}}$ 的特征值），两者完全同构——都是先在不依赖 $\lambda$ 的正交特征基上分解 $\mathbf{y}$，再对各方向投影乘以收缩因子，收缩因子分别为 $\frac{\gamma_k}{\gamma_k + \lambda}$ 与 $\frac{1}{1 + \lambda d_k}$。当 $\gamma_k > 0$ 时，将前者分子分母同除以 $\gamma_k$ 得
+\[
+  \frac{\gamma_k}{\gamma_k + \lambda} = \frac{1}{1 + \lambda/\gamma_k},
+\]
+可见核矩阵的逆 $\mathbf{K}^{-1}$ 正扮演惩罚矩阵 $\mathbf{K}_{\mathrm{pen}}$ 的角色，特征值互为倒数（$d_k \leftrightarrow 1/\gamma_k$）：$\gamma_k$ 越大（光滑方向），$1/\gamma_k$ 越小、收缩因子越接近 $1$；$\gamma_k$ 越小（粗糙方向），收缩越强（当 $\gamma_k = 0$ 时 $\frac{\gamma_k}{\gamma_k + \lambda} = 0$，无需 $\mathbf{K}$ 可逆亦成立）。
+\end{supderiv}
+
+\paragraph{惩罚多项式回归}
+对于 $x, y \in \mathbb{R}^p$，核 $K(x, y) = (\langle x, y \rangle + 1)^d$（Vapnik，1996）具有 $M = \binom{p + d}{d}$ 个特征函数，它们张成 $\mathbb{R}^p$ 上总次数不超过 $d$ 的多项式空间。例如，当 $p = 2$ 且 $d = 2$ 时，$M = 6$，有
+\begin{align}
+  K(x, y) &= 1 + 2x_1 y_1 + 2x_2 y_2 + x_1^2 y_1^2 + x_2^2 y_2^2 + 2x_1 x_2 y_1 y_2 \tag{5.59} \\
+          &= \sum_{m=1}^{M} h_m(x) h_m(y) \tag{5.60}
+\end{align}
+其中
+\begin{equation}
+  h(x)^T = (1, \sqrt{2} x_1, \sqrt{2} x_2, x_1^2, x_2^2, \sqrt{2} x_1 x_2). \tag{5.61}
+\end{equation}
+可用 $K$ 的 $M$ 个正交特征函数与特征值来表示 $h$：
+\begin{equation}
+  h(x) = \mathbf{V}\mathbf{D}_\gamma^{\frac{1}{2}}\phi(x), \tag{5.62}
+\end{equation}
+其中 $\mathbf{D}_\gamma = \mathrm{diag}(\gamma_1, \gamma_2, \ldots, \gamma_M)$，$\mathbf{V}$ 是 $M \times M$ 正交矩阵。
+
+假设我们希望求解惩罚多项式回归问题
+\begin{equation}
+  \min_{\{\beta_m\}_1^M} \sum_{i=1}^{N} \left( y_i - \sum_{m=1}^{M} \beta_m h_m(x_i) \right)^2 + \lambda \sum_{m=1}^{M} \beta_m^2. \tag{5.63}
+\end{equation}
+将式 (5.62) 代入式 (5.63)，我们得到形如式 (5.53) 的待优化表达式（习题 5.16）。
+
+基函数个数 $M = \binom{p + d}{d}$ 可能非常庞大，往往远大于 $N$。式 (5.55) 告诉我们，若采用解函数的核表示，只需对核求值 $N^2$ 次，即可在 $O(N^3)$ 次运算内求得解。
+
+这种简洁性并非没有后果。式 (5.61) 中的每个多项式 $h_m$ 都从 $K$ 的特定形式继承了一个缩放因子，而这关系到式 (5.63) 中惩罚项的作用。我们将在下一节详细讨论这一点。\footnote{译注：指紧接其后的“Gaussian 径向基函数”一段，原书这里没有另起一节。}
+
+\paragraph{Gaussian 径向基函数}
+在前一个例子中，选择该核是因为它表示多项式展开，且便于计算高维内积。在本例中，选择该核则是看重它在表示式 (5.50) 中的函数形式。
+
+例如，Gaussian 核 $K(x, y) = e^{-\nu \|x - y\|^2}$ 与平方误差损失结合，会导出以 Gaussian 径向基函数展开的回归模型：
+\begin{equation}
+  k_m(x) = e^{-\nu \|x - x_m\|^2}, \quad m = 1, \ldots, N, \tag{5.64}
+\end{equation}
+每个基函数都以一个训练特征向量 $x_m$ 为中心。系数由式 (5.54) 估计。
+
+图 5.13 利用第 2 章混合例子的第一个坐标，展示了 $\mathbb{R}^1$ 中的径向核。我们给出了 200 个核基函数 $k_m(x) = K(x, x_m)$ 中的五个。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-13.pdf}   % book: Figure 5.13
+  \caption{混合数据的径向核 $k_m(x)$，尺度参数 $\nu = 1$。这些核以从 200 个点中随机选取的五个点 $x_m$ 为中心。}
+\end{figure}
+
+图 5.14 展示了 $x \in \mathbb{R}^1$ 时径向核的隐式特征空间（feature space）。我们计算了 $200 \times 200$ 核矩阵 $\mathbf{K}$ 及其特征分解 $\symbf{\Phi}\mathbf{D}_\gamma \symbf{\Phi}^T$，并可将 $\symbf{\Phi}$ 的各列及 $\mathbf{D}_\gamma$ 中对应的特征值视为特征展开 (5.45) 的经验估计。\footnote{$\symbf{\Phi}$ 的第 $\ell$ 列是 $\phi_\ell$ 在全部 $N$ 个观测点处求值的估计。也可以说，$\symbf{\Phi}$ 的第 $i$ 行是基函数向量 $\phi(x_i)$ 在点 $x_i$ 处求值的估计。尽管原则上 $\phi$ 可以包含无穷多个分量，但我们的估计至多只有 $N$ 个分量。}虽然特征向量是离散的，但我们可以将其表示为 $\mathbb{R}^1$ 上的函数（习题 5.17）。图 5.15 展示了 $\mathbf{K}$ 最大的 50 个特征值。靠前的特征函数是光滑的，随着阶数增大则依次变得更加波动。这直观体现了式 (5.49) 中的惩罚，从中我们看到高阶函数的系数比低阶函数受到更重的惩罚。图 5.14 的右图给出了特征函数对应的\emph{特征空间}表示：
+\begin{equation}
+  h_\ell(x) = \sqrt{\hat{\gamma}_\ell}\hat{\phi}_\ell(x), \quad \ell = 1, \ldots, N. \tag{5.65}
+\end{equation}
+注意到 $\langle h(x_i), h(x_{i'}) \rangle = K(x_i, x_{i'})$。按特征值缩放会迅速将大多数函数收缩至零，本例中的有效维数因而仅余约 12。对应的优化问题是如式 (5.63) 所示的标准岭回归。因此，尽管原则上隐式特征空间是无穷维的，但由于对各基函数施加的收缩量相对不同，有效维数要低得多。核尺度参数 $\nu$ 在此也起作用；更大的 $\nu$ 意味着局部性更强的 $k_m$ 函数，从而增大特征空间的有效维数。更多细节参见 Hastie 与 Zhu（2006）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-14.pdf}   % book: Figure 5.14
+  \caption{（左图）$200 \times 200$ 核矩阵 $\mathbf{K}$（对应混合数据的第一个坐标）的前 16 个归一化特征向量。可将它们视为式 (5.45) 中特征函数的估计 $\hat{\phi}_\ell$，表示为 $\mathbb{R}^1$ 上的函数，并将观测值以彩色叠加其上；各子图从左上角起按行排列。（右图）左图函数经重新缩放后的版本 $h_\ell = \sqrt{\hat{\gamma}_\ell}\hat{\phi}_\ell$，核函数计算的正是它们的“内积”。}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-15.pdf}   % book: Figure 5.15
+  \caption{$\mathbf{K}$ 最大的 50 个特征值；第 30 个之后的所有特征值实际上都为零。}
+\end{figure}
+
+\begin{supfig}{Gaussian 核与平滑样条的收缩谱}
+\supgraphic[0.98]{S09-kernel-shrink.pdf}
+仍用 5.4.1 节补充图中男生骨密度数据的 152 个不同年龄（缩放到 $[0, 1]$）。对 Gaussian 核 $K(x, y) = e^{-\nu(x - y)^2}$，核岭回归的拟合值 $\mathbf{K}(\mathbf{K} + \lambda\mathbf{I})^{-1}\mathbf{y}$ 在第 $k$ 个特征方向上的收缩因子是 $\gamma_k/(\gamma_k + \lambda)$，平滑样条则是 $1/(1 + \lambda d_k)$。四种情形都取 $\lambda$ 使 df = 6。
+\begin{itemize}[leftmargin=1.5em]
+  \item 右图：Gaussian 核的特征值衰减得极快，$\nu = 1$ 时 $\gamma_{10}$ 已不到 $\gamma_1$ 的 $10^{-13}$；平滑样条的 $1/d_k$ 大约按 $k^{-4}$ 衰减，慢得多。$\nu$ 越大（核越窄），衰减越慢。
+  \item 左图：特征值衰减越快，收缩越像回归样条的“砖墙”。$\nu = 1$ 时前 5 个方向几乎全留（0.996 以上），第 6 个留 0.87，第 7 个只剩 0.13。$\nu = 100$ 时连第 1 个方向（接近常数）也只留 0.78：Gaussian 核没有不受罚的零空间，核很窄时要把 df 压到 6，只能所有方向一起收缩。
+  \item 所以平滑程度由 $\nu$ 和 $\lambda$ 共同决定。同为 df = 6，拟合的形状可以很不一样。原书图 5.15 画的是混合数据（尺度不同）上 $\nu = 1$ 时的特征值。
+\end{itemize}
+\end{supfig}
+
+此外已知，薄板样条（5.7 节）是径向基函数的展开（Girosi 等，1995），其生成核为
+\begin{equation}
+  K(x, y) = \|x - y\|^2 \log(\|x - y\|). \tag{5.66}
+\end{equation}
+径向基函数将在 6.7 节作更详细的讨论。
+
+\paragraph{支持向量分类器}
+第 12 章用于两类分类问题的支持向量机具有形式 $f(x) = \alpha_0 + \sum_{i=1}^{N} \alpha_i K(x, x_i)$，其参数由以下最小化问题确定：
+\begin{equation}
+  \min_{\alpha_0, \boldsymbol{\alpha}} \left\{ \sum_{i=1}^{N} [1 - y_i f(x_i)]_+ + \frac{\lambda}{2} \boldsymbol{\alpha}^T \mathbf{K}\boldsymbol{\alpha} \right\}, \tag{5.67}
+\end{equation}
+其中 $y_i \in \{-1, 1\}$，$[z]_+$ 表示 $z$ 的正部。该问题可视为带线性约束的二次优化问题，需要用二次规划算法求解。\emph{支持向量}这一名称源于如下事实：通常有许多 $\hat{\alpha}_i = 0$（由于式 (5.67) 中损失函数分段为零的性质），因此 $\hat{f}$ 只是 $K(\cdot, x_i)$ 某一子集的展开。更多细节见 12.3.3 节。
+
+\begin{supnote}[补充理解：合页损失的形状、支持向量与 logistic 损失的对照]
+记间隔 $m_i = y_i f(x_i)$（$y_i \in \{-1, 1\}$，$m_i > 0$ 表示分类正确）。式 (5.67) 的\textbf{合页损失} $[1 - m]_+ = \max(0, 1 - m)$ 在 $m < 1$ 时以斜率 $-1$ 下降，$m = 1$ 处有折点，$m \ge 1$ 时恒为 $0$。由式 (5.67) 最优性条件，$\hat{\alpha}_i$ 正比于损失在 $y_i \hat{f}(x_i)$ 处的负斜率（或次梯度）乘以 $y_i$：$y_i \hat{f}(x_i) > 1$ 的正确样本落在恒零平坦段、梯度为零，故 $\hat{\alpha}_i = 0$；仅 $y_i \hat{f}(x_i) \le 1$（间隔边界、间隔内或错分）的样本才可能有 $\hat{\alpha}_i \ne 0$，即\textbf{支持向量}。对照 5.6 节的 logistic 损失 $\log(1 + e^{-y_i f(x_i)})$：它在 $m > 0$ 时光滑衰减却处处为正、导数非零，故 $\hat{\alpha}_i$ 一般不稀疏，但可直接估计概率；详见第 12 章。
+\end{supnote}

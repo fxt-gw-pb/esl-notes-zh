@@ -1,0 +1,188 @@
+\subsection{惩罚判别分析}
+
+尽管 FDA 的出发点是推广最优评分，它也可以直接看作一种正则化判别分析。假设 FDA 所用的回归过程等价于在基展开 $h(X)$ 上做线性回归，并对系数施加二次惩罚：
+\begin{equation}
+  \mathrm{ASR}(\{\theta_\ell, \beta_\ell\}_{\ell=1}^L) = \frac{1}{N} \sum_{\ell=1}^L \left[ \sum_{i=1}^N (\theta_\ell(g_i) - h^T(x_i)\beta_\ell)^2 + \lambda \beta_\ell^T \symbf{\Omega} \beta_\ell \right]. \tag{12.57}
+\end{equation}
+
+$\symbf{\Omega}$ 的选取取决于具体问题。若 $\eta_\ell(x) = h(x)\beta_\ell$ 是在样条基函数上的展开，$\symbf{\Omega}$ 可以约束 $\eta_\ell$ 在 $\mathbb{R}^p$ 上光滑。对于加性样条，每个坐标各有 $N$ 个样条基函数，因而 $h(x)$ 中共有 $Np$ 个基函数；此时 $\symbf{\Omega}$ 为 $Np \times Np$ 的分块对角矩阵。
+
+由此，FDA 的各个步骤可以看作 LDA 的一种推广形式，我们称之为惩罚判别分析，简称 PDA：
+\begin{itemize}
+  \item 通过基展开 $h(X)$ 扩充预测变量 $X$ 的集合。
+  \item 在增广空间中采用（惩罚）LDA，其中惩罚 Mahalanobis 距离由下式给出
+  \begin{equation}
+    D(x, \mu) = (h(x) - h(\mu))^T (\symbf{\Sigma}_W + \lambda \symbf{\Omega})^{-1} (h(x) - h(\mu)), \tag{12.58}
+  \end{equation}
+  其中 $\symbf{\Sigma}_W$ 是派生变量 $h(x_i)$ 的类内协方差矩阵。
+  \item 使用惩罚度量分解分类子空间：
+  \[
+    \max u^T \symbf{\Sigma}_{\mathrm{Bet}} u \quad \text{满足 } u^T (\symbf{\Sigma}_W + \lambda \symbf{\Omega}) u = 1.
+  \]
+\end{itemize}
+粗略地说，惩罚 Mahalanobis 距离倾向于给“粗糙”坐标赋予较小的权重，而给“光滑”坐标赋予较大的权重；由于惩罚矩阵并非对角阵，这一性质同样适用于粗糙或光滑的线性组合。
+
+对于某些类型的问题，第一步的基展开并不需要；我们已有的（相关）预测变量本就过多。一个典型例子是待分类对象为数字化模拟信号的情形：
+\begin{itemize}
+  \item 口语语音片段在 256 个频率处采样得到的对数周期图；见图 5.5（原书第 149 页）。
+  \item 数字化手写数字图像中的灰度像素值。
+\end{itemize}
+
+在这些情形下，为什么需要正则化也很直观。以数字化图像为例：相邻像素的取值往往彼此相关，常常几乎相同。这意味着，这些像素对应的一对 LDA 系数可能相差悬殊且符号相反，因而在作用于相近像素值时相互抵消。正相关的预测变量会导致充满噪声、彼此负相关的系数估计，而这种噪声会带来多余的抽样方差。一个合理的策略是对\emph{系数}施加正则化，使其在空间域上保持光滑，例如在图像问题中便是如此。这正是 PDA 所做的。其计算过程与 FDA 相同，只是改用合适的惩罚回归方法。这里 $h^T(X)\beta_\ell = X\beta_\ell$，并且选取 $\symbf{\Omega}$，使 $\beta_\ell^T \symbf{\Omega} \beta_\ell$ 在将 $\beta_\ell$ 视作图像时惩罚其粗糙度。图 1.2（原书第 4 页）展示了一些手写数字的例子。图 12.11 展示了 LDA 与 PDA 得到的判别变量。LDA 产生的结果呈现为\emph{椒盐}图像，而 PDA 产生的则是光滑图像。第一幅光滑图像可以看作一个线性对比泛函的系数，用于将中央有深色竖条的图像（数字 1，也可能是 7）与中间中空的图像（数字 0，以及部分 4）区分开来。图 12.12 支持这一解释，虽然稍难一些，但也为第二个坐标提供了解释。这一例子及其他例子在 Hastie 等（1995）中有更详细的讨论；他们还表明，在其测试的案例中，正则化使 LDA 在独立测试数据上的分类性能提升了约 25\%。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-11.pdf}   % book: Figure 12.11
+  \caption{这些图像成对出现，表示数字识别问题的九个判别系数函数。每对中左侧为 LDA 系数，右侧为经过正则化以施加空间光滑性的 PDA 系数。}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-12.pdf}   % book: Figure 12.12
+  \caption{在测试数据上求值得到的前两个惩罚典型变量。圆圈表示各类别的质心。第一个坐标主要对比 0 与 1，而第二个坐标对比 6 与 7/9。}
+\end{figure}
+
+\subsection{混合判别分析}
+
+线性判别分析可以看作一种\term{原型}{prototype}分类器。每个类别由其质心代表，我们在适当的度量下将观测判给最近的质心。在许多情形下，单个原型不足以表示非均质的类别，此时混合模型更为合适。本节我们回顾 Gaussian 混合模型，并说明如何借助前文讨论的 FDA 与 PDA 方法对其进行推广。第 $k$ 类的 Gaussian 混合模型具有密度
+\begin{equation}
+  P(X \mid G = k) = \sum_{r=1}^{R_k} \pi_{kr} \phi(X; \mu_{kr}, \symbf{\Sigma}), \tag{12.59}
+\end{equation}
+其中\term{混合比例}{mixing proportions}$\pi_{kr}$ 之和为 1。该模型为第 $k$ 类设置了 $R_k$ 个原型，并且在我们的设定中，全程采用同一协方差矩阵 $\symbf{\Sigma}$ 作为度量。对每个类别给出这样的模型后，类别后验概率由下式给出
+\begin{equation}
+  P(G = k \mid X = x) = \frac{\sum_{r=1}^{R_k} \pi_{kr} \phi(X; \mu_{kr}, \symbf{\Sigma}) \Pi_k}{\sum_{\ell=1}^K \sum_{r=1}^{R_\ell} \pi_{\ell r} \phi(X; \mu_{\ell r}, \symbf{\Sigma}) \Pi_\ell}, \tag{12.60}
+\end{equation}
+其中 $\Pi_k$ 表示类别先验概率。
+
+我们在第 8 章中见过两个成分这一特殊情形的计算。与 LDA 一样，我们基于 $P(G, X)$ 的联合对数似然，通过极大似然估计参数：
+\begin{equation}
+  \sum_{k=1}^K \sum_{g_i=k} \log \left[ \sum_{r=1}^{R_k} \pi_{kr} \phi(x_i; \mu_{kr}, \symbf{\Sigma}) \Pi_k \right]. \tag{12.61}
+\end{equation}
+对数内部的求和使得若直接求解，这将是一个相当棘手的优化问题。计算混合分布极大似然估计（MLE）的经典且自然的方法是 EM 算法（Dempster 等，1977），它具有良好的收敛性质。EM 算法在以下两步之间交替进行：
+\begin{description}
+  \item[E 步：] 给定当前参数，对每个第 $k$ 类观测（$g_i = k$），计算类别 $k$ 内子类 $c_{kr}$ 对其的\term{响应度}{responsibility}：
+  \begin{equation}
+    W(c_{kr} \mid x_i, g_i) = \frac{\pi_{kr} \phi(x_i; \mu_{kr}, \symbf{\Sigma})}{\sum_{\ell=1}^{R_k} \pi_{k\ell} \phi(x_i; \mu_{k\ell}, \symbf{\Sigma})}. \tag{12.62}
+  \end{equation}
+  \item[M 步：] 利用 E 步得到的权重，计算每个类别内各 Gaussian 成分参数的加权 MLE。
+\end{description}
+
+在 E 步中，算法将第 $k$ 类中一个观测的单位权重分配给归属于该类的各个子类。若该观测靠近某一特定子类的质心而远离其他子类，它在该子类上就会获得接近 1 的权重。另一方面，位于两个子类中间位置的观测，在这两个子类上会获得近似相等的权重。
+
+在 M 步中，第 $k$ 类中的每个观测会被使用 $R_k$ 次，分别以不同的权重用于估计这 $R_k$ 个成分密度各自的参数。第 8 章对 EM 算法有详细研究。该算法需要初始化，而由于混合似然通常是多峰的，初始化可能会对结果产生影响。我们的软件（见本章末的“计算方面的考虑”）支持多种策略；这里我们介绍默认策略。用户需指定每个类别的子类个数 $R_k$。在第 $k$ 类内部，用多个随机起点对数据拟合 $K$ 均值聚类模型。这将观测划分为 $R_k$ 个不相交的组，并由此构造出一个由 0 和 1 组成的初始权重矩阵。
+
+\begin{supderiv}[补充推导：MDA 的 M 步]
+记 $w_{ikr} = W(c_{kr} \mid x_i, g_i)$（$g_i = k$ 时才有定义，且 $\sum_r w_{ikr} = 1$），$N_k$ 为第 $k$ 类的观测数。把 $w_{ikr}$ 当作观测 $i$ 属于子类 $c_{kr}$ 的“份额”，期望完全数据对数似然中与参数有关的部分是
+\[
+  \sum_k \sum_{g_i = k} \sum_r w_{ikr}\bigl[\log\pi_{kr} + \log\phi(x_i; \mu_{kr}, \symbf{\Sigma})\bigr].
+\]
+在 $\sum_r \pi_{kr} = 1$ 的约束下分别对各参数求极大，得到加权的样本比例、加权均值和合并的加权协方差：
+\begin{align*}
+  \hat\pi_{kr} &= \frac{1}{N_k}\textstyle\sum_{g_i = k} w_{ikr}, \qquad
+  \hat\mu_{kr} = \frac{\sum_{g_i = k} w_{ikr}\, x_i}{\sum_{g_i = k} w_{ikr}}, \\
+  \hat{\symbf{\Sigma}} &= \frac{1}{N}\textstyle\sum_k \sum_{g_i = k} \sum_r w_{ikr}\,(x_i - \hat\mu_{kr})(x_i - \hat\mu_{kr})^T.
+\end{align*}
+类别先验 $\hat\Pi_k = N_k/N$ 由类别标签决定，与 E 步无关。每个类别的 $\hat\pi_{kr}$、$\hat\mu_{kr}$ 只用本类的数据，类与类之间只通过公共的 $\symbf{\Sigma}$ 联系在一起。
+\end{supderiv}
+
+全程假定各成分具有相同的协方差矩阵 $\symbf{\Sigma}$ 还带来了一项额外的简化：我们可以像在 LDA 中一样，在混合模型表述中引入秩约束。为了理解这一点，我们先回顾关于 LDA 的一个鲜为人知的事实。秩为 $L$ 的 LDA 拟合（4.3.3 节）等价于一个 Gaussian 模型的极大似然拟合，其中各类别不同的均值向量受限于 $\mathbb{R}^p$ 的一个秩为 $L$ 的子空间（习题 4.8）。混合模型可以继承这一性质：我们在对\emph{全部} $\sum_k R_k$ 个质心施加秩约束 $\mathrm{rank}\{\mu_{k\ell}\} = L$ 的条件下，最大化对数似然 (12.61)。
+
+此时同样可以使用 EM 算法，而且 M 步恰好归结为包含 $R = \sum_{k=1}^K R_k$ 个“类别”的加权版 LDA。此外，我们还可以像之前一样，用最优评分来求解这个加权 LDA 问题，从而在这一步采用加权版的 FDA 或 PDA。人们可能会预料，除了“类别”数增加之外，第 $k$ 类中的“观测”数也会相应增加到原来的 $R_k$ 倍。但事实证明，如果最优评分回归使用的是线性算子，情况并非如此。此时，扩增后的指示矩阵 $\mathbf{Y}$ 会坍缩为一个\term{模糊}{blurred}响应矩阵 $\mathbf{Z}$，这在直觉上十分自然。例如，假设有 $K = 3$ 个类别，每个类别各有 $R_k = 3$ 个子类，那么 $\mathbf{Z}$ 可能形如
+\begin{equation}
+  \bordermatrix{
+            & c_{11} & c_{12} & c_{13} & c_{21} & c_{22} & c_{23} & c_{31} & c_{32} & c_{33} \cr
+    g_1 = 2 & 0      & 0      & 0      & 0.3    & 0.5    & 0.2    & 0      & 0      & 0      \cr
+    g_2 = 1 & 0.9    & 0.1    & 0.0    & 0      & 0      & 0      & 0      & 0      & 0      \cr
+    g_3 = 1 & 0.1    & 0.8    & 0.1    & 0      & 0      & 0      & 0      & 0      & 0      \cr
+    g_4 = 3 & 0      & 0      & 0      & 0      & 0      & 0      & 0.5    & 0.4    & 0.1    \cr
+    g_5 = 2 & 0      & 0      & 0      & 0.7    & 0.1    & 0.2    & 0      & 0      & 0      \cr
+    \vdots  &        &        &        & \vdots &        &        &        &        &        \cr
+    g_N = 3 & 0      & 0      & 0      & 0      & 0      & 0      & 0.1    & 0.1    & 0.8    \cr
+  }, \tag{12.63}
+\end{equation}
+其中第 $k$ 类对应行中的元素即为 $W(c_{kr} \mid x, g_i)$。
+
+其余步骤与之前相同：
+\[
+  \left.
+  \begin{aligned}
+    &\hat{\mathbf{Z}} = \mathbf{S}\mathbf{Z} \\
+    &\mathbf{Z}^T \hat{\mathbf{Z}} = \symbf{\Theta}\mathbf{D}\symbf{\Theta}^T \\
+    &\text{更新各 } \pi \text{ 与 } \Pi
+  \end{aligned}
+  \right\}\ \text{MDA 的 M 步。}
+\]
+
+这些简单的修改大大增强了混合模型的灵活性：
+\begin{itemize}
+  \item LDA、FDA 或 PDA 中的降维步骤受限于类别数；特别地，对于 $K = 2$ 类，无法降维。MDA 用子类替代类别，从而使我们能够观察这些子类质心所张成子空间的低维视图。这一子空间对于判别往往至关重要。
+  \item 通过在 M 步中使用 FDA 或 PDA，我们可以进一步适应特定情形。例如，我们可以对数字化模拟信号和图像拟合 MDA 模型，并在其中内置光滑约束。
+\end{itemize}
+图 12.13 在混合数据例子上比较了 FDA 与 MDA。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-13.pdf}   % book: Figure 12.13
+  \caption{混合数据上的 FDA 与 MDA。上图采用以 MARS 为回归过程的 FDA。下图采用每类含五个混合中心（图中已标出）的 MDA。由于数据本身来自 Gaussian 混合，MDA 解接近贝叶斯最优，这在预料之中。背景中的紫色虚线为贝叶斯决策边界。}
+\end{figure}
+
+\subsubsection{例：波形数据}
+
+下面我们通过一个广受欢迎的模拟例子来说明上述若干思想；该例子取自 Breiman 等（1984，第 49--55 页），也被 Hastie 与 Tibshirani（1996b）等文献采用。这是一个含 21 个变量的三类问题，被视为较难的模式识别问题。预测变量定义为
+\begin{equation}
+  \begin{aligned}
+    X_j &= U h_1(j) + (1 - U) h_2(j) + \epsilon_j \qquad \text{类别 1，} \\
+    X_j &= U h_1(j) + (1 - U) h_3(j) + \epsilon_j \qquad \text{类别 2，} \\
+    X_j &= U h_2(j) + (1 - U) h_3(j) + \epsilon_j \qquad \text{类别 3，}
+  \end{aligned}
+  \tag{12.64}
+\end{equation}
+其中 $j = 1, 2, \ldots, 21$，$U$ 服从 $(0, 1)$ 上的均匀分布，$\epsilon_j$ 为标准正态随机变量，$h_\ell$ 为平移的三角波形：$h_1(j) = \max(6 - |j - 11|, 0)$，$h_2(j) = h_1(j - 4)$，$h_3(j) = h_1(j + 4)$。图 12.14 展示了每个类别的若干波形示例。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-14.pdf}   % book: Figure 12.14
+  \caption{由模型 (12.64) 在加入 Gaussian 噪声之前生成的若干波形示例。}
+\end{figure}
+
+表 12.4 展示了将 MDA 以及本章和其他章中的若干方法应用于波形数据的结果。每个训练样本包含 300 个观测，并采用相等的先验概率，因此每个类别大约有 100 个观测。我们使用的测试样本量为 500。两个 MDA 模型的具体设定见表题说明。
+
+\begin{table}[htbp]
+  \centering
+  \caption{波形数据的结果。表中数值为十次模拟的平均值，括号内为该平均值的标准误。横线上方的五项结果取自 Hastie 等（1994）。横线下方的第一个模型是每类含三个子类的 MDA。下一行模型相同，但对判别系数施加了粗糙度惩罚，使其有效自由度为 4。第三行是相应的惩罚 LDA（即 PDA）模型。} % book: Table 12.4
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    方法 & \multicolumn{2}{c}{错误率} \\
+    \cmidrule(lr){2-3}
+         & 训练 & 测试 \\
+    \midrule
+    LDA                                  & $0.121(0.006)$ & $0.191(0.006)$ \\
+    QDA                                  & $0.039(0.004)$ & $0.205(0.006)$ \\
+    CART                                 & $0.072(0.003)$ & $0.289(0.004)$ \\
+    FDA/MARS（次数 $= 1$）                & $0.100(0.006)$ & $0.191(0.006)$ \\
+    FDA/MARS（次数 $= 2$）                & $0.068(0.004)$ & $0.215(0.002)$ \\
+    \midrule
+    MDA（3 个子类）                       & $0.087(0.005)$ & $0.169(0.006)$ \\
+    MDA（3 个子类，惩罚至 4 自由度）       & $0.137(0.006)$ & $0.157(0.005)$ \\
+    PDA（惩罚至 4 自由度）                & $0.150(0.005)$ & $0.171(0.005)$ \\
+    贝叶斯                                &                & $0.140$        \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+图 12.15 展示了惩罚 MDA 模型在测试数据上求值得到的前几个典型变量。正如我们所预料的，三个类别似乎分布在三角形的三条边上。这是因为 $h_j(i)$ 表示为 21 维空间中的三个点，从而构成一个三角形的三个顶点，而每个类别都表示为其中一对顶点的凸组合，因而落在一条边上。从图上也可以清楚地看出，全部信息都集中在前两个维度中：前两个坐标解释的方差比例为 99.8\%，因此将解截断于此不会有任何损失。该问题的贝叶斯风险估计约为 0.14（Breiman 等，1984）。MDA 的表现接近这一最优错误率，这并不令人意外，因为 MDA 模型的结构与生成模型相似。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-15.pdf}   % book: Figure 12.15
+  \caption{对波形模型的一个样本拟合 MDA 模型后的若干二维视图。图中各点为独立测试数据，分别投影到前两个典型坐标（左图）以及第三、第四个典型坐标（右图）上。图中标出了各子类的中心。}
+\end{figure}
+
+\subsubsection*{计算方面的考虑}
+
+在有 $N$ 个训练样本、$p$ 个预测变量和 $m$ 个支持向量的情形下，假设 $m \approx N$，支持向量机需要 $m^3 + mN + mpN$ 次运算。尽管存在一些计算上的捷径（Platt，1999），但支持向量机随 $N$ 增大的扩展性并不好。由于这类算法发展迅速，建议读者在网上检索最新技术。
+
+LDA 需要 $Np^2 + p^3$ 次运算，PDA 亦然。FDA 的计算复杂度取决于所用的回归方法。许多方法在 $N$ 上是线性的，例如加性模型和 MARS。一般样条和基于核的回归方法通常需要 $N^3$ 次运算。
+
+R 包 \texttt{mda} 提供了拟合 FDA、PDA 与 MDA 模型的软件，该包在 S-PLUS 中同样可用。

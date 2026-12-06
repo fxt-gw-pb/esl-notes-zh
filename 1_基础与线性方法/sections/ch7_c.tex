@@ -1,0 +1,151 @@
+\subsection{训练错误率的乐观度}
+
+关于错误率估计的讨论往往令人困惑，因为我们必须弄清楚哪些量是固定的、哪些量是随机的。\footnote{事实上，在本书第 1 版中，本节的表述还不够清晰。}在继续之前，我们需要给出若干定义，对 7.2 节的内容作进一步阐述。给定训练集 $\mathcal{T} = \{(x_1, y_1), (x_2, y_2), \ldots, (x_N, y_N)\}$，模型 $\hat{f}$ 的泛化误差为
+\begin{equation}
+  \mathrm{Err}_{\mathcal{T}} = \mathrm{E}_{X^0, Y^0}[L(Y^0, \hat{f}(X^0)) \mid \mathcal{T}]; \tag{7.15}
+\end{equation}
+注意到在式 (7.15) 中，训练集 $\mathcal{T}$ 是固定的。点 $(X^0, Y^0)$ 是一个新的测试数据点，抽取自数据的联合分布 $F$。对训练集 $\mathcal{T}$ 求平均便得到期望误差
+\begin{equation}
+  \mathrm{Err} = \mathrm{E}_{\mathcal{T}}\mathrm{E}_{X^0, Y^0}[L(Y^0, \hat{f}(X^0)) \mid \mathcal{T}], \tag{7.16}
+\end{equation}
+它更便于统计分析。如前所述，事实表明大多数方法实质上估计的是期望误差，而非 $\mathrm{Err}_{\mathcal{T}}$；\footnote{译注：原书此处印作 $\mathrm{E}_{\mathcal{T}}$，按上下文应为式 (7.15) 的条件误差 $\mathrm{Err}_{\mathcal{T}}$。}关于这一点，详见 7.12 节。
+
+现在，训练误差
+\begin{equation}
+  \overline{\mathrm{err}} = \frac{1}{N} \sum_{i=1}^{N} L(y_i, \hat{f}(x_i)) \tag{7.17}
+\end{equation}
+通常会小于真实误差 $\mathrm{Err}_{\mathcal{T}}$，因为拟合方法与评估误差用的是同一份数据（见习题 2.9）。拟合方法通常会适应训练数据，因而表观误差或训练误差 $\overline{\mathrm{err}}$ 将成为泛化误差 $\mathrm{Err}_{\mathcal{T}}$ 过于乐观的估计。
+
+这种差异有一部分源于求值点所在的位置。量 $\mathrm{Err}_{\mathcal{T}}$ 可视为\term{样本外误差}{extra-sample error}，因为测试输入向量不必与训练输入向量重合。若转而关注样本内误差，则最容易理解 $\overline{\mathrm{err}}$ 中乐观度的本质：
+\begin{equation}
+  \mathrm{Err}_{\mathrm{in}} = \frac{1}{N} \sum_{i=1}^{N} \mathrm{E}_{Y^0}[L(Y_i^0, \hat{f}(x_i)) \mid \mathcal{T}]. \tag{7.18}
+\end{equation}
+
+记号 $Y^0$ 表示我们在各个训练点 $x_i$（$i = 1, 2, \ldots, N$）处各观测到一个新的响应值，共 $N$ 个。我们将\term{乐观度}{optimism}定义为 $\mathrm{Err}_{\mathrm{in}}$ 与训练误差 $\overline{\mathrm{err}}$ 之差：
+\begin{equation}
+  \mathrm{op} \equiv \mathrm{Err}_{\mathrm{in}} - \overline{\mathrm{err}}. \tag{7.19}
+\end{equation}
+它通常为正，因为作为预测误差的估计，$\overline{\mathrm{err}}$ 往往向下有偏。最后，平均乐观度是乐观度对训练集的期望：
+\begin{equation}
+  \omega \equiv \mathrm{E}_{\mathbf{y}}(\mathrm{op}). \tag{7.20}
+\end{equation}
+
+此处训练集中的预测变量固定，期望是对训练集的结局值取的；因此我们使用了记号 $\mathrm{E}_{\mathbf{y}}$ 而非 $\mathrm{E}_{\mathcal{T}}$。我们通常只能估计期望乐观度 $\omega$ 而非 $\mathrm{op}$，\footnote{译注：原书此处写作 expected error $\omega$；按式 (7.20)，$\omega$ 是平均乐观度。}这与我们能估计期望误差 $\mathrm{Err}$ 而非条件误差 $\mathrm{Err}_{\mathcal{T}}$ 是同样的道理。
+
+\begin{supnote}[补充理解：四种“误差”各固定什么、对什么取平均]
+本章前半部分的四个量很容易混。它们的区别只在于哪些东西固定、哪些东西重新抽：
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+量 & 式 & 固定 & 对什么取平均 \\
+\midrule
+训练误差 $\overline{\mathrm{err}}$ & (7.4) & 训练集 $\mathcal{T}$ & 训练点本身（同一批 $y_i$ 既拟合又评价） \\
+样本内误差 $\mathrm{Err}_{\mathrm{in}}$ & (7.18) & 训练集 $\mathcal{T}$ & 在同一批 $x_i$ 处重新观测的响应 $Y^0$ \\
+条件测试误差 $\mathrm{Err}_{\mathcal{T}}$ & (7.2) & 训练集 $\mathcal{T}$ & 从总体新抽的 $(X^0, Y^0)$ \\
+期望测试误差 $\mathrm{Err}$ & (7.3) & 无 & 训练集和新的 $(X^0, Y^0)$ 都平均 \\
+\bottomrule
+\end{tabular}
+\end{center}
+$\mathrm{Err}_{\mathrm{in}}$ 与 $\mathrm{Err}_{\mathcal{T}}$ 只差在 $x$ 换不换新：样本内误差的 $x$ 仍是训练点，所以乐观度 $\mathrm{op}$ 只来自 $y$ 的噪声；$\omega$ 再对训练集的 $\mathbf{y}$ 取平均。下文的 $C_p$、AIC 估计的是 $\mathrm{E}_{\mathbf{y}}(\mathrm{Err}_{\mathrm{in}})$（BIC 形式相近，但出发点是贝叶斯模型选择，不是误差的估计，见 7.7 节），交叉验证和自助法估计的是 $\mathrm{Err}$；7.12 节会说明，我们真正关心的 $\mathrm{Err}_{\mathcal{T}}$ 其实很难估计。
+\end{supnote}
+
+对于平方误差、0--1 以及其他损失函数，一般均可证明
+\begin{equation}
+  \omega = \frac{2}{N} \sum_{i=1}^{N} \mathrm{Cov}(\hat{y}_i, y_i), \tag{7.21}
+\end{equation}
+其中 $\mathrm{Cov}$ 表示协方差。因此，$\overline{\mathrm{err}}$ 低估真实误差的程度取决于 $y_i$ 对其自身预测值的影响有多强。我们对数据的拟合越紧密，$\mathrm{Cov}(\hat{y}_i, y_i)$ 就越大，从而增大乐观度。习题 7.4 证明了平方误差损失下的这一结果，其中 $\hat{y}_i$ 为回归得到的拟合值。对于 0--1 损失，$\hat{y}_i \in \{0, 1\}$ 是在 $x_i$ 处的分类结果；对于熵损失，$\hat{y}_i \in [0, 1]$ 是在 $x_i$ 处类别 1 的拟合概率。
+
+\begin{supfig}{“$y_i$ 对自身预测值的影响”长什么样}
+\supgraphic[0.98]{S06-self-influence.pdf}
+在 $[0, 1]$ 上等距取 20 个点，真函数 $\sin(2\pi x)$，$\sigma_\varepsilon = 1$，分别用 1、5、15 次多项式做最小二乘。固定第 10 个点 $x_i \approx 0.47$，重复 20000 次（图中只画 150 次）：蓝点是 $(y_i, \hat{y}_i)$，灰点是在同一个 $x_i$ 处独立重抽的新响应 $(Y_i^0, \hat{y}_i)$。
+\begin{itemize}[leftmargin=1.5em]
+  \item 灰点云是水平的：新响应与拟合值无关。蓝点云向右上倾斜，斜率就是 $\mathrm{Cov}(\hat{y}_i, y_i)/\sigma_\varepsilon^2$，图中记作 $S_{ii}$（7.6 节的平滑矩阵 $\mathbf{S}$ 的对角元）。模型越复杂，蓝点越贴近 45° 虚线，即拟合值越“跟着”$y_i$ 走。
+  \item 在这一点上，新响应的平方误差比训练点的平方误差大 0.12、0.35、1.19，分别接近 $2S_{ii}\sigma_\varepsilon^2 = 0.10$、$0.36$、$1.20$：这正是式 (7.21) 在单个点上的样子。
+\end{itemize}
+\end{supfig}
+
+综上，我们得到如下重要关系式：
+\begin{equation}
+  \mathrm{E}_{\mathbf{y}}(\mathrm{Err}_{\mathrm{in}}) = \mathrm{E}_{\mathbf{y}}(\overline{\mathrm{err}}) + \frac{2}{N} \sum_{i=1}^{N} \mathrm{Cov}(\hat{y}_i, y_i). \tag{7.22}
+\end{equation}
+
+若 $\hat{y}_i$ 由包含 $d$ 个输入或基函数的线性拟合得到，则上式会进一步简化。例如，对加性误差模型 $Y = f(X) + \varepsilon$，有
+\begin{equation}
+  \sum_{i=1}^{N} \mathrm{Cov}(\hat{y}_i, y_i) = d\sigma_{\varepsilon}^2 \tag{7.23}
+\end{equation}
+从而
+\begin{equation}
+  \mathrm{E}_{\mathbf{y}}(\mathrm{Err}_{\mathrm{in}}) = \mathrm{E}_{\mathbf{y}}(\overline{\mathrm{err}}) + 2 \cdot \frac{d}{N}\sigma_{\varepsilon}^2. \tag{7.24}
+\end{equation}
+式 (7.23) 是 7.6 节所讨论的\term{有效参数个数}{effective number of parameters}定义的基础。乐观度随所用输入或基函数的个数 $d$ 线性增长，但随训练样本量的增大而减小。式 (7.24) 的相应版本对其他误差模型也近似成立，例如二分类数据和熵损失。
+
+估计预测误差的一种直观方式是先估计乐观度，再将其加到训练误差 $\overline{\mathrm{err}}$ 上。下一节介绍的方法——$C_p$、AIC、BIC 等——正是以这种方式工作的，适用于一类关于参数呈线性的特殊估计。
+
+相比之下，本章后文介绍的交叉验证和自助法则是对样本外误差 $\mathrm{Err}$ 的直接估计。这些通用工具可用于任意损失函数，也可用于非线性、自适应的拟合技术。
+
+样本内误差通常并非直接关注的对象，因为特征的未来取值不太可能与训练集中的取值重合。但在模型比较中，样本内误差使用方便，往往能实现有效的模型选择。原因在于，起关键作用的是误差的相对大小（而非绝对大小）。
+
+\subsection{样本内预测误差的估计}
+
+样本内估计的一般形式为
+\begin{equation}
+  \widehat{\mathrm{Err}}_{\mathrm{in}} = \overline{\mathrm{err}} + \hat{\omega}, \tag{7.25}
+\end{equation}
+其中 $\hat{\omega}$ 是平均乐观度的估计。
+
+式 (7.24) 适用于平方误差损失下拟合 $d$ 个参数的情形；利用该式，即可导出所谓 $C_p$ 统计量的一种形式：
+\begin{equation}
+  C_p = \overline{\mathrm{err}} + 2 \cdot \frac{d}{N}\hat{\sigma}_{\varepsilon}^2. \tag{7.26}
+\end{equation}
+这里 $\hat{\sigma}_{\varepsilon}^2$ 是噪声方差的估计，由一个低偏倚模型的均方误差得到。借助这一准则，我们给训练误差加上一个与所用基函数个数成正比的调整量。
+
+当采用对数似然损失函数时，\term{赤池信息准则}{Akaike information criterion}是一种类似但适用范围更广的 $\mathrm{Err}_{\mathrm{in}}$ 估计。它依赖于与式 (7.24) 类似的关系，该关系在 $N \to \infty$ 时渐近成立：
+\begin{equation}
+  -2 \cdot \mathrm{E}[\log \Pr\nolimits_{\hat{\theta}}(Y)] \approx -\frac{2}{N} \cdot \mathrm{E}[\mathrm{loglik}] + 2 \cdot \frac{d}{N}. \tag{7.27}
+\end{equation}
+这里 $\Pr_{\theta}(Y)$ 是 $Y$ 的一个密度函数族（包含“真实”密度），$\hat{\theta}$ 是 $\theta$ 的极大似然估计，而“loglik”是最大化后的对数似然：
+\begin{equation}
+  \mathrm{loglik} = \sum_{i=1}^{N} \log \Pr\nolimits_{\hat{\theta}}(y_i). \tag{7.28}
+\end{equation}
+例如，对于 logistic 回归模型，采用二项对数似然，我们有
+\begin{equation}
+  \mathrm{AIC} = -\frac{2}{N} \cdot \mathrm{loglik} + 2 \cdot \frac{d}{N}. \tag{7.29}
+\end{equation}
+对于 Gaussian 模型（假定方差 $\sigma_{\varepsilon}^2 = \hat{\sigma}_{\varepsilon}^2$ 已知），AIC 统计量等价于 $C_p$，因此我们将其统称为 AIC。
+
+\begin{supnote}[补充理解：方差已知的 Gaussian 模型下 AIC (7.29) 与 $C_p$ (7.26) 的等价性]
+设 $y_i \mid x_i$ 独立服从 $N(f(x_i), \sigma_\varepsilon^2)$，且方差 $\sigma_\varepsilon^2 = \hat{\sigma}_\varepsilon^2$ 已知（取自同一低偏倚模型，在候选模型间固定）。此时极大似然拟合即最小二乘拟合，由式 (7.28) 得 $\mathrm{loglik} = -\frac{N}{2}\log(2\pi\hat{\sigma}_\varepsilon^2) - \frac{1}{2\hat{\sigma}_\varepsilon^2}\sum_{i=1}^{N}(y_i - \hat{f}(x_i))^2$。记训练误差 $\overline{\mathrm{err}} = \frac{1}{N}\sum_{i=1}^{N}(y_i - \hat{f}(x_i))^2$，则 $-\frac{2}{N}\cdot \mathrm{loglik} = \log(2\pi\hat{\sigma}_\varepsilon^2) + \overline{\mathrm{err}}/\hat{\sigma}_\varepsilon^2$，代入式 (7.29) 得
+\[
+\mathrm{AIC}
+= \log(2\pi\hat{\sigma}_\varepsilon^2) + \frac{\overline{\mathrm{err}}}{\hat{\sigma}_\varepsilon^2} + 2\cdot \frac{d}{N}
+= \log(2\pi\hat{\sigma}_\varepsilon^2) + \frac{1}{\hat{\sigma}_\varepsilon^2}\left(\overline{\mathrm{err}} + 2\cdot \frac{d}{N}\hat{\sigma}_\varepsilon^2\right)
+= \log(2\pi\hat{\sigma}_\varepsilon^2) + \frac{C_p}{\hat{\sigma}_\varepsilon^2}.
+\]
+因 $\log(2\pi\hat{\sigma}_\varepsilon^2)$ 与 $1/\hat{\sigma}_\varepsilon^2 > 0$ 均不依赖候选模型，最小化 AIC (7.29) 与最小化 $C_p$ (7.26) 给出完全相同的模型排序。
+\end{supnote}
+
+使用 AIC 进行模型选择时，我们只需在所考虑的模型集合中选取使 AIC 最小的模型。对于非线性及其他复杂模型，需要将 $d$ 替换为某种模型复杂度度量。我们将在 7.6 节讨论这一问题。
+
+给定由调节参数 $\alpha$ 索引的一组模型 $f_{\alpha}(x)$，分别记每个模型的训练误差和参数个数为 $\overline{\mathrm{err}}(\alpha)$ 和 $d(\alpha)$。对这组模型，我们定义
+\begin{equation}
+  \mathrm{AIC}(\alpha) = \overline{\mathrm{err}}(\alpha) + 2 \cdot \frac{d(\alpha)}{N}\hat{\sigma}_{\varepsilon}^2. \tag{7.30}
+\end{equation}
+函数 $\mathrm{AIC}(\alpha)$ 给出了测试误差曲线的一个估计，我们寻找使其最小的调节参数 $\hat{\alpha}$。最终选定的模型为 $f_{\hat{\alpha}}(x)$。注意到若基函数是自适应选取的，则式 (7.23) 不再成立。例如，若共有 $p$ 个输入，而我们从中选出含 $d < p$ 个输入的最佳拟合线性模型，则乐观度会超过 $(2d/N)\sigma_{\varepsilon}^2$。换言之，通过选取含 $d$ 个输入的最佳拟合模型，实际拟合的\emph{有效参数个数}会大于 $d$。
+
+\begin{supnote}[补充理解：“挑选”本身也在用数据]
+从 $p$ 个输入里挑出最好的 $d$ 个时，挑哪几个是看着 $\mathbf{y}$ 定的，所以 $\hat{y}_i$ 对 $y_i$ 的依赖比固定 $d$ 个输入时更强，式 (7.21) 里的协方差更大。3.4.4 节的补充图“式 (3.60) 的有效自由度：用模拟估计”量过这件事：在前列腺数据的设计矩阵上，响应是纯噪声时，从 8 个变量中只挑 1 个就用掉约 3 个自由度；信号很强、每次都挑中同一个变量时才接近 1。因此对最优子集、逐步回归的结果直接套 $C_p$ 或 AIC（按 $d$ 计惩罚）会低估乐观度，偏向选大模型。交叉验证没有这个问题，前提是把挑选步骤放进每一折里重做（7.10.2 节）。
+\end{supnote}
+
+图 7.4 展示了 AIC 在 5.2.3 节（原书第 148 页）音素识别示例中的应用效果。输入向量是口语元音的对数周期图，量化为 256 个均匀间隔的频率。采用线性 logistic 回归模型来预测音素类别，其系数函数 $\beta(f) = \sum_{m=1}^{M} h_m(f)\theta_m$ 是 $M$ 个样条基函数的展开。对任意给定的 $M$，$h_m$ 取为一组自然三次样条基，其结点在频率范围内均匀选取（因此 $d(\alpha) = d(M) = M$）。使用 AIC 选择基函数个数，对熵损失和 0--1 损失都能近似最小化 $\mathrm{Err}(M)$。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig7-4.pdf}   % book: Figure 7.4
+  \caption{将 AIC 用于 5.2.3 节音素识别示例的模型选择。logistic 回归系数函数 $\beta(f) = \sum_{m=1}^{M} h_m(f)\theta_m$ 建模为 $M$ 个样条基函数的展开。左图展示了采用对数似然损失时用于估计 $\mathrm{Err}_{\mathrm{in}}$ 的 AIC 统计量，同时给出了基于独立测试样本的 $\mathrm{Err}$ 估计。除极端过参数化的情形（$N = 1000$ 个观测对应 $M = 256$ 个参数）外，AIC 表现良好。右图对 0--1 损失作了同样处理。尽管 AIC 公式在此并不严格适用，但在本例中表现尚可。}
+\end{figure}
+
+这一简单公式
+\[
+  (2/N)\sum_{i=1}^{N} \mathrm{Cov}(\hat{y}_i, y_i) = (2d/N)\sigma_{\varepsilon}^2
+\]
+对带加性误差和平方误差损失的线性模型精确成立，对线性模型与对数似然近似成立。特别地，该公式对 0--1 损失一般不成立（Efron，1986），尽管许多作者仍在这一语境下使用它（图 7.4 右图）。

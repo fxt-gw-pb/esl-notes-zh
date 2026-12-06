@@ -1,0 +1,23 @@
+% S17 章末（14.3 节之后）：延伸（聚类做临床分型）、自测（14.1–14.3 节）。提示见 hints/S17.tex。
+\begin{extbox}[延伸：用聚类做临床分型——相异度、类数、验证与“先聚类后检验”]
+近十年，用电子病历或组学数据给疾病“分型”的研究很多。14.3 节的内容几乎每一步都对应一个容易出错的地方。
+
+\textbf{相异度比算法更重要。}14.3.3 节说，指定合适的相异度远比选聚类算法重要。电子病历多是混合数据：连续的检验值、二值的合并症、有序的分期。连续变量标准化、二值变量照 0/1 录入后直接用欧氏距离，二值变量的实际分量远小于连续变量（14.3.3 节的补充推导）。Gower（1971）相异度对定量变量按极差归一化、对分类变量按是否相同计分，再取平均，是 $K$ 中心点、层次聚类等方法常用的输入。不过 Preud'homme 等（2021）用 1000 个模拟总体比较了 9 种混合数据聚类方法，K-prototypes、KAMILA 与潜类别模型明显优于“Gower 相异度加 $K$ 中心点或层次聚类”这类基于相异度的做法；用在一项心衰试验的数据上，潜类别模型得到的各类预后差别也最明显。所以相异度怎么定义，与是否改用基于模型的方法，都值得先想清楚。
+
+\textbf{类数与稳定性。}$K$ 均值和层次聚类在没有分组的数据里也会给出分组（14.3.11 节补充图）。选 $K$ 时，Gap 统计量要用合适的参照分布；医学和组学中常用的共识聚类（Monti 等，2003）同样要小心：Şenbabaoğlu 等（2014）的模拟显示，它能把单峰、没有分组的数据分成看似稳定的几类，热图上块状结构很清楚。较稳妥的是把“没有分组”当作原假设来比较，再用自助法检查每一类是否稳定（Hennig，2007，以 Jaccard 系数衡量），或用预测强度（Tibshirani 与 Walther，2005）选 $K$。
+
+\textbf{外部验证，并问一句“离散的类是否必要”。}Seymour 等（2019）对 20{,}189 例脓毒症患者的 29 个临床变量做共识 $K$ 均值，得到 4 个表型，并在另一个 43{,}086 例的数据库、一个前瞻性队列和 3 项随机对照试验的数据中检验了可重复性、生物标志物和结局的差异。另一个例子是糖尿病：Ahlqvist 等（2018）用 6 个变量把成人糖尿病分成 5 个亚组；Dennis 等（2019）在 ADOPT 试验的数据中重复出这 5 个亚组，亚组之间的进展与疗效确有差异，但单用诊断年龄解释血糖进展的程度与亚组相当，基线肾小球滤过率预测慢性肾病更好；在另一项试验（RECORD）中，用性别、BMI、诊断年龄、基线 HbA1c 这几项简单临床特征为个人选药也优于按亚组选药。14.3 节开头区分“聚类”与“分割”：数据若是连续谱，切成几段只是分割，信息会丢失。
+
+\textbf{先聚类、后检验。}常见的写法是聚类之后，在同一批数据上用 $t$ 检验或方差分析比较各类的变量均值，报告“各类之间差异显著”。这些变量本身就是聚类的依据，分组又是为了让各类尽量分开，即使数据中没有任何分组，$P$ 值也会很小。Gao、Bien 与 Witten（2024）针对层次聚类给出了以聚类结果为条件的选择性推断检验。实践中较简单的做法是：只用没有参与聚类的变量（如随访结局）比较各类，或者在独立样本中重新分类再检验。
+
+{\small 文献：Gower (1971), A general coefficient of similarity and some of its properties, \emph{Biometrics} 27: 857--871；Preud'homme 等 (2021), Head-to-head comparison of clustering methods for heterogeneous data: a simulation-driven benchmark, \emph{Scientific Reports} 11: 4202；Monti 等 (2003), Consensus clustering, \emph{Machine Learning} 52: 91--118；Şenbabaoğlu, Michailidis, Li (2014), Critical limitations of consensus clustering in class discovery, \emph{Scientific Reports} 4: 6207；Hennig (2007), Cluster-wise assessment of cluster stability, \emph{Computational Statistics \& Data Analysis} 52: 258--271；Tibshirani, Walther (2005), Cluster validation by prediction strength, \emph{Journal of Computational and Graphical Statistics} 14: 511--528；Seymour 等 (2019), Derivation, validation, and potential treatment implications of novel clinical phenotypes for sepsis, \emph{JAMA} 321: 2003--2017；Ahlqvist 等 (2018), Novel subgroups of adult-onset diabetes and their association with outcomes, \emph{Lancet Diabetes \& Endocrinology} 6: 361--369；Dennis 等 (2019), Disease progression and treatment response in data-driven subgroups of type 2 diabetes compared with models based on simple clinical features, \emph{Lancet Diabetes \& Endocrinology} 7: 442--451；Gao, Bien, Witten (2024), Selective inference for hierarchical clustering, \emph{Journal of the American Statistical Association} 119: 332--342；Prentice, Pyke (1979), Logistic disease incidence models and case-control studies, \emph{Biometrika} 66: 403--411（14.2.4 节补充框所引）。\par}
+\end{extbox}
+
+\begin{selftest}[自测与动手（14.1--14.3 节）]
+先自己做，再看书末附录的提示。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item \textbf{理论}：设第 $a$ 类有 $N_a$ 个点、均值 $\bar x_a$，第 $b$ 类有 $N_b$ 个点、均值 $\bar x_b$。把点 $x_i$（属于第 $a$ 类，$N_a \ge 2$）移到第 $b$ 类，证明总类内平方和的变化为 $\frac{N_b}{N_b + 1}\|x_i - \bar x_b\|^2 - \frac{N_a}{N_a - 1}\|x_i - \bar x_a\|^2$。由此说明：为什么 Hartigan–Wong 算法停下的解，算法 14.1 一定改不动？
+  \item \textbf{动手}：在 R 中用 \texttt{cluster} 包处理表 14.3 的国家相异度（\texttt{common/data/ElemStatLearn/} 中的 \texttt{countries}，原 ElemStatLearn 包已从 CRAN 下架）。用 \texttt{pam()}（即 $K$ 中心点，14.3.10 节）取 $K = 2, \ldots, 5$，记录准则 (14.38) 的值，看它随 $K$ 下降的样子能否帮你选 $K$（对照 14.3.11 节），$K = 3$ 时的分组是否与图 14.10 相同；再用 \texttt{agnes()}（平均连接）和 \texttt{diana()}（14.3.12 节末的分裂算法）各做一次层次聚类，在 3 类处切开，三种方法对埃及的归属是否一致？
+  \item \textbf{迁移到医学数据}：一项研究收集了 3000 例 ICU 患者的 40 个入院变量（检验值为连续变量，合并症为 0/1，另有序的器官衰竭评分），把原始数值直接放进 $K$ 均值（只用一个随机起点），按“肘部”选 $K = 4$，然后在同一批数据上做方差分析，报告乳酸、肌酐等变量在 4 类之间“差异极显著（$P < 0.001$）”，据此称发现了 4 个“新亚型”。指出至少四个问题，并给出修改建议。
+\end{enumerate}
+\end{selftest}

@@ -1,0 +1,138 @@
+\subsubsection{最小角回归}
+
+\term{最小角回归}{least angle regression, LAR}是一种相对较新的方法（Efron 等，2004），可以看作向前逐步回归（3.3.2 节）的一种“民主”版本。正如我们将看到的，LAR 与 lasso 联系紧密，事实上还为计算如图 3.10 所示的整条 lasso 路径提供了一种效率极高的算法。
+
+向前逐步回归按序构建模型，每次加入一个变量。在每一步，它先找出最适合纳入\term{活跃集}{active set}的变量，然后更新最小二乘拟合，使模型包含所有活跃变量。
+
+最小角回归采用类似的策略，但每个预测变量只纳入其应得的“分量”。第一步，它找出与响应变量最相关的变量。LAR 并不将该变量完全拟合进去，而是让其系数向最小二乘值连续移动（这会使其与不断变化的残差之间的相关性绝对值逐渐减小）。一旦有另一个变量在与残差的相关性上“追上”它，这一过程便暂停。此时第二个变量加入活跃集，两个变量的系数一同移动，使它们与残差的相关性保持相等并持续减小。这一过程不断继续，直到所有变量都进入模型，最终止于全最小二乘拟合。算法 3.2 给出了具体细节。第 5 步中的终止条件需要略作说明。若 $p > N - 1$，LAR 算法经过 $N - 1$ 步便会达到零残差解（其中的 $-1$ 是因为我们对数据进行了中心化）。
+
+\begin{algobox}{算法 3.2}{最小角回归}
+\begin{enumerate}
+  \item 将各预测变量标准化为零均值和单位范数。从残差 $\mathbf{r} = \mathbf{y} - \bar{\mathbf{y}}$、$\beta_1, \beta_2, \dots, \beta_p = 0$ 出发。
+  \item 找出与 $\mathbf{r}$ 最相关的预测变量 $\mathbf{x}_j$。
+  \item 将 $\beta_j$ 从 0 开始向其最小二乘系数 $\langle \mathbf{x}_j, \mathbf{r} \rangle$ 移动，直到某个其他竞争变量 $\mathbf{x}_k$ 与当前残差的相关性达到与 $\mathbf{x}_j$ 相同的水平。
+  \item 沿当前残差对 $(\mathbf{x}_j, \mathbf{x}_k)$ 的联合最小二乘系数所确定的方向移动 $\beta_j$ 和 $\beta_k$，直到某个其他竞争变量 $\mathbf{x}_l$ 与当前残差具有同样强的相关性。
+  \item 按此方式继续，直到全部 $p$ 个预测变量都已进入模型。经过 $\min(N - 1, p)$ 步后，我们便得到全最小二乘解。
+\end{enumerate}
+\end{algobox}
+
+假设 $\mathcal{A}_k$ 是第 $k$ 步开始时的活跃变量集，设 $\beta_{\mathcal{A}_k}$ 为这些变量在这一步的系数向量；其中包含 $k - 1$ 个非零值，而刚进入的那个变量系数为零。若当前残差为 $\mathbf{r}_k = \mathbf{y} - \mathbf{X}_{\mathcal{A}_k}\beta_{\mathcal{A}_k}$，则这一步的方向为
+\begin{equation}
+  \delta_k = (\mathbf{X}_{\mathcal{A}_k}^T \mathbf{X}_{\mathcal{A}_k})^{-1} \mathbf{X}_{\mathcal{A}_k}^T \mathbf{r}_k. \tag{3.55}
+\end{equation}
+系数剖面随后按 $\beta_{\mathcal{A}_k}(\alpha) = \beta_{\mathcal{A}_k} + \alpha \cdot \delta_k$ 演化。习题 3.23 验证了按此方式选取的方向确实实现了前述效果：使相关性保持相等并持续减小。若这一步开始时的拟合向量为 $\hat{\mathbf{f}}_k$，则其按 $\hat{\mathbf{f}}_k(\alpha) = \hat{\mathbf{f}}_k + \alpha \cdot \mathbf{u}_k$ 演化，其中 $\mathbf{u}_k = \mathbf{X}_{\mathcal{A}_k}\delta_k$ 为新的拟合方向。“最小角”这一名称源于该过程的几何解释：$\mathbf{u}_k$ 与 $\mathcal{A}_k$ 中每个预测变量所成的夹角都最小（且相等），见习题 3.24。图 3.14 利用模拟数据展示了随着 LAR 算法每一步的推进，相关系数绝对值逐渐减小并相继并列的过程。
+
+\begin{supfig}{“最小角”长什么样：在 lcavol、lweight 张成的平面里看}
+prostate 训练集上，LAR 前两个进入的变量是 lcavol 和 lweight。把这两个标准化输入 $\mathbf x_1$、$\mathbf x_2$（夹角 72.5°）张成的平面画在纸上，
+$\bar{\mathbf y}_2$ 是 $\mathbf y$ 在这个平面上的投影，即只用这两个变量的最小二乘拟合。平面内任一点与 $\mathbf x_1$、$\mathbf x_2$ 的内积，同 $\mathbf y$ 与它们的内积一样，所以图中的角度是精确的，不是示意。
+三种方法都从原点（只有截距）出发：
+向前逐步第一步就走到 $\mathbf y$ 在 $\mathbf x_1$ 上的投影，下一步加入 lweight，直接到 $\bar{\mathbf y}_2$；
+向前分步（3.3.3 节，这里只在这两个变量之间选）每步只对与残差最相关的变量做一元回归，在两个方向之间来回走折线，逐渐逼近 $\bar{\mathbf y}_2$；
+LAR 沿 $\mathbf x_1$ 只走到 $\hat{\boldsymbol\mu}_1$（约为向前逐步第一步的一半）就停下，因为那里的残差与 $\mathbf x_1$、$\mathbf x_2$ 夹角相等（两段弧；灰色虚线是平移过来的 $\mathbf x_2$ 方向），即两者与残差的相关系数相等；
+此后沿角平分线方向前进。在完整的 8 个变量的问题中，走了一小段，svi 与残差的相关系数就追平了，第 2 步在那里结束；虚线只表示这一方向指向 $\bar{\mathbf y}_2$。
+\supgraphic[0.9]{S03-largeom.pdf}
+\end{supfig}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-14.pdf}   % book: Figure 3.14
+  \caption{利用含 6 个预测变量的模拟数据集，展示 LAR 过程每一步中相关系数绝对值的变化进程。图顶部的标签标明了每一步进入活跃集的变量。步长以 $L_1$ 弧长为单位度量。}
+\end{figure}
+
+由构造可知，LAR 中的系数以分段线性的方式变化。图 3.15（左图）展示了 LAR 系数剖面作为其 $L_1$ 弧长\footnote{对 $s \in [0, S]$ 上的可微曲线 $\beta(s)$，其 $L_1$ 弧长由 $\mathrm{TV}(\beta, S) = \int_0^S \|\dot{\beta}(s)\|_1 \, ds$ 给出，其中 $\dot{\beta}(s) = \partial\beta(s)/\partial s$。对于分段线性的 LAR 系数剖面，这相当于将每一步系数变化量的 $L_1$ 范数累加求和。}函数的演化过程。注意到我们不需要在第 3 步中迈小步并反复检查相关性；利用预测变量的协方差信息以及算法的分段线性性质，我们在每一步开始时就能算出精确的步长（习题 3.25）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-15.pdf}   % book: Figure 3.15
+  \caption{左图展示了模拟数据上的 LAR 系数剖面作为 $L_1$ 弧长的函数。右图展示了 lasso 剖面。两者在深蓝色系数于弧长约 18 处穿过零点之前完全相同。}
+\end{figure}
+
+图 3.15 的右图展示了同一数据上的 lasso 系数剖面。它们与左图几乎完全相同，直到蓝色系数折回穿过零点时才首次出现差异。对于前列腺癌数据，LAR 系数剖面恰好与图 3.10 中的 lasso 剖面完全相同，该剖面从未穿过零点。这些观察促使我们对 LAR 算法作一简单修正，即可得到整条同样呈分段线性的 lasso 路径。
+
+\begin{algobox}{算法 3.2a}{最小角回归：lasso 修正}
+\begin{enumerate}
+  \item[4a.] 若某个非零系数触及零点，则将其对应的变量从活跃变量集中移除，并重新计算当前的联合最小二乘方向。
+\end{enumerate}
+\end{algobox}
+
+LAR(lasso) 算法效率极高，其计算量与使用这 $p$ 个预测变量做一次最小二乘拟合处于同一量级。最小角回归总是需要 $p$ 步即可得到全最小二乘估计。lasso 路径的步数可能多于 $p$ 步，不过两者通常相当接近。结合 lasso 修正 3.2a 的算法 3.2 是求解任意 lasso 问题的一种高效方法，尤其当 $p \gg N$ 时更是如此。Osborne 等（2000a）也发现了一种用于求解 lasso 的分段线性路径，他们称之为\term{同伦}{homotopy}算法。
+
+下面我们给出一个启发式论证，说明为什么这两种过程如此相似。尽管 LAR 算法是用相关性表述的，但如果输入特征经过标准化，改用内积不仅等价而且更加方便。假设 $\mathcal{A}$ 是算法某一阶段的活跃变量集，这些变量与当前残差 $\mathbf{y} - \mathbf{X}\beta$ 的内积绝对值相等。我们可以将其表示为
+\begin{equation}
+  \mathbf{x}_j^T (\mathbf{y} - \mathbf{X}\beta) = \gamma \cdot s_j, \quad \forall j \in \mathcal{A} \tag{3.56}
+\end{equation}
+其中 $s_j \in \{-1, 1\}$ 表示内积的符号，$\gamma$ 为它们的共同取值。同时有 $|\mathbf{x}_k^T(\mathbf{y} - \mathbf{X}\beta)| \le \gamma \; \forall k \notin \mathcal{A}$。现在考虑 lasso 准则 (3.52)，将其写成向量形式：
+\begin{equation}
+  R(\beta) = \frac{1}{2} \|\mathbf{y} - \mathbf{X}\beta\|_2^2 + \lambda \|\beta\|_1. \tag{3.57}
+\end{equation}
+设 $\mathcal{B}$ 为给定 $\lambda$ 值时解中的活跃变量集。对这些变量而言，$R(\beta)$ 可微，驻点条件给出
+\begin{equation}
+  \mathbf{x}_j^T (\mathbf{y} - \mathbf{X}\beta) = \lambda \cdot \mathrm{sign}(\beta_j), \quad \forall j \in \mathcal{B} \tag{3.58}
+\end{equation}
+将式 (3.58) 与式 (3.56) 比较，我们看到它们仅当 $\beta_j$ 的符号与内积的符号相同时才完全一致。这正是 LAR 算法与 lasso 在某个活跃系数穿过零点时开始分歧的原因：此时该变量不再满足条件 (3.58)，因而被移出活跃集 $\mathcal{B}$。习题 3.27 表明，这些方程蕴含着随着 $\lambda$ 减小，系数剖面呈分段线性变化。非活跃变量的驻点条件要求
+\begin{equation}
+  |\mathbf{x}_k^T (\mathbf{y} - \mathbf{X}\beta)| \le \lambda, \quad \forall k \notin \mathcal{B}, \tag{3.59}
+\end{equation}
+这同样与 LAR 算法一致。
+
+图 3.16 比较了 LAR 和 lasso 与向前逐步回归及向前分步回归。设定与图 3.6 相同，只是这里 $N = 100$ 而非 300，因此问题更加困难。我们看到，更为激进的向前逐步回归很早就开始过拟合（远在 10 个真实变量能够进入模型之前），最终表现反而不如较慢的向前分步回归。LAR 和 lasso 的表现与向前分步回归相似。增量向前分步回归与 LAR 及 lasso 相似，将在 3.8.1 节中介绍。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig3-16.pdf}   % book: Figure 3.16
+  \caption{LAR 和 lasso 与向前逐步回归、向前分步回归（$\mathrm{FS}$）及增量向前分步回归（$\mathrm{FS}_0$）的比较。设定与图 3.6 相同，只是这里 $N = 100$ 而非 300。此处较慢的 $\mathrm{FS}$ 回归最终优于向前逐步回归。LAR 和 lasso 的表现与 $\mathrm{FS}$ 及 $\mathrm{FS}_0$ 相似。由于不同模拟重复与不同方法所需的步数各不相同，我们把 MSE 画成已走过的弧长占通往最小二乘拟合的总 $L_1$ 弧长的比例的函数。}
+\end{figure}
+
+\paragraph{LAR 与 lasso 的自由度公式}
+假设我们通过最小角回归过程拟合线性模型，在某一步数 $k < p$ 处停止，或者等价地使用 lasso 约束界 $t$ 以得到全最小二乘拟合的一个受约束版本。我们一共用掉了多少个参数，或者说多少“自由度”？
+
+首先考虑用一个含 $k$ 个特征的子集做线性回归。如果这一子集不参考训练数据而预先指定，那么拟合模型所使用的自由度就定义为 $k$。确实，在经典统计学中，“自由度”所指的正是线性无关参数的个数。反之，假设我们通过最优子集选择来确定含 $k$ 个预测变量的“最优”集合。此时所得模型虽然只有 $k$ 个参数，但在某种意义上，我们用掉了超过 $k$ 个自由度。
+
+我们需要为自适应拟合模型的有效自由度给出一个更一般的定义。我们将拟合向量 $\hat{\mathbf{y}} = (\hat{y}_1, \hat{y}_2, \dots, \hat{y}_N)$ 的自由度定义为
+\begin{equation}
+  \mathrm{df}(\hat{\mathbf{y}}) = \frac{1}{\sigma^2} \sum_{i=1}^N \mathrm{Cov}(\hat{y}_i, y_i). \tag{3.60}
+\end{equation}
+这里的 $\mathrm{Cov}(\hat{y}_i, y_i)$ 指预测值 $\hat{y}_i$ 与其对应结局值 $y_i$ 之间的抽样协方差。这在直观上是合理的：我们对数据拟合得越紧密，这一协方差就越大，从而 $\mathrm{df}(\hat{\mathbf{y}})$ 也越大。表达式 (3.60) 是一个很有用的自由度概念，可应用于任意模型预测 $\hat{\mathbf{y}}$，包括对训练数据自适应拟合的模型。这一定义的动机与进一步讨论见 7.4--7.6 节。
+
+现在，对于含 $k$ 个固定预测变量的线性回归，容易证明 $\mathrm{df}(\hat{\mathbf{y}}) = k$。同样，对于岭回归，这一定义导出闭式表达式 (3.50)：$\mathrm{df}(\hat{\mathbf{y}}) = \mathrm{tr}(\mathbf{H}_\lambda)$。在这两种情形下，式 (3.60) 都很容易计算，因为拟合值 $\hat{\mathbf{y}} = \mathbf{H}_\lambda \mathbf{y}$ 是 $\mathbf{y}$ 的线性函数。如果我们在大小为 $k$ 的最优子集选择语境下考察定义 (3.60)，显然 $\mathrm{df}(\hat{\mathbf{y}})$ 会大于 $k$，这一点可以通过模拟直接估计 $\mathrm{Cov}(\hat{y}_i, y_i)/\sigma^2$ 加以验证。然而，对于最优子集选择，并不存在估计 $\mathrm{df}(\hat{\mathbf{y}})$ 的闭式方法。
+
+\begin{supderiv}[补充推导：由协方差定义 (3.60) 推导线性拟合的有效自由度]
+假定设计矩阵 $\mathbf{X}$ 固定，观测响应 $\mathbf{y} = (y_1, \dots, y_N)^T$ 的各分量互不相关且具有共同方差 $\sigma^2$，即 $\mathrm{Cov}(\mathbf{y}) = \sigma^2\mathbf{I}$（$\mathbf{I}$ 为 $N \times N$ 单位矩阵；于是当 $m = i$ 时 $\mathrm{Cov}(y_m, y_i) = \sigma^2$，当 $m \neq i$ 时 $\mathrm{Cov}(y_m, y_i) = 0$）。
+
+考虑任意线性拟合 $\hat{\mathbf{y}} = \mathbf{H}_\lambda\mathbf{y}$，其中 $N \times N$ 矩阵 $\mathbf{H}_\lambda$ 仅依赖于 $\mathbf{X}$（及调节参数 $\lambda$）而不依赖于 $\mathbf{y}$，记其第 $(i, m)$ 元素为 $h_{im}$。按分量展开 $\hat{y}_i = \sum_{m=1}^{N} h_{im}y_m$，计算 $\mathrm{Cov}(\hat{y}_i, y_i)$：
+\begin{align*}
+\mathrm{Cov}(\hat{y}_i, y_i)
+&= \mathrm{Cov}\!\left(\sum_{m=1}^{N} h_{im}y_m,\; y_i\right) \tag*{\small （代入线性拟合 $\hat{\mathbf{y}} = \mathbf{H}_\lambda\mathbf{y}$）} \\
+&= \sum_{m=1}^{N} h_{im}\,\mathrm{Cov}(y_m, y_i) \tag*{\small （协方差的双线性性，$h_{im}$ 非随机）} \\
+&= h_{ii}\,\mathrm{Var}(y_i) = \sigma^2 h_{ii}. \tag*{\small （不同观测不相关，仅 $m = i$ 项非零）}
+\end{align*}
+代入有效自由度的一般定义 (3.60)：
+\begin{align*}
+\mathrm{df}(\hat{\mathbf{y}})
+&= \frac{1}{\sigma^2}\sum_{i=1}^{N} \mathrm{Cov}(\hat{y}_i, y_i) \tag*{\small （式 (3.60)）} \\
+&= \frac{1}{\sigma^2}\sum_{i=1}^{N} \sigma^2 h_{ii} \tag*{\small （代入 $\mathrm{Cov}(\hat{y}_i, y_i) = \sigma^2 h_{ii}$）} \\
+&= \sum_{i=1}^{N} h_{ii} = \mathrm{tr}(\mathbf{H}_\lambda). \tag*{\small （约去 $\sigma^2$ 与迹的定义）}
+\end{align*}
+
+将上述公式分别应用于岭回归与固定子集线性回归：
+\begin{itemize}
+  \item 岭回归：取 $\mathbf{H}_\lambda = \mathbf{X}(\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I})^{-1}\mathbf{X}^T$（已中心化），即得式 (3.50) 的 $\mathrm{df}(\hat{\mathbf{y}}) = \mathrm{tr}(\mathbf{H}_\lambda) = \sum_{j=1}^{p} \frac{d_j^2}{d_j^2 + \lambda}$。
+  \item 含 $k$ 个预先给定线性无关预测变量的线性回归（已中心化、不含截距，此时 $\mathbf{X} \in \mathbb{R}^{N \times k}$，记 $\mathbf{I}_k$ 为 $k \times k$ 单位矩阵）：取 $\mathbf{H}_\lambda = \mathbf{H} = \mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T$，由迹的循环不变性得
+  \begin{align*}
+  \mathrm{df}(\hat{\mathbf{y}})
+  &= \mathrm{tr}\big[\mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\big] \tag*{\small （代入最小二乘帽子矩阵 $\mathbf{H}$）} \\
+  &= \mathrm{tr}\big[(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{X}\big] = \mathrm{tr}(\mathbf{I}_k) = k. \tag*{\small （迹的循环不变性与 $k \times k$ 单位阵的迹）}
+  \end{align*}
+  （若设计矩阵还包含截距列 $\mathbf{1}$，同理得 $\mathrm{tr}(\mathbf{H}) = k + 1$，即截距另占 1 个自由度。）
+\end{itemize}
+\end{supderiv}
+
+对于 LAR 和 lasso，神奇的事情发生了。这些方法的自适应方式比最优子集选择更加平滑，因此自由度估计更易于处理。具体而言，可以证明：在 LAR 过程的第 $k$ 步之后，拟合向量的有效自由度恰好等于 $k$。至于 lasso，由于预测变量可能退出模型，（修正后的）LAR 过程往往需要超过 $p$ 步。因此定义略有不同：对 lasso 而言，在任意阶段，$\mathrm{df}(\hat{\mathbf{y}})$ 都近似等于模型中预测变量的个数。虽然这一近似在 lasso 路径上的任何位置都表现得相当不错，但对每个 $k$ 而言，它在序列中包含 $k$ 个预测变量的\emph{最后一个}模型处效果最好。关于 lasso 自由度的详细研究可见 Zou 等（2007）。
+
+\begin{supfig}{式 (3.60) 的有效自由度：用模拟估计}
+按上面正文的提法做模拟：固定 prostate 训练集的设计矩阵（67 例，8 个标准化的预测变量），每次按 $\mathbf y=\mathbf X\beta^*+\varepsilon$、$\varepsilon\sim N(0,\sigma^2\mathbf I)$、$\sigma^2=0.507$ 生成新的响应，
+共 2000 次，用样本协方差估计 $\sum_i\mathrm{Cov}(\hat y_i,y_i)/\sigma^2$，再扣除截距的 1。左图的真参数取表 3.2 的系数，右图取全 0（纯噪声）。
+LAR 走 $k$ 步后的自由度紧贴对角线 $\mathrm{df}=k$；最优子集和向前逐步都在对角线之上。纯噪声时，从 8 个变量中只挑 1 个就用掉约 3 个自由度，因为“挑出最好的那个”本身也在拟合数据。
+强信号时 $k=1$ 几乎每次都选中 lcavol，自由度接近 1；但到 $k=2$，最优子集已用掉约 4.2 个自由度。
+\supgraphic[0.95]{S03-dfmc.pdf}
+\end{supfig}

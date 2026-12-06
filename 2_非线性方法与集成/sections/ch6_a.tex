@@ -1,0 +1,189 @@
+\section{核平滑方法}
+
+本章中我们介绍一类回归技术，它们在每个查询点 $x_0$ 处分别拟合一个各不相同但形式简单的模型，从而灵活地估计定义域 $\mathbb{R}^p$ 上的回归函数 $f(X)$。具体做法是仅利用邻近目标点 $x_0$ 的观测来拟合该简单模型，并使所得估计函数 $\hat{f}(X)$ 在 $\mathbb{R}^p$ 中保持\emph{光滑}。这种局部化通过加权函数或\term{核}{kernel}$K_\lambda(x_0, x_i)$ 来实现，它依据 $x_i$ 到 $x_0$ 的距离为其赋予权重。核 $K_\lambda$ 通常由一个决定邻域宽度的参数 $\lambda$ 索引。这些\term{基于记忆的}{memory-based}方法在原则上几乎不需要训练，甚至完全无需训练；所有工作都在求值阶段完成。唯一需要从训练数据中确定的参数是 $\lambda$。然而，模型本身就是整个训练数据集。
+
+我们还将讨论更一般类别的基于核的技术，它们与其他章节中的结构化方法相联系，并适用于密度估计与分类。
+
+本章的技术不应与较近期“核方法”这一提法所指的技术相混淆。在本章中，核主要用作局部化工具。我们在 5.8 节、14.5.4 节、18.5 节和第 12 章讨论核方法；在那些语境下，核在高维（隐式）特征空间中计算内积，并用于正则化非线性建模。我们将在 6.7 节末尾将其与本章方法建立若干联系。
+
+\subsection{一维核平滑器}
+
+在第 2 章中，我们引出了 $k$ 近邻平均
+\begin{equation}
+  \hat{f}(x) = \mathrm{Ave}(y_i \mid x_i \in N_k(x)) \tag{6.1}
+\end{equation}
+作为回归函数 $\mathrm{E}(Y \mid X = x)$ 的估计值。这里 $N_k(x)$ 是按平方距离计离 $x$ 最近的 $k$ 个点组成的集合，$\mathrm{Ave}$ 表示平均（均值）。其思想是放宽条件期望的定义，如图 6.1 左图所示，在目标点的一个邻域内计算平均。\footnote{译注：图 6.1 图注写 $\varepsilon \sim N(0, 1/3)$。从图上看，偏离蓝色曲线超过 0.58 的点只占一成左右。若方差是 1/3，0.58 只是 1 个标准差，应有约三分之一的点偏离这么远；若标准差是 1/3，比例约为 8\%，与图相符。所以这里的 1/3 应是标准差（方差 1/9）。\ifshowsup 本章补充图的模拟都取标准差 1/3。\fi}本例中我们采用了 30 最近邻域——$x_0$ 处的拟合值是 $x_i$ 取值离 $x_0$ 最近的 30 对观测的均值。我们将这一定义应用于不同的 $x_0$ 值，便描出绿色曲线。由于 $\hat{f}(x)$ 关于 $x$ 不连续，这条绿色曲线起伏不平。当我们将 $x_0$ 从左向右移动时，$k$ 最近邻域保持不变，直到 $x_0$ 右侧某个点 $x_i$ 比 $x_0$ 左侧邻域中最远的点 $x_{i'}$ 更近，此时 $x_i$ 取代 $x_{i'}$。式 (6.1) 中的平均以离散方式变化，从而导致 $\hat{f}(x)$ 不连续。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6-1.pdf}   % book: Figure 6.1
+  \caption{每幅图中均从蓝色曲线加上 Gaussian 误差随机生成 100 对 $x_i, y_i$：$Y = \sin(4X) + \varepsilon$，$X \sim U[0, 1]$，$\varepsilon \sim N(0, 1/3)$。左图中的绿色曲线为 30 近邻滑动均值平滑器的结果。红点为拟合常数 $\hat{f}(x_0)$，红色圆圈表示对 $x_0$ 处拟合有贡献的观测。实心黄色区域表示赋予各观测的权重。右图中的绿色曲线为核加权平均，采用（半）窗口宽度为 $\lambda = 0.2$ 的 Epanechnikov 核。}
+\end{figure}
+
+这种不连续性既不美观，也不必要。与其赋予邻域内所有点相等的权重，我们可以赋予随其到目标点距离增大而光滑衰减的权重。右图给出了一个例子，采用所谓的 Nadaraya--Watson 核加权平均
+\begin{equation}
+  \hat{f}(x_0) = \frac{\sum_{i=1}^{N} K_\lambda(x_0, x_i) y_i}{\sum_{i=1}^{N} K_\lambda(x_0, x_i)}, \tag{6.2}
+\end{equation}
+其中采用 \term{Epanechnikov 二次核}{Epanechnikov quadratic kernel}
+\begin{equation}
+  K_\lambda(x_0, x) = D\!\left(\frac{|x - x_0|}{\lambda}\right), \tag{6.3}
+\end{equation}
+且
+\begin{equation}
+  D(t) = \begin{cases}
+    \frac{3}{4}(1 - t^2) & \text{若 } |t| \le 1; \\
+    0 & \text{否则.}
+  \end{cases} \tag{6.4}
+\end{equation}
+现在拟合函数是连续的，在图 6.1 右图中也相当光滑。当我们将目标点从左向右移动时，各点最初以零权重进入邻域，随后其贡献缓慢增加（见习题 6.1）。
+
+在右图中，我们对核拟合采用了度量窗口大小 $\lambda = 0.2$，它在我们移动目标点 $x_0$ 时保持不变；而 30 近邻平滑窗口的大小则会随 $x_i$ 的局部密度自适应变化。不过，核同样可以采用这种自适应邻域，只是我们需要使用更一般的记号。设 $h_\lambda(x_0)$ 为宽度函数（由 $\lambda$ 索引），用以确定 $x_0$ 处的邻域宽度。那么更一般地，我们有
+\begin{equation}
+  K_\lambda(x_0, x) = D\!\left(\frac{|x - x_0|}{h_\lambda(x_0)}\right). \tag{6.5}
+\end{equation}
+在式 (6.3) 中，$h_\lambda(x_0) = \lambda$ 为常数。对于 $k$ 最近邻域，邻域大小 $k$ 取代了 $\lambda$，且有 $h_k(x_0) = |x_0 - x_{[k]}|$，其中 $x_{[k]}$ 是离 $x_0$ 第 $k$ 近的 $x_i$。
+
+在实践中需要注意若干细节：
+\begin{itemize}
+  \item 必须确定决定局部邻域宽度的平滑参数 $\lambda$。较大的 $\lambda$ 意味着较低的方差（对更多观测取平均），但偏倚较高（我们实质上假定真实函数在窗口内为常数）。
+  \item 度量窗口宽度（常数 $h_\lambda(x)$）倾向于使估计值的偏倚保持恒定，但方差与局部密度成反比。最近邻窗口宽度则表现出相反的性质：方差保持恒定，而绝对偏倚随局部密度反向变化。
+  \item 当 $x_i$ 存在重复值时，最近邻方法会出现问题。对于大多数平滑技术，只需在 $X$ 的重复值处对 $y_i$ 取平均以缩减数据集，并为这些位于各不相同的 $x_i$ 值处的新观测附加额外权重 $w_i$（与核权重相乘）。
+  \item 由此引出一个更一般的问题需要处理：观测权重 $w_i$。操作上，只需在计算加权平均之前将其与核权重相乘即可。在最近邻域下，现在自然会要求邻域的总权重为 $k$（相对于 $\sum w_i$ 而言）。若发生溢出（邻域所需的最后一个观测具有权重 $w_j$，导致权重之和超过限额 $k$），则可使用其部分权重。
+  \item 会出现边界问题。度量邻域在边界处往往包含更少的点，而最近邻域则会变宽。
+  \item Epanechnikov 核具有紧支集（与最近邻窗口大小配合使用时需要这一性质）。另一种常用的紧支核基于三立方函数
+  \begin{equation}
+    D(t) = \begin{cases}
+      (1 - |t|^3)^3 & \text{若 } |t| \le 1; \\
+      0 & \text{否则}
+    \end{cases} \tag{6.6}
+  \end{equation}
+  它在顶部更平坦（类似于最近邻的矩形框），且在其支集边界处可微。Gaussian 密度函数 $D(t) = \phi(t)$ 是一种常用的非紧支核，其中标准差充当窗口大小的角色。图 6.2 比较了这三种核。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6-2.pdf}   % book: Figure 6.2
+  \caption{三种常用局部平滑核的比较。每种核均已校准为积分为 1。三立方核是紧支的，且在其支集边界处具有二阶连续导数，而 Epanechnikov 核则没有连续导数。Gaussian 核连续可微，但具有无限支集。}
+\end{figure}
+
+\subsubsection{局部线性回归}
+
+借助核加权，我们已从原始移动平均推进到光滑变化的局部加权平均。然而，光滑核拟合仍有问题，如图 6.3（左图）所示。由于核在定义域边界区域不对称，局部加权平均在边界处可能出现严重偏倚。通过在局部拟合直线而非常数，我们可以将这种偏倚精确消除至一阶；见图 6.3（右图）。实际上，如果 $X$ 的取值并非等距分布，定义域内部同样可能存在这种偏倚（原因相同，但通常程度较轻）。局部加权线性回归同样会对此作出一阶校正。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6-3.pdf}   % book: Figure 6.3
+  \caption{局部加权平均在定义域边界处或边界附近存在偏倚问题。真实函数在此处近似为线性，但邻域内大多数观测的均值高于目标点，因此即便加权，它们的均值仍会向上偏倚。通过拟合局部加权线性回归（右图），可将这种偏倚消除至一阶。}
+\end{figure}
+
+局部加权回归在每个目标点 $x_0$ 处分别求解一个加权最小二乘问题：
+\begin{equation}
+  \min_{\alpha(x_0), \beta(x_0)} \sum_{i=1}^{N} K_\lambda(x_0, x_i) \left[ y_i - \alpha(x_0) - \beta(x_0) x_i \right]^2. \tag{6.7}
+\end{equation}
+于是估计值为 $\hat{f}(x_0) = \hat{\alpha}(x_0) + \hat{\beta}(x_0) x_0$。注意，尽管我们对该区域内的数据拟合了整个线性模型，但仅用它在单点 $x_0$ 处求拟合值。
+
+定义向量值函数 $b(x)^T = (1, x)$。设 $\mathbf{B}$ 为 $N \times 2$ 回归矩阵，其第 $i$ 行为 $b(x_i)^T$；$\mathbf{W}(x_0)$ 为 $N \times N$ 对角矩阵，其第 $i$ 个对角元素为 $K_\lambda(x_0, x_i)$。则
+\begin{align}
+  \hat{f}(x_0) &= b(x_0)^T (\mathbf{B}^T \mathbf{W}(x_0) \mathbf{B})^{-1} \mathbf{B}^T \mathbf{W}(x_0) \mathbf{y} \tag{6.8} \\
+               &= \sum_{i=1}^{N} l_i(x_0) y_i. \tag{6.9}
+\end{align}
+式 (6.8) 给出了局部线性回归估计值的显式表达式，而式 (6.9) 突出了该估计值关于 $y_i$ 呈\emph{线性}的事实（$l_i(x_0)$ 不涉及 $\mathbf{y}$）。这些权重 $l_i(x_0)$ 结合了加权核 $K_\lambda(x_0, \cdot)$ 与最小二乘运算，有时称为\term{等价核}{equivalent kernel}。图 6.4 展示了局部线性回归对等价核的影响。历史上，Nadaraya--Watson 及其他局部平均核方法中的偏倚通过修改核来校正。这些修改基于渐近均方误差的理论考量，不仅实现繁琐，而且在有限样本量下仅是近似的。局部线性回归\emph{自动}修改核，从而将偏倚\emph{精确}校正至一阶，这一现象称为\term{自动核修整}{automatic kernel carpentry}。利用局部回归的线性性以及真实函数 $f$ 在 $x_0$ 处的级数展开，考虑如下对 $\mathrm{E}\hat{f}(x_0)$ 的展开：
+\begin{align}
+  \mathrm{E}\hat{f}(x_0) &= \sum_{i=1}^{N} l_i(x_0) f(x_i) \notag \\
+                         &= f(x_0) \sum_{i=1}^{N} l_i(x_0) + f'(x_0) \sum_{i=1}^{N} (x_i - x_0) l_i(x_0) \notag \\
+                         &\quad + \frac{f''(x_0)}{2} \sum_{i=1}^{N} (x_i - x_0)^2 l_i(x_0) + R, \tag{6.10}
+\end{align}
+其中余项 $R$ 涉及 $f$ 的三阶及更高阶导数，在适当的光滑性假定下通常很小。可以证明（习题 6.2），对局部线性回归有 $\sum_{i=1}^{N} l_i(x_0) = 1$ 且 $\sum_{i=1}^{N} (x_i - x_0) l_i(x_0) = 0$。因此中间一行等于 $f(x_0)$；又由于偏倚为 $\mathrm{E}\hat{f}(x_0) - f(x_0)$，我们看到它仅取决于 $f$ 展开式中的二次及更高阶项。
+
+\begin{supderiv}[补充推导：由加权最小二乘 (6.7) 推出闭式解 (6.8)--(6.9) 及中心化不变性]
+沿用 6.1.1 节记号，设 $b(x)^T = (1, x)$，$N \times 2$ 回归矩阵 $\mathbf{B}$ 的第 $i$ 行为 $b(x_i)^T$，对角权重矩阵 $\mathbf{W}(x_0) = \mathrm{diag}\bigl(K_\lambda(x_0, x_1), \ldots, K_\lambda(x_0, x_N)\bigr)$，响应向量 $\mathbf{y} = (y_1, \ldots, y_N)^T$，并简记局部参数向量 $\theta = (\alpha(x_0), \beta(x_0))^T$。
+
+第一步，将式 (6.7) 化为矩阵二次型并求导得式 (6.8)。由于 $b(x_i)^T \theta = \alpha(x_0) + \beta(x_0) x_i$ 是向量 $\mathbf{B}\theta$ 的第 $i$ 个分量，目标函数可写为
+\begin{align*}
+Q(\theta)
+&= \sum_{i=1}^{N} K_\lambda(x_0, x_i)\bigl[y_i - b(x_i)^T \theta\bigr]^2 \tag*{\small （将 $\alpha(x_0) + \beta(x_0) x_i$ 写为 $b(x_i)^T \theta$）} \\
+&= (\mathbf{y} - \mathbf{B}\theta)^T \mathbf{W}(x_0)(\mathbf{y} - \mathbf{B}\theta) \tag*{\small （对角矩阵加权平方和的矩阵写法）} \\
+&= \mathbf{y}^T \mathbf{W}(x_0)\mathbf{y} - 2\theta^T \mathbf{B}^T \mathbf{W}(x_0)\mathbf{y} + \theta^T \mathbf{B}^T \mathbf{W}(x_0)\mathbf{B}\theta. \tag*{\small （展开并用 $\mathbf{W}(x_0)$ 对称及标量等于自身转置）}
+\end{align*}
+对列向量 $\theta$ 求梯度置零（矩阵 $\mathbf{B}^T \mathbf{W}(x_0)\mathbf{B}$ 对称）：
+\begin{align*}
+\frac{\partial Q(\theta)}{\partial \theta}
+&= -2\mathbf{B}^T \mathbf{W}(x_0)\mathbf{y} + 2\mathbf{B}^T \mathbf{W}(x_0)\mathbf{B}\theta = 0, \tag*{\small （向量求导：$\frac{\partial (\theta^T \mathbf{a})}{\partial \theta} = \mathbf{a}$，$\frac{\partial (\theta^T \mathbf{M}\theta)}{\partial \theta} = 2\mathbf{M}\theta$）} \\
+\mathbf{B}^T \mathbf{W}(x_0)\mathbf{B}\hat{\theta}
+&= \mathbf{B}^T \mathbf{W}(x_0)\mathbf{y}, \tag*{\small （移项并约去因子 $2$，即加权正规方程）} \\
+\hat{\theta}
+&= \bigl(\mathbf{B}^T \mathbf{W}(x_0)\mathbf{B}\bigr)^{-1}\mathbf{B}^T \mathbf{W}(x_0)\mathbf{y}, \tag*{\small （左乘逆矩阵）} \\
+\hat{f}(x_0)
+&= \hat{\alpha}(x_0) + \hat{\beta}(x_0) x_0 = b(x_0)^T \hat{\theta} \tag*{\small （在目标点 $x_0$ 处求值）} \\
+&= b(x_0)^T \bigl(\mathbf{B}^T \mathbf{W}(x_0)\mathbf{B}\bigr)^{-1}\mathbf{B}^T \mathbf{W}(x_0)\mathbf{y}. \tag*{\small （代入 $\hat{\theta}$，即式 (6.8)）}
+\end{align*}
+只要窗口内至少有两个不同的 $x_i$ 权重为正，$\mathbf{B}^T \mathbf{W}(x_0)\mathbf{B}$ 就正定可逆，解唯一。
+
+第二步，读出等价核权重 $l_i(x_0)$（式 (6.9)）及特例。定义 $N$ 维向量 $l(x_0)$ 满足
+\begin{align*}
+l(x_0)^T
+&= b(x_0)^T \bigl(\mathbf{B}^T \mathbf{W}(x_0)\mathbf{B}\bigr)^{-1}\mathbf{B}^T \mathbf{W}(x_0), \tag*{\small （将式 (6.8) 中 $\mathbf{y}$ 左侧矩阵乘积记作行向量 $l(x_0)^T$）} \\
+l_i(x_0)
+&= b(x_0)^T \bigl(\mathbf{B}^T \mathbf{W}(x_0)\mathbf{B}\bigr)^{-1} b(x_i) K_\lambda(x_0, x_i), \tag*{\small （$\mathbf{B}^T \mathbf{W}(x_0)$ 的第 $i$ 列为 $b(x_i) K_\lambda(x_0, x_i)$）} \\
+\hat{f}(x_0)
+&= l(x_0)^T \mathbf{y} = \sum_{i=1}^{N} l_i(x_0) y_i. \tag*{\small （向量内积展开，即式 (6.9)）}
+\end{align*}
+$l_i(x_0)$ 仅依赖 $x_0, x_1, \ldots, x_N$ 与核权重，与 $\mathbf{y}$ 无关；又因乘有关于 $x_i$ 的线性因子 $b(x_0)^T(\mathbf{B}^T\mathbf{W}(x_0)\mathbf{B})^{-1}b(x_i)$，与非负的 $K_\lambda(x_0, x_i)$ 不同，$l_i(x_0)$ 可以取负值（见图 6.4 左图）。若退化为 $0$ 次局部常数拟合（$b(x) = 1$，$\mathbf{B} = (1, \ldots, 1)^T$），则 $\mathbf{B}^T\mathbf{W}(x_0)\mathbf{B} = \sum_{i=1}^{N} K_\lambda(x_0, x_i)$、$\mathbf{B}^T\mathbf{W}(x_0)\mathbf{y} = \sum_{i=1}^{N} K_\lambda(x_0, x_i) y_i$，式 (6.8) 直接化为式 (6.2) 的 Nadaraya--Watson 加权平均；将 $b(x)$ 推广为 $d$ 次多项式基（式 (6.11)）或 $\mathbb{R}^p$ 中的多项式基（式 (6.12)），矩阵解与式 (6.8) 形式相同。
+
+第三步，以 $x_0$ 为中心重新参数化不改变拟合值与等价核。改用中心化基 $\tilde{b}(x)^T = (1, x - x_0)$ 及其对应的 $N \times 2$ 矩阵 $\tilde{\mathbf{B}}$，令可逆矩阵 $\mathbf{T} = \begin{pmatrix} 1 & x_0 \\ 0 & 1 \end{pmatrix}$，则 $\tilde{b}(x)^T \mathbf{T} = (1, x - x_0)\mathbf{T} = (1, x) = b(x)^T$，从而 $\mathbf{B} = \tilde{\mathbf{B}}\mathbf{T}$ 且 $b(x_0)^T = \tilde{b}(x_0)^T \mathbf{T}$（其中 $\tilde{b}(x_0)^T = (1, 0)$）。代入 $l(x_0)^T$：
+\begin{align*}
+l(x_0)^T
+&= \tilde{b}(x_0)^T \mathbf{T}\bigl(\mathbf{T}^T \tilde{\mathbf{B}}^T \mathbf{W}(x_0)\tilde{\mathbf{B}}\mathbf{T}\bigr)^{-1}\mathbf{T}^T \tilde{\mathbf{B}}^T \mathbf{W}(x_0) \tag*{\small （代入 $\mathbf{B} = \tilde{\mathbf{B}}\mathbf{T}$ 与 $b(x_0)^T = \tilde{b}(x_0)^T \mathbf{T}$）} \\
+&= \tilde{b}(x_0)^T \mathbf{T}\mathbf{T}^{-1}\bigl(\tilde{\mathbf{B}}^T \mathbf{W}(x_0)\tilde{\mathbf{B}}\bigr)^{-1}(\mathbf{T}^T)^{-1}\mathbf{T}^T \tilde{\mathbf{B}}^T \mathbf{W}(x_0) \tag*{\small （乘积逆规则 $(\mathbf{T}^T \mathbf{M}\mathbf{T})^{-1} = \mathbf{T}^{-1}\mathbf{M}^{-1}(\mathbf{T}^T)^{-1}$）} \\
+&= \tilde{b}(x_0)^T \bigl(\tilde{\mathbf{B}}^T \mathbf{W}(x_0)\tilde{\mathbf{B}}\bigr)^{-1}\tilde{\mathbf{B}}^T \mathbf{W}(x_0). \tag*{\small （$\mathbf{T}\mathbf{T}^{-1} = \mathbf{I}$ 且 $(\mathbf{T}^T)^{-1}\mathbf{T}^T = \mathbf{I}$）}
+\end{align*}
+因此中心化后得到的等价核 $l(x_0)$ 与拟合值 $\hat{f}(x_0)$ 完全不变，且因 $\tilde{b}(x_0)^T = (1, 0)$，拟合值 $\hat{f}(x_0)$ 直接等于中心化局部回归的截距估计（后文 6.5 节式 (6.19)--(6.20) 同样利用这一性质）。
+\end{supderiv}
+
+\begin{supderiv}[补充推导：式 (6.10) 的 Taylor 展开与 Nadaraya--Watson 及局部线性回归的偏倚对比]
+设训练输入 $x_1, \ldots, x_N$ 给定，观测满足加性误差模型 $y_i = f(x_i) + \varepsilon_i$，其中 $\mathrm{E}(\varepsilon_i) = 0$（从而 $\mathrm{E}(y_i) = f(x_i)$），且真实回归函数 $f$ 三阶连续可微。
+
+第一步，由线性平滑表示 (6.9) 与二阶 Taylor 级数展开导出式 (6.10)。因为 $l_i(x_0)$ 仅依赖输入 $x_1, \ldots, x_N$ 与 $x_0$，在给定输入时为非随机常数，将 $f(x_i)$ 在 $x_0$ 处作带 Lagrange 余项 $R_i = \frac{1}{6} f'''(\xi_i)(x_i - x_0)^3$（$\xi_i$ 介于 $x_0$ 与 $x_i$ 之间）的展开：
+\begin{align*}
+\mathrm{E}\hat{f}(x_0)
+&= \mathrm{E}\!\left[\sum_{i=1}^{N} l_i(x_0) y_i\right] = \sum_{i=1}^{N} l_i(x_0)\,\mathrm{E}(y_i) \tag*{\small （式 (6.9) 及期望线性性，$l_i(x_0)$ 非随机）} \\
+&= \sum_{i=1}^{N} l_i(x_0) f(x_i) \tag*{\small （代入 $\mathrm{E}(y_i) = f(x_i)$，即式 (6.10) 第一行）} \\
+&= \sum_{i=1}^{N} l_i(x_0)\left[f(x_0) + f'(x_0)(x_i - x_0) + \frac{f''(x_0)}{2}(x_i - x_0)^2 + R_i\right] \tag*{\small （将 $f(x_i)$ 在 $x_0$ 处作二阶 Taylor 展开）} \\
+&= f(x_0)\sum_{i=1}^{N} l_i(x_0) + f'(x_0)\sum_{i=1}^{N} (x_i - x_0) l_i(x_0) \\
+&\quad + \frac{f''(x_0)}{2}\sum_{i=1}^{N} (x_i - x_0)^2 l_i(x_0) + R, \tag*{\small （提取与 $i$ 无关的导数项，记 $R = \sum_{i=1}^{N} l_i(x_0) R_i$，即式 (6.10)）}
+\end{align*}
+
+第二步，比较 Nadaraya--Watson 局部平均与局部线性回归的偏倚 $\mathrm{Bias}\bigl(\hat{f}(x_0)\bigr) = \mathrm{E}\hat{f}(x_0) - f(x_0)$。
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Nadaraya--Watson 局部平均（式 (6.2)）}：其等价核权重为 $l_i^{\mathrm{NW}}(x_0) = K_\lambda(x_0, x_i) / \sum_{k=1}^{N} K_\lambda(x_0, x_k) \ge 0$，按定义直接满足 $\sum_{i=1}^{N} l_i^{\mathrm{NW}}(x_0) = 1$。代入式 (6.10) 后减去 $f(x_0)$：
+  \begin{align*}
+  \mathrm{E}\hat{f}_{\mathrm{NW}}(x_0) - f(x_0)
+  &= f'(x_0)\sum_{i=1}^{N} (x_i - x_0) l_i^{\mathrm{NW}}(x_0) \\
+  &\quad + \frac{f''(x_0)}{2}\sum_{i=1}^{N} (x_i - x_0)^2 l_i^{\mathrm{NW}}(x_0) + R. \tag*{\small （零阶项与 $f(x_0)$ 相消，保留一阶项）}
+  \end{align*}
+  在左边界附近（如图 6.3 左图），窗内几乎所有观测满足 $x_i > x_0$，由于 $l_i^{\mathrm{NW}}(x_0) \ge 0$ 且不全为零，必有 $\sum_{i=1}^{N} (x_i - x_0) l_i^{\mathrm{NW}}(x_0) > 0$，由此产生与斜率 $f'(x_0)$ 同号的一阶边界偏倚（图 6.3 左图处 $f'(x_0) > 0$，故拟合值系统性偏高）；在内点处若 $x_i$ 分布不对称，该一阶项也一般非零。
+  \item \textbf{局部线性回归（式 (6.8)）}：局部线性等价核满足 $\sum_{i=1}^{N} l_i(x_0) = 1$ 与 $\sum_{i=1}^{N} (x_i - x_0) l_i(x_0) = 0$（见习题 6.2）。直接代入式 (6.10) 并减去 $f(x_0)$：
+  \begin{align*}
+  \mathrm{E}\hat{f}(x_0) - f(x_0)
+  &= f(x_0)\cdot 1 + f'(x_0)\cdot 0 + \frac{f''(x_0)}{2}\sum_{i=1}^{N} (x_i - x_0)^2 l_i(x_0) + R - f(x_0) \tag*{\small （代入习题 6.2 的两个恒等式）} \\
+  &= \frac{f''(x_0)}{2}\sum_{i=1}^{N} (x_i - x_0)^2 l_i(x_0) + R. \tag*{\small （一阶偏倚精确消失，仅余二阶及以上项）}
+  \end{align*}
+\end{itemize}
+这一恒等式同时解释了正文的两幅关键图形：其一，在左边界处所有邻域观测都在右侧（$x_i > x_0$），若权重全非负则 $\sum_{i=1}^{N} (x_i - x_0) l_i(x_0) > 0$ 绝不可能为零，因此局部线性回归自动将远离边界的观测赋予负权重以抵消一阶偏倚（图 6.4 左图）；其二，在域的内点处（$x_i$ 在 $x_0$ 两侧大致对称时）$\sum_{i=1}^{N} (x_i - x_0)^2 l_i(x_0) > 0$，主偏倚符号由曲率 $f''(x_0)$ 决定——在波峰处 $f''(x_0) < 0$ 导致向下偏倚（“削峰”），在波谷处 $f''(x_0) > 0$ 导致向上偏倚（“填谷”，图 6.5 左图）。一般 $d$ 次局部多项式使 $d$ 阶及以下偏倚项均消失（见习题 6.2）。
+\end{supderiv}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6-4.pdf}   % book: Figure 6.4
+  \caption{绿点显示了局部回归的等价核 $l_i(x_0)$。它们是 $\hat{f}(x_0) = \sum_{i=1}^{N} l_i(x_0) y_i$ 中的权重，以对应的 $x_i$ 为横坐标绘出。为便于展示，这些权重经过了重新缩放，因为它们实际上之和为 1。由于黄色阴影区域是 Nadaraya--Watson 局部平均的（经重新缩放的）等价核，我们看到局部回归如何自动修改加权核，以校正平滑窗口不对称所引起的偏倚。}
+\end{figure}
+
+\begin{supfig}{度量窗口与最近邻窗口：一个偏倚恒定，一个方差恒定}
+\supgraphic[0.98]{S10-window.pdf}
+验证 6.1 节第二条注意事项。$X$ 的密度取 $p(x) = 1.6 - 1.2x$（左端的点是右端的 4 倍），取 $N = 200$ 个分位点作固定设计；真函数取曲率处处相同的抛物线 $f(x) = 3(x - 0.5)^2$，噪声标准差 $\sigma = 1/3$。两种窗口都用三立方核的局部线性回归：度量窗口 $\lambda = 0.2$；最近邻窗口取 $k = 71$，使两者的有效自由度 $\mathrm{trace}(\mathbf{S})$ 都是 5.79。线性平滑器的偏倚 $\sum_i l_i(x) f(x_i) - f(x)$ 和标准差 $\sigma\|l(x)\|$ 都能精确算出，不需要模拟。阴影是离端点不到 0.2 的边界区。代码见 \texttt{code/supfig\_S10.py}。
+\begin{itemize}[leftmargin=1.5em]
+  \item 内部（0.25--0.75）：度量窗口的偏倚恒为 0.017，标准差从 0.039 升到 0.053，点越稀越大；最近邻窗口的标准差几乎不变（0.047--0.048），窗口半宽从 0.14 增到 0.25，偏倚随之从 0.008 增到 0.026。正如正文所说，一个固定偏倚，一个固定方差。
+  \item 真函数是二次函数时，局部线性拟合的偏倚恰好是式 (6.10) 第三行 $\frac{f''}{2}\sum_i (x_i - x_0)^2 l_i(x_0)$，大约与窗口半宽的平方成正比。$f''$ 恒定，偏倚就只随窗口宽度变化。
+  \item 医学数据里协变量的分布常常一端稀疏（高龄、极高的血压）。用最近邻窗口（R 中 \texttt{loess} 的 \texttt{span} 就是这一种）时，稀疏处的曲线看上去并不比别处抖，但那里平滑得更厉害，真实的弯曲可能被抹平。
+\end{itemize}
+\end{supfig}

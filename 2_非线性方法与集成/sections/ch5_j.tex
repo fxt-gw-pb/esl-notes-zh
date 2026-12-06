@@ -1,0 +1,56 @@
+\subsection*{附录：样条的计算\hardmark}
+\addcontentsline{toc}{subsection}{附录：样条的计算}
+
+在本附录中，我们介绍用于表示多项式样条的 B 样条基，并讨论它们在平滑样条计算中的应用。
+
+\subsubsection*{B 样条}
+
+在开始之前，我们需要增广 5.2 节定义的结点序列。设 $\xi_0 < \xi_1$ 和 $\xi_K < \xi_{K+1}$ 为两个\emph{边界}结点，它们通常界定了我们希望对样条求值的定义域。我们现在定义增广结点序列 $\tau$，使其满足
+\begin{itemize}
+  \item $\tau_1 \le \tau_2 \le \cdots \le \tau_M \le \xi_0$；
+  \item $\tau_{j+M} = \xi_j$，$j = 1, \ldots, K$；
+  \item $\xi_{K+1} \le \tau_{K+M+1} \le \tau_{K+M+2} \le \cdots \le \tau_{K+2M}$。
+\end{itemize}
+边界之外这些额外结点的实际取值是任意的，按惯例将它们全部取为相同的值，分别等于 $\xi_0$ 和 $\xi_{K+1}$。
+
+记 $B_{i,m}(x)$ 为结点序列 $\tau$ 上第 $i$ 个 $m$ 阶 B 样条基函数，$m \le M$。它们通过差商递归定义如下：
+\begin{equation}
+  B_{i,1}(x) = \begin{cases}
+    1 & \text{若 } \tau_i \le x < \tau_{i+1} \\
+    0 & \text{否则}
+  \end{cases} \tag{5.77}
+\end{equation}
+其中 $i = 1, \ldots, K + 2M - 1$。这些函数也称为 Haar 基函数。
+\begin{equation}
+  B_{i,m}(x) = \frac{x - \tau_i}{\tau_{i+m-1} - \tau_i} B_{i,m-1}(x) + \frac{\tau_{i+m} - x}{\tau_{i+m} - \tau_{i+1}} B_{i+1,m-1}(x) \tag{5.78}
+\end{equation}
+其中 $i = 1, \ldots, K + 2M - m$。因此，当 $M = 4$ 时，$B_{i,4}$（$i = 1, \ldots, K + 4$）便是结点序列 $\xi$ 对应的 $K + 4$ 个三次 B 样条基函数。这一递归可以继续进行，从而生成任意阶样条的 B 样条基。图 5.20 展示了结点位于 $0.0, 0.1, \ldots, 1.0$ 处时，直至 4 阶的 B 样条序列。由于我们构造了一些重复结点，需要小心避免除以零。如果我们约定当 $\tau_i = \tau_{i+1}$ 时取 $B_{i,1} = 0$，则由归纳法可得，当 $\tau_i = \tau_{i+1} = \cdots = \tau_{i+m}$ 时有 $B_{i,m} = 0$。还要注意到，在上述构造中，对于结点为 $\xi$ 的 $m$ 阶（$m < M$）B 样条基，只需要子集 $B_{i,m}$（$i = M - m + 1, \ldots, M + K$）。
+
+\setcounter{figure}{19}% 原书 5.9 节（图 5.16--5.19）本卷不收
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-20.pdf}   % book: Figure 5.20
+  \caption{在 0 到 1 之间均匀分布十个结点对应的直至 4 阶的 B 样条序列。B 样条具有局部支集，它们在跨越 $M + 1$ 个结点的区间上非零。}
+\end{figure}
+
+要充分理解这些函数的性质，并证明它们确实张成该结点序列对应的三次样条空间，还需要更多的数学工具，包括差商的性质。习题 5.2 探讨了这些问题。
+
+B 样条的适用范围实际上比这里介绍的更广，这与结点重复有关。如果在上述 $\tau$ 序列的构造中使某个内结点重复出现，再照前文方式生成 B 样条序列，所得基张成的分段多项式空间在该重复结点处会少一阶连续导数。一般地，除重复的边界结点外，如果我们将内结点 $\xi_j$ 纳入 $r_j$ 次（$1 \le r_j \le M$），那么在 $x = \xi_j$ 处，不连续的最低阶导数为 $M - r_j$ 阶。因此，对于无重复结点的三次样条，有 $r_j = 1$（$j = 1, \ldots, K$），在每个内结点处三阶导数（$4 - 1$）不连续。使第 $j$ 个结点重复出现三次会导致一阶导数不连续；重复出现四次则会导致零阶导数不连续，即函数在 $x = \xi_j$ 处不连续。边界结点处发生的正是这一情形：我们将边界结点重复出现 $M$ 次，于是样条在边界结点处变得不连续（即在边界之外无定义）。
+
+B 样条的局部支集具有重要的计算意义，尤其是当结点个数 $K$ 很大时。含 $N$ 个观测和 $K + M$ 个变量（基函数）的最小二乘计算需要 $O(N(K + M)^2 + (K + M)^3)$ 次浮点运算（flops，即 floating point operations）。如果 $K$ 占 $N$ 的相当比例，这会导出 $O(N^3)$ 复杂度的算法，在 $N$ 很大时不可接受。如果将这 $N$ 个观测排序，那么由 $K + M$ 个 B 样条基函数在这 $N$ 个点处求值构成的 $N \times (K + M)$ 回归矩阵会包含大量零元素；利用这一特点可将计算复杂度降回 $O(N)$。我们将在下一节中进一步讨论这一点。
+
+\subsubsection*{平滑样条的计算}
+
+尽管自然样条（5.2.1 节）为平滑样条提供了一组基，但在计算上，在更大的无约束 B 样条空间中操作更为方便。我们将函数写作 $f(x) = \sum_{1}^{N+4} \gamma_j B_j(x)$，其中 $\gamma_j$ 为系数，$B_j$ 为三次 B 样条基函数。其解的形式与此前相同：
+\begin{equation}
+  \hat{\boldsymbol{\gamma}} = (\mathbf{B}^T \mathbf{B} + \lambda \symbf{\Omega}_B)^{-1} \mathbf{B}^T \mathbf{y}, \tag{5.79}
+\end{equation}
+只是现在用 $N \times (N + 4)$ 矩阵 $\mathbf{B}$ 替代了 $N \times N$ 矩阵 $\mathbf{N}$，类似地，用 $(N + 4) \times (N + 4)$ 惩罚矩阵 $\symbf{\Omega}_B$ 替代了 $N \times N$ 维的 $\symbf{\Omega}_N$。尽管表面上似乎没有边界导数约束，但实际上，惩罚项通过对边界之外的任意非零导数赋予实质上无穷大的权重，自动施加了这些约束。在实践中，$\hat{\boldsymbol{\gamma}}$ 限制在使惩罚始终有限的线性子空间内。
+
+由于 $\mathbf{B}$ 的各列是按从左到右的顺序、在\emph{排序后的} $X$ 取值处求得的 B 样条值，且三次 B 样条具有局部支集，因此 $\mathbf{B}$ 是下 4 带状的。于是矩阵 $\mathbf{M} = (\mathbf{B}^T \mathbf{B} + \lambda \symbf{\Omega}_B)$ 是 4 带状的，从而可以方便地计算其 Cholesky 分解 $\mathbf{M} = \mathbf{L}\mathbf{L}^T$。随后通过回代求解 $\mathbf{L}\mathbf{L}^T \boldsymbol{\gamma} = \mathbf{B}^T \mathbf{y}$ 得到 $\boldsymbol{\gamma}$，进而在 $O(N)$ 次运算内求得解 $\hat{f}$。
+
+\begin{supnote}[补充理解：B 样条递推示例与带状 Cholesky 分解的 $O(N)$ 复杂度]
+取相邻结点 $\tau_i = 0, \tau_{i+1} = 1, \tau_{i+2} = 2$，式 (5.77) 得 $1$ 阶区间指示函数 $B_{i,1}(x) = I(0 \le x < 1)$ 与 $B_{i+1,1}(x) = I(1 \le x < 2)$；代入式 (5.78)（$m = 2$）得 $B_{i,2}(x) = \frac{x - 0}{1 - 0} B_{i,1}(x) + \frac{2 - x}{2 - 1} B_{i+1,1}(x)$，即 $[0, 1)$ 上为 $x$、$[1, 2)$ 上为 $2 - x$、其余为 $0$ 的“帽子”函数。至 $4$ 阶时，每个三次 B 样条 $B_j$ 仅在 $4$ 个相邻区间 $[\tau_j, \tau_{j+4}]$ 非零（图 5.20），故 $|j - k| \ge 4$ 时支集内部无重叠，$\{\mathbf{B}^T\mathbf{B}\}_{jk} = \{\symbf{\Omega}_B\}_{jk} = 0$，使 $\mathbf{M} = \mathbf{B}^T\mathbf{B} + \lambda\symbf{\Omega}_B$ 对称 $4$ 带状（半带宽 $3$）。带状 Cholesky 分解保持带宽，$\mathbf{L}$ 仍为下 $4$ 带状，每列仅需至多 $3$ 次消元与 $3 \times 3$ 更新，连同前代回代总计 $O(N)$ 运算。
+\end{supnote}
+
+在实践中，当 $N$ 很大时，没有必要使用全部 $N$ 个内结点，任何合理的\emph{抽稀}策略都能节省计算量，且对拟合结果的影响可以忽略。例如，S-PLUS 中的 \texttt{smooth.spline} 函数采用近似对数策略：若 $N < 50$ 则纳入全部结点，但即便在 $N = 5{,}000$ 时也仅使用 204 个结点。

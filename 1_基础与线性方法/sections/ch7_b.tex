@@ -1,0 +1,177 @@
+\subsection{偏倚--方差分解}
+
+与第 2 章一样，如果假定 $Y = f(X) + \varepsilon$，其中 $\mathrm{E}(\varepsilon) = 0$ 且 $\mathrm{Var}(\varepsilon) = \sigma_\varepsilon^2$，我们可以推导出在平方误差损失下，回归拟合 $\hat{f}(X)$ 在输入点 $X = x_0$ 处的期望预测误差表达式：
+\begin{align}
+  \mathrm{Err}(x_0) &= \mathrm{E}[(Y - \hat{f}(x_0))^2 \mid X = x_0] \notag \\
+                    &= \sigma_\varepsilon^2 + [\mathrm{E}\hat{f}(x_0) - f(x_0)]^2 + \mathrm{E}[\hat{f}(x_0) - \mathrm{E}\hat{f}(x_0)]^2 \notag \\
+                    &= \sigma_\varepsilon^2 + \mathrm{Bias}^2(\hat{f}(x_0)) + \mathrm{Var}(\hat{f}(x_0)) \notag \\
+                    &= \text{不可约误差} + \text{偏倚}^2 + \text{方差}. \tag{7.9}
+\end{align}
+第一项是目标围绕其真实均值 $f(x_0)$ 的方差；除非 $\sigma_\varepsilon^2 = 0$，否则无论我们对 $f(x_0)$ 估计得多好，这一项都无法避免。第二项是偏倚平方，即估计值的均值偏离真实均值的程度；最后一项是方差，即 $\hat{f}(x_0)$ 围绕其均值的期望平方偏离。通常，我们将模型 $\hat{f}$ 构造得越复杂，偏倚（平方）越低，但方差越高。
+
+\begin{supderiv}[补充推导：式 (7.9) 在 $x_0$ 处的偏倚--方差分解]
+固定测试输入 $X = x_0$，真实函数值 $f(x_0)$ 为非随机常数。新测试响应为 $Y = f(x_0) + \varepsilon$，其中测试误差 $\varepsilon$ 满足 $\mathrm{E}(\varepsilon) = 0$、$\mathrm{Var}(\varepsilon) = \sigma_\varepsilon^2$（故 $\mathrm{E}(\varepsilon^2) = \mathrm{Var}(\varepsilon) + [\mathrm{E}(\varepsilon)]^2 = \sigma_\varepsilon^2$）。此处有两类相互独立的随机来源：测试误差 $\varepsilon$ 与产生拟合值 $\hat{f}(x_0)$ 的训练集 $\mathcal{T}$。式 (7.9) 最外层的 $\mathrm{E}[\,\cdot \mid X = x_0]$ 同时对 $(\varepsilon, \mathcal{T})$ 取期望（下记为 $\mathrm{E}_{\varepsilon,\mathcal{T}}$），而偏倚与方差中的 $\mathrm{E}\hat{f}(x_0)$、$\mathrm{Var}(\hat{f}(x_0))$ 仅对训练集 $\mathcal{T}$ 取期望（下记为 $\mathrm{E}_{\mathcal{T}}$、$\mathrm{Var}_{\mathcal{T}}$）。
+
+第一步，拆出不可约误差 $\sigma_\varepsilon^2$：
+\begin{align*}
+\mathrm{Err}(x_0)
+&= \mathrm{E}_{\varepsilon,\mathcal{T}}\big[(Y - \hat{f}(x_0))^2 \mid X = x_0\big] \tag*{\small （期望预测误差定义）} \\
+&= \mathrm{E}_{\varepsilon,\mathcal{T}}\Big\{\big(\varepsilon + [f(x_0) - \hat{f}(x_0)]\big)^2\Big\} \tag*{\small （代入 $Y = f(x_0) + \varepsilon$）} \\
+&= \mathrm{E}_{\varepsilon}(\varepsilon^2) + 2\,\mathrm{E}_{\varepsilon,\mathcal{T}}\big\{\varepsilon\,[f(x_0) - \hat{f}(x_0)]\big\} \\
+&\quad + \mathrm{E}_{\mathcal{T}}\big[f(x_0) - \hat{f}(x_0)\big]^2 \tag*{\small （平方展开与期望线性性）} \\
+&= \sigma_\varepsilon^2 + 2\,\mathrm{E}_{\varepsilon}(\varepsilon)\,\mathrm{E}_{\mathcal{T}}\big[f(x_0) - \hat{f}(x_0)\big] \\
+&\quad + \mathrm{E}_{\mathcal{T}}\big[f(x_0) - \hat{f}(x_0)\big]^2 \tag*{\small （$\varepsilon$ 与 $\mathcal{T}$ 独立，且 $\mathrm{E}_{\varepsilon}(\varepsilon^2) = \sigma_\varepsilon^2$）} \\
+&= \sigma_\varepsilon^2 + \mathrm{E}_{\mathcal{T}}\big[\hat{f}(x_0) - f(x_0)\big]^2. \tag*{\small （$\mathrm{E}_{\varepsilon}(\varepsilon) = 0$，交叉项为零；平方内取反不变）}
+\end{align*}
+
+第二步，把 $\mathrm{E}_{\mathcal{T}}[\hat{f}(x_0) - f(x_0)]^2$ 拆成方差加偏倚平方，做法与 2.5 节式 (2.25) 的补充推导相同：加减 $\mathrm{E}_{\mathcal{T}}\hat{f}(x_0)$ 后展开，交叉项里 $\mathrm{E}_{\mathcal{T}}\hat{f}(x_0) - f(x_0)$ 是常数，另一个因子 $\hat{f}(x_0) - \mathrm{E}_{\mathcal{T}}\hat{f}(x_0)$ 的期望为 0，于是 $\mathrm{E}_{\mathcal{T}}[\hat{f}(x_0) - f(x_0)]^2 = \mathrm{Var}_{\mathcal{T}}(\hat{f}(x_0)) + [\mathrm{E}_{\mathcal{T}}\hat{f}(x_0) - f(x_0)]^2$。代回第一步即得式 (7.9)。两处交叉项消失的原因不同：第一处靠新测试误差 $\varepsilon$ 与训练集独立且均值为 0，第二处靠“中心化后期望为 0”。
+\end{supderiv}
+
+对于 $k$ 近邻回归拟合，这些表达式具有简单的形式
+\begin{align}
+  \mathrm{Err}(x_0) &= \mathrm{E}[(Y - \hat{f}_k(x_0))^2 \mid X = x_0] \notag \\
+                    &= \sigma_\varepsilon^2 + \left[f(x_0) - \frac{1}{k}\sum_{\ell=1}^{k} f(x_{(\ell)})\right]^2 + \frac{\sigma_\varepsilon^2}{k}. \tag{7.10}
+\end{align}
+为简便起见，这里我们假定训练输入 $x_i$ 固定，随机性来自 $y_i$。近邻个数 $k$ 与模型复杂度反向相关。当 $k$ 较小时，估计 $\hat{f}_k(x)$ 有可能更好地适应潜在的 $f(x)$。随着我们增大 $k$，偏倚——即 $f(x_0)$ 与 $k$ 个最近邻处 $f(x)$ 平均值之差的平方——通常会增大，而方差会减小。
+
+对于线性模型拟合 $\hat{f}_p(x) = x^T \hat{\beta}$，其中含 $p$ 个分量的参数向量 $\beta$ 由最小二乘拟合，我们有
+\begin{align}
+  \mathrm{Err}(x_0) &= \mathrm{E}[(Y - \hat{f}_p(x_0))^2 \mid X = x_0] \notag \\
+                    &= \sigma_\varepsilon^2 + [f(x_0) - \mathrm{E}\hat{f}_p(x_0)]^2 + \|\mathbf{h}(x_0)\|^2 \sigma_\varepsilon^2. \tag{7.11}
+\end{align}
+这里 $\mathbf{h}(x_0) = \mathbf{X}(\mathbf{X}^T \mathbf{X})^{-1} x_0$，是给出拟合 $\hat{f}_p(x_0) = x_0^T (\mathbf{X}^T \mathbf{X})^{-1} \mathbf{X}^T \mathbf{y}$ 的 $N$ 维线性权重向量，因此 $\mathrm{Var}[\hat{f}_p(x_0)] = \|\mathbf{h}(x_0)\|^2 \sigma_\varepsilon^2$。虽然这一方差随 $x_0$ 变化，但其平均值（令 $x_0$ 分别取各个样本值 $x_i$）为 $(p/N)\sigma_\varepsilon^2$，因此
+\begin{equation}
+  \frac{1}{N}\sum_{i=1}^{N} \mathrm{Err}(x_i) = \sigma_\varepsilon^2 + \frac{1}{N}\sum_{i=1}^{N} [f(x_i) - \mathrm{E}\hat{f}(x_i)]^2 + \frac{p}{N}\sigma_\varepsilon^2, \tag{7.12}
+\end{equation}
+即\term{样本内误差}{in-sample error}。这里模型复杂度直接与参数个数 $p$ 相关。
+
+\begin{supderiv}[补充推导：式 (7.10)--(7.12) 中 $k$ 近邻与线性拟合的方差及样本内平均方差]
+按正文假定，训练输入 $x_1, \ldots, x_N$ 预先固定，随机性全部来自训练响应 $y_i = f(x_i) + \varepsilon_i$ 中的误差项 $\varepsilon_1, \ldots, \varepsilon_N$（相互独立，均值为 $0$、方差为 $\sigma_\varepsilon^2$），故响应向量满足 $\mathrm{Var}(\mathbf{y}) = \sigma_\varepsilon^2 \mathbf{I}_N$。
+
+第一步，推导式 (7.10) 中 $k$ 近邻的方差 $\sigma_\varepsilon^2 / k$。由于训练输入固定，离 $x_0$ 最近的 $k$ 个训练点 $x_{(1)}, \ldots, x_{(k)}$ 及其真实函数值 $f(x_{(1)}), \ldots, f(x_{(k)})$ 均为非随机常数，$k$ 近邻拟合可写作 $\hat{f}_k(x_0) = \frac{1}{k}\sum_{\ell=1}^{k} y_{(\ell)} = \frac{1}{k}\sum_{\ell=1}^{k}[f(x_{(\ell)}) + \varepsilon_{(\ell)}]$。由 $\mathrm{E}(\varepsilon_{(\ell)}) = 0$ 得 $\mathrm{E}\hat{f}_k(x_0) = \frac{1}{k}\sum_{\ell=1}^{k} f(x_{(\ell)})$，而方差为
+\begin{align*}
+\mathrm{Var}\big[\hat{f}_k(x_0)\big]
+&= \mathrm{Var}\!\left(\frac{1}{k}\sum_{\ell=1}^{k}\big[f(x_{(\ell)}) + \varepsilon_{(\ell)}\big]\right) \tag*{\small （代入 $k$ 近邻拟合与 $y_{(\ell)} = f(x_{(\ell)}) + \varepsilon_{(\ell)}$）} \\
+&= \mathrm{Var}\!\left(\frac{1}{k}\sum_{\ell=1}^{k} \varepsilon_{(\ell)}\right) \tag*{\small （固定输入下 $f(x_{(\ell)})$ 为常数，不改变方差）} \\
+&= \frac{1}{k^2}\sum_{\ell=1}^{k} \mathrm{Var}(\varepsilon_{(\ell)}) \tag*{\small （常数提平方，且各 $\varepsilon_{(\ell)}$ 相互独立）} \\
+&= \frac{1}{k^2} \cdot k\sigma_\varepsilon^2 = \frac{\sigma_\varepsilon^2}{k}. \tag*{\small （每项方差均为 $\sigma_\varepsilon^2$）}
+\end{align*}
+连同偏倚平方 $\big[f(x_0) - \frac{1}{k}\sum_{\ell=1}^{k} f(x_{(\ell)})\big]^2$ 代入式 (7.9)，即得式 (7.10)。
+
+第二步，推导式 (7.11) 中线性拟合的方差 $\|\mathbf{h}(x_0)\|^2 \sigma_\varepsilon^2$。设 $N \times p$ 模型矩阵 $\mathbf{X}$ 列满秩（$\beta \in \mathbb{R}^p$），最小二乘估计为 $\hat{\beta} = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y}$。因 $(\mathbf{X}^T\mathbf{X})^{-1}$ 对称，令非随机权重向量 $\mathbf{h}(x_0) = \mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}x_0 \in \mathbb{R}^N$，则 $\hat{f}_p(x_0) = x_0^T\hat{\beta} = \mathbf{h}(x_0)^T\mathbf{y}$，其方差为
+\begin{align*}
+\mathrm{Var}\big[\hat{f}_p(x_0)\big]
+&= \mathrm{Var}\big(\mathbf{h}(x_0)^T\mathbf{y}\big) \tag*{\small （代入线性表示 $\hat{f}_p(x_0) = \mathbf{h}(x_0)^T\mathbf{y}$）} \\
+&= \mathbf{h}(x_0)^T\,\mathrm{Var}(\mathbf{y})\,\mathbf{h}(x_0) \tag*{\small （线性组合方差 $\mathrm{Var}(\mathbf{a}^T\mathbf{y}) = \mathbf{a}^T\mathrm{Var}(\mathbf{y})\mathbf{a}$）} \\
+&= \mathbf{h}(x_0)^T(\sigma_\varepsilon^2 \mathbf{I}_N)\,\mathbf{h}(x_0) \tag*{\small （代入 $\mathrm{Var}(\mathbf{y}) = \sigma_\varepsilon^2 \mathbf{I}_N$）} \\
+&= \|\mathbf{h}(x_0)\|^2 \sigma_\varepsilon^2. \tag*{\small （$\mathbf{h}(x_0)^T\mathbf{h}(x_0) = \|\mathbf{h}(x_0)\|^2$，即式 (7.11) 方差项）}
+\end{align*}
+（该步仅用到 $\mathbf{h}(x_0)$ 非随机，故对岭回归权重 $\mathbf{h}(x_0) = \mathbf{X}(\mathbf{X}^T\mathbf{X} + \alpha\mathbf{I})^{-1}x_0$ 同样成立。）
+
+第三步，推导式 (7.12) 中方差在训练点上的平均值 $(p/N)\sigma_\varepsilon^2$。记帽子矩阵 $\mathbf{H} = \mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T$，其第 $(i, i)$ 个对角元为 $H_{ii} = x_i^T(\mathbf{X}^T\mathbf{X})^{-1}x_i$。将式 (7.11) 的方差项对 $x_0 = x_1, \ldots, x_N$ 求平均：
+\begin{align*}
+\frac{1}{N}\sum_{i=1}^{N} \|\mathbf{h}(x_i)\|^2 \sigma_\varepsilon^2
+&= \frac{\sigma_\varepsilon^2}{N}\sum_{i=1}^{N} x_i^T(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}x_i \tag*{\small （代入 $\mathbf{h}(x_i)$ 定义）} \\
+&= \frac{\sigma_\varepsilon^2}{N}\sum_{i=1}^{N} x_i^T(\mathbf{X}^T\mathbf{X})^{-1}x_i \tag*{\small （中间的 $\mathbf{X}^T\mathbf{X}$ 与其逆相消）} \\
+&= \frac{\sigma_\varepsilon^2}{N}\sum_{i=1}^{N} H_{ii} \tag*{\small （$H_{ii} = x_i^T(\mathbf{X}^T\mathbf{X})^{-1}x_i$）} \\
+&= \frac{\sigma_\varepsilon^2}{N}\,\mathrm{tr}\big(\mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\big) \tag*{\small （对角元之和即矩阵的迹）} \\
+&= \frac{\sigma_\varepsilon^2}{N}\,\mathrm{tr}\big((\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{X}\big) \tag*{\small （迹的循环不变性 $\mathrm{tr}(\mathbf{A}\mathbf{B}) = \mathrm{tr}(\mathbf{B}\mathbf{A})$）} \\
+&= \frac{\sigma_\varepsilon^2}{N}\,\mathrm{tr}(\mathbf{I}_p) = \frac{p}{N}\sigma_\varepsilon^2. \tag*{\small （$p \times p$ 单位矩阵的迹为 $p$）}
+\end{align*}
+将式 (7.11) 对 $i = 1, \ldots, N$ 取平均，即得式 (7.12)。
+\end{supderiv}
+
+岭回归拟合 $\hat{f}_\alpha(x_0)$ 的测试误差 $\mathrm{Err}(x_0)$ 在形式上与式 (7.11) 完全相同，只是方差项中的线性权重不同：$\mathbf{h}(x_0) = \mathbf{X}(\mathbf{X}^T \mathbf{X} + \alpha \mathbf{I})^{-1} x_0$。偏倚项也会有所不同。
+
+对于岭回归这类线性模型族，我们可以对偏倚作更精细的分解。记 $\beta_*$ 为 $f$ 的最佳拟合线性近似的参数：
+\begin{equation}
+  \beta_* = \arg\min_{\beta} \mathrm{E}\left(f(X) - X^T \beta\right)^2. \tag{7.13}
+\end{equation}
+这里的期望是关于输入变量 $X$ 的分布取的。于是我们可以将偏倚平方的平均值写作
+\begin{align}
+  \mathrm{E}_{x_0}\left[f(x_0) - \mathrm{E}\hat{f}_\alpha(x_0)\right]^2
+  &= \mathrm{E}_{x_0}\left[f(x_0) - x_0^T \beta_*\right]^2 + \mathrm{E}_{x_0}\left[x_0^T \beta_* - \mathrm{E}x_0^T \hat{\beta}_\alpha\right]^2 \notag \\
+  &= \mathrm{Ave}[\text{模型偏倚}]^2 + \mathrm{Ave}[\text{估计偏倚}]^2 \tag{7.14}
+\end{align}
+右端第一项是\term{模型偏倚}{model bias}平方的平均值，即最佳拟合线性近似与真实函数之间的误差。第二项是\term{估计偏倚}{estimation bias}平方的平均值，即平均估计 $\mathrm{E}(x_0^T \hat{\beta})$ 与最佳拟合线性近似之间的误差。
+
+\begin{supderiv}[补充推导：式 (7.13)--(7.14) 平均偏倚平方的分解与交叉项消去]
+第一步，写出最佳线性近似参数 $\beta_*$ 满足的总体正规方程。记式 (7.13) 的目标函数为 $Q(\beta) = \mathrm{E}\big(f(X) - X^T\beta\big)^2$，其中期望对输入变量 $X$ 的分布取（假定二阶矩有限）。在极小点 $\beta_*$ 处，梯度为零：
+\begin{align*}
+Q(\beta)
+&= \mathrm{E}\big[f(X)^2 - 2 f(X) X^T \beta + \beta^T X X^T \beta\big], \tag*{\small （展开平方，利用标量 $X^T\beta = \beta^T X$）} \\
+\frac{\partial Q(\beta)}{\partial \beta}\bigg|_{\beta = \beta_*}
+&= \mathrm{E}\big[-2 X f(X) + 2 X X^T \beta_*\big] = 0, \tag*{\small （交换求导与期望并令梯度为零）} \\
+\mathrm{E}\Big[X\big(f(X) - X^T\beta_*\big)\Big] &= 0. \tag*{\small （除以 $-2$ 并合并公因子 $X$，即总体正规方程）}
+\end{align*}
+由于式 (7.14) 中的 $x_0$ 与 $X$ 同分布，有 $\mathrm{E}_{x_0}\big[x_0(f(x_0) - x_0^T\beta_*)\big] = 0$。
+
+第二步，展开平均偏倚平方并证明交叉项消失。对线性模型族 $\hat{f}_\alpha(x_0) = x_0^T\hat{\beta}_\alpha$，在给定 $x_0$ 时内层期望 $\mathrm{E}$ 对训练集取，故 $\mathrm{E}\hat{f}_\alpha(x_0) = \mathrm{E}(x_0^T\hat{\beta}_\alpha) = x_0^T(\mathrm{E}\hat{\beta}_\alpha)$，且 $\beta_* - \mathrm{E}\hat{\beta}_\alpha$ 是与 $x_0$ 无关的常向量。加减 $x_0^T\beta_*$ 后展开：
+\begin{align*}
+\mathrm{E}_{x_0}\big[f(x_0) - \mathrm{E}\hat{f}_\alpha(x_0)\big]^2
+&= \mathrm{E}_{x_0}\Big\{\big[f(x_0) - x_0^T\beta_*\big] + \big[x_0^T\beta_* - \mathrm{E}(x_0^T\hat{\beta}_\alpha)\big]\Big\}^2 \tag*{\small （加减最佳线性近似 $x_0^T\beta_*$）} \\
+&= \mathrm{E}_{x_0}\big[f(x_0) - x_0^T\beta_*\big]^2 + \mathrm{E}_{x_0}\big[x_0^T\beta_* - \mathrm{E}(x_0^T\hat{\beta}_\alpha)\big]^2 \\
+&\quad + 2\,\mathrm{E}_{x_0}\Big\{\big[f(x_0) - x_0^T\beta_*\big]\big[x_0^T\beta_* - \mathrm{E}(x_0^T\hat{\beta}_\alpha)\big]\Big\}. \tag*{\small （平方展开与期望线性性）}
+\end{align*}
+单独计算末项交叉项：
+\begin{align*}
+\mathrm{E}_{x_0}\Big\{\big[f(x_0) - x_0^T\beta_*\big]\big[x_0^T\beta_* - \mathrm{E}(x_0^T\hat{\beta}_\alpha)\big]\Big\}
+&= \mathrm{E}_{x_0}\Big\{\big[f(x_0) - x_0^T\beta_*\big]\,x_0^T(\beta_* - \mathrm{E}\hat{\beta}_\alpha)\Big\} \tag*{\small （由 $\mathrm{E}(x_0^T\hat{\beta}_\alpha) = x_0^T\mathrm{E}\hat{\beta}_\alpha$ 提取 $x_0^T$）} \\
+&= \Big(\mathrm{E}_{x_0}\big[x_0\big(f(x_0) - x_0^T\beta_*\big)\big]\Big)^T (\beta_* - \mathrm{E}\hat{\beta}_\alpha) \tag*{\small （常向量 $\beta_* - \mathrm{E}\hat{\beta}_\alpha$ 提出 $\mathrm{E}_{x_0}$ 外）} \\
+&= 0^T(\beta_* - \mathrm{E}\hat{\beta}_\alpha) = 0. \tag*{\small （代入总体正规方程）}
+\end{align*}
+交叉项为零，即得式 (7.14)。这一正交分解只在对 $x_0$ 按与式 (7.13) 相同的分布取平均时成立，对单个固定 $x_0$ 交叉项一般非零；若改为在固定训练输入 $\{x_1, \ldots, x_N\}$ 上取经验平均并据此最小化 $\frac{1}{N}\sum_{i=1}^{N}(f(x_i) - x_i^T\beta)^2$ 来定义 $\beta_*$，同样的分解仍成立，且此时普通最小二乘严格满足 $\mathrm{E}(\hat{\beta}) = \beta_*$（估计偏倚为零）。
+\end{supderiv}
+
+对于用普通最小二乘法拟合的线性模型，估计偏倚为零。对于受限拟合（例如岭回归），估计偏倚为正，我们以它换取方差减小带来的收益。模型偏倚只能通过将线性模型类扩充为更丰富的模型集合来降低，即在模型中加入变量的交互作用与变换。
+
+图 7.2 示意性地展示了偏倚--方差权衡。在线性模型情形下，模型空间是由 $p$ 个输入得到的所有线性预测值的集合，标为“closest fit”（最近拟合）的黑点即 $x^T \beta_*$。\footnote{译注：照原书。图 7.2 里标 Closest fit 的点是这一次实现在模型空间上的投影，即最小二乘拟合；$x^T\beta_*$ 是标 Closest fit in population 的那个点。}蓝色阴影区域表示我们在训练样本中观测真实值时所伴随的误差 $\sigma_\varepsilon$。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig7-2.pdf}   % book: Figure 7.2
+  \caption{偏倚与方差行为的示意图。模型空间是模型所有可能预测值的集合，其中“closest fit”（最近拟合）以黑点标出。图中展示了偏离真实值的模型偏倚以及方差；方差由黄色大圆表示，其圆心位于标为“closest fit in population”（总体最近拟合）的黑点处。图中还展示了一个收缩或正则化拟合，它具有额外的估计偏倚，但由于方差减小，其预测误差反而更小。}
+\end{figure}
+
+图中还展示了最小二乘拟合的方差，以黄色大圆表示，圆心位于标为“closest fit in population”（总体最近拟合）的黑点处。现在，如果我们用更少的预测变量来拟合模型，或者（比方说）通过将系数向零收缩来对其进行正则化，就会得到图中所示的“shrunken fit”（收缩拟合）。该拟合带有额外的估计偏倚，因为它并非模型空间中的最近拟合。另一方面，它的方差更小。如果方差的减小超过偏倚（平方）的增大，这样做便是值得的。
+
+\begin{supfig}{把图 7.2 算出来：岭回归的四层误差}
+\supgraphic[0.80]{S06-four-layers.pdf}
+设定：8 个相关的 Gaussian 输入（两两相关系数 0.6），$N = 40$，$\sigma_\varepsilon = 0.5$；真函数是一个线性部分加上 $0.2(X_1^2 - 1)$，线性模型拟合不了后一项。用岭回归拟合，4000 个训练集取平均，按式 (7.14) 把期望预测误差拆成四层。
+\begin{itemize}[leftmargin=1.5em]
+  \item 模型偏倚平方（绿）是 0.08，不随 $\lambda$ 变：收缩只能在“线性模型”这个模型空间里移动，够不到模型空间之外的真函数。要减小它，得换更大的模型空间（加 $X_1^2$ 这样的项）。
+  \item 估计偏倚平方（橙）在最右端的最小二乘处为 0，正文说“普通最小二乘的估计偏倚为零”就是这个意思；收缩越多，它越大。
+  \item 方差（蓝）在最小二乘处为 0.089，收缩越多越小。
+\end{itemize}
+总误差在 $\mathrm{df} \approx 5.7$ 处最低，为 0.391，比最小二乘（0.419）小：多付一点估计偏倚，换来更多的方差下降，这就是图 7.2 中“shrunken fit”的含义。
+\end{supfig}
+
+\subsubsection{例：偏倚--方差权衡}
+
+图 7.3 展示了两个模拟例子的偏倚--方差权衡。共有 80 个观测和 20 个预测变量，在超立方体 $[0, 1]^{20}$ 中均匀分布。具体设定如下：
+\begin{description}
+  \item[左列各图：] 当 $X_1 \le 1/2$ 时 $Y$ 为 0，当 $X_1 > 1/2$ 时 $Y$ 为 1，我们应用 $k$ 近邻。
+  \item[右列各图：] 若 $\sum_{j=1}^{10} X_j$ 大于 5 则 $Y$ 为 1，否则为 0，我们使用大小为 $p$ 的最优子集线性回归。
+\end{description}
+上一行是采用平方误差损失的回归；下一行是采用 0--1 损失的分类。图中展示了预测误差（橙色）、偏倚平方（绿色）与方差（蓝色），均在一个大型测试样本上计算得到。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig7-3.pdf}   % book: Figure 7.3
+  \caption{一个模拟例子的期望预测误差（橙色）、偏倚平方（绿色）与方差（蓝色）。上一行是采用平方误差损失的回归；下一行是采用 0--1 损失的分类。模型为 $k$ 近邻（左）与大小为 $p$ 的最优子集回归（右）。回归与分类中的方差和偏倚曲线相同，但预测误差曲线不同。}
+\end{figure}
+
+在回归问题中，偏倚与方差相加得到预测误差曲线；$k$ 近邻的最小值约在 $k = 5$ 处，线性模型的最小值在 $p \ge 10$ 处。在分类损失下（下方各图），可以观察到一些有趣的现象。偏倚和方差曲线与上方各图相同，而预测误差此时指误分类率。我们看到，预测误差不再是偏倚平方与方差之和。对于 $k$ 近邻分类器，随着近邻个数增加到 20，尽管偏倚平方在上升，预测误差却在下降或保持不变。对于线性模型分类器，最小值与回归一样出现在 $p \ge 10$ 处，但相较于 $p = 1$ 模型的改进更为显著。我们看到，偏倚与方差在决定预测误差时似乎相互作用。
+
+\begin{rcheck}[R 复现：图 7.3 上排]
+代码见 \texttt{code/S06\_fig73.R}：按 7.3.1 节的设定（$N = 80$，$X \sim \mathrm{U}[0, 1]^{20}$，$Y$ 无噪声），重复 100 个训练集，在 500 个固定测试点上把平方误差分解为偏倚平方与方差。
+\begin{itemize}[leftmargin=1.5em]
+  \item $k$ 近邻回归（$Y = 1(X_1 > 1/2)$）：$k = 50$ 时期望预测误差 0.210（偏倚平方 0.205、方差 0.005）；$k = 10$ 时最低，为 0.164；$k = 1$ 时升到 0.303，其中方差 0.200。
+  \item 最优子集线性回归（$Y = 1(X_1 + \cdots + X_{10} > 5)$）：$p = 1$ 时 0.243；$p = 11$ 时最低，为 0.111；$p \ge 11$ 后偏倚平方停在 0.086，即线性模型逼近这个阶梯函数的“模型偏倚”。
+\end{itemize}
+两条曲线的形状和高度都与图 7.3 上排一致（原书写最小值约在 $k = 5$，模拟中 $k = 5$ 与 $k = 10$ 相差不到 0.01）。$Y$ 没有噪声，所以 $\sigma_\varepsilon^2 = 0$，预测误差就是偏倚平方加方差。
+\end{rcheck}
+
+为何会这样？第一个现象的解释很简单。假设在给定输入点处，类别 1 的真实概率为 0.9，而我们估计值的期望为 0.6。此时偏倚平方——$(0.6 - 0.9)^2$——相当可观，但预测误差为零，因为我们作出了正确的决策。\footnote{译注：严格说，这一点的误分类率仍是贝叶斯错误率 0.1；为零的是超出贝叶斯错误率的那部分。图 7.3 的例子里 $Y$ 由 $X$ 完全确定，贝叶斯错误率本身为 0。}换言之，只要估计误差仍使我们留在决策边界正确的一侧，就不会造成损害。习题 7.2 从解析上论证了这一现象，并展示了偏倚与方差之间的交互作用。
+
+总体而言，偏倚--方差权衡在 0--1 损失下的表现与在平方误差损失下不同。这进而意味着，两种设定下调节参数的最佳选择可能大不相同。应当依据预测误差的估计来选择调节参数，如下文各节所述。

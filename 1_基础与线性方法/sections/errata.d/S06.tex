@@ -1,0 +1,8 @@
+% S06 的差异说明行：每行一条，格式“位置 & 原书 & 本讲义 & 说明\\”
+7.4 节，式 (7.16) 之后 & estimate the expected error rather than $\mathrm{E}_{\mathcal{T}}$ & 而非条件误差 $\mathrm{Err}_{\mathcal{T}}$ & $\mathrm{E}_{\mathcal{T}}$ 是期望算子，这里要和期望误差对比的是式 (7.15) 的条件误差\\
+7.4 节，式 (7.20) 之后 & the expected error $\omega$ & 期望乐观度 $\omega$ & 按式 (7.20)，$\omega$ 是平均乐观度，不是期望误差\\
+7.6 节，式 (7.34) & 惩罚 $\alpha\sum_m w_m^2$，$\mathrm{df} = \sum_m \theta_m/(\theta_m + \alpha)$ & 照原书 & 惩罚项的 Hessian 是 $2\alpha\mathbf{I}$，按原书写法应为 $\theta_m/(\theta_m + 2\alpha)$；若惩罚取 $\frac{\alpha}{2}\sum_m w_m^2$（Bishop 1995 的写法），原式成立\\
+7.3 节，图 7.2 的说明文字 & the black dot labeled ``closest fit'' is $x^T\beta_*$ & 照原书 & 图 7.2 里标 Closest fit 的点是这一次实现（Realization）在模型空间上的投影，即最小二乘拟合；$x^T\beta_*$ 是标 Closest fit in population 的点（黄圈圆心）\\
+7.3.1 节，图 7.3 的说明文字 & prediction error (red) & 预测误差（橙色） & 图 7.3 及其图注里预测误差曲线是橙色\\
+7.9 节，VC 维的定义之前 & $I(\sin\alpha\cdot x)$，$I(\alpha_0 + \alpha_1 x)$ & $I(\sin(\alpha x) > 0)$，$I(\alpha_0 + \alpha_1 x > 0)$ & 正文漏了“$> 0$”；图 7.5 的图注写全了\\
+7.9.1 节，图 7.7 的说明文字 & those labeled REG & 标注为 linear 的 & 图 7.7 的横轴标签是 reg/KNN、reg/linear、class/KNN、class/linear，按子集大小选模型的是 linear 一类\\

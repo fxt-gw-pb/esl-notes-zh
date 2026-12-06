@@ -1,0 +1,11 @@
+% 第 7 章习题解答提要：只写标“推荐”的几道，每道几句思路（见 STYLE.md 第 6 节末）
+\subsection*{第 7 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[7.3] (a) 最小二乘：用 Sherman--Morrison 公式写出去掉第 $i$ 行后的 $(\mathbf{X}^T\mathbf{X})^{-1}$，代入即得。平滑样条：去掉第 $i$ 个点后的拟合 $\hat{f}^{-i}$，等于把 $y_i$ 换成 $\hat{f}^{-i}(x_i)$ 后对全部数据的拟合（换了之后第 $i$ 项残差为 0，最优解不变），于是 $\hat{f}^{-i}(x_i) = \sum_{j \ne i} S_{ij}y_j + S_{ii}\hat{f}^{-i}(x_i)$，解出即可。
+  (b) 由 (7.64) 和 $0 \le S_{ii} < 1$。
+  (c) 上面“把 $y_i$ 换成留一拟合值，拟合不变”这一性质成立即可，例如由“残差平方和 + 与 $\mathbf{y}$ 无关的惩罚”定义的平滑器。
+  \item[7.4] 把 $Y_i^0 - \hat{f}(x_i)$ 和 $y_i - \hat{f}(x_i)$ 都拆成噪声、$f(x_i) - \mathrm{E}\hat{f}(x_i)$、$\mathrm{E}\hat{f}(x_i) - \hat{f}(x_i)$ 三部分后展开、对 $\mathbf{y}$ 取期望。两式只差在交叉项：$Y_i^0$ 与 $\hat{f}(x_i)$ 独立，而 $y_i$ 与 $\hat{f}(x_i)$ 相关，差出 $2\mathrm{Cov}(\hat{y}_i, y_i)$。
+  \item[7.5] $\mathrm{Cov}(\hat{\mathbf{y}}, \mathbf{y}) = \mathrm{Cov}(\mathbf{S}\mathbf{y}, \mathbf{y}) = \mathbf{S}\,\mathrm{Var}(\mathbf{y}) = \sigma_\varepsilon^2\mathbf{S}$，取对角元求和。
+  \item[7.9] 用 \texttt{leaps::regsubsets} 得到各子集大小的最优模型；AIC、BIC 用平方误差形式的式 (7.30)、(7.36)，$\hat{\sigma}_\varepsilon^2$ 用全模型的残差均方。交叉验证和自助法要在每次重抽样里\emph{重新}做最优子集选择，再按子集大小汇总误差。讨论时注意：AIC 估计的是样本内误差，BIC 只用来比较模型（不是误差的估计），CV 与 0.632 估计的是样本外误差，看各方法选出的子集大小是否一致，以及误差估计的高低差在哪里。
+  \item[7.10] 不是。交叉验证必须在每个 4/5 训练部分上重新挑变量；$p$ 很大时，能把 16 个训练样本完美切分的变量有很多，挑中哪一个是随意的，它在留出的 4 个样本上的表现与类别无关，CV 错误率仍在 50\% 左右。只有在全部 20 个样本上挑出的那个变量，才会在留出的样本上全对——那正是“用全部数据选变量”的错误做法。
+\end{description}

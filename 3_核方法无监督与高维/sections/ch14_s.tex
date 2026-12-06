@@ -1,0 +1,75 @@
+\subsection{Google PageRank 算法}
+
+本节我们简要介绍 Google 搜索引擎最初使用的 PageRank 算法，它是无监督学习方法近期的一项有趣应用。
+
+我们假设有 $N$ 个网页，并希望按重要性对它们排序。例如，这 $N$ 个网页可能都与字符串“statistical learning”匹配，而我们希望按它们对网页浏览者可能的相关性对这些网页排序。
+
+PageRank 算法认为，如果有很多其他网页指向某个网页，那么该网页就是重要的。然而，指向某个给定网页的链接网页并非受到同等对待：该算法同时考虑链接网页的重要性（PageRank）以及它们拥有的出链数量。PageRank 更高的链接网页被赋予更大的权重，而出链更多的网页则被赋予较小的权重。这些想法导出了 PageRank 的一个递归定义，下面详述。
+
+若网页 $j$ 指向网页 $i$，则令 $L_{ij} = 1$，否则为 0。设 $c_j = \sum_{i=1}^{N} L_{ij}$ 等于网页 $j$ 指向的网页数（出链数）。于是 Google PageRank 值 $p_i$ 由递归关系定义
+\begin{equation}
+  p_i = (1 - d) + d \sum_{j=1}^{N} \left(\frac{L_{ij}}{c_j}\right) p_j \tag{14.107}
+\end{equation}
+其中 $d$ 为一个正常数（据称设为 0.85）。
+
+其思想在于，网页 $i$ 的重要性是指向该网页的各网页重要性之和。这些和按 $1/c_j$ 加权，即每个网页向其他网页分配的总票数为 1。常数 $d$ 确保每个网页至少获得 $1 - d$ 的 PageRank 值。用矩阵记号表示，
+\begin{equation}
+  \mathbf{p} = (1 - d)\mathbf{e} + d \cdot \mathbf{L}\mathbf{D}_c^{-1}\mathbf{p} \tag{14.108}
+\end{equation}
+其中 $\mathbf{e}$ 是由 $N$ 个 1 组成的向量，$\mathbf{D}_c = \mathrm{diag}(\mathbf{c})$ 是对角元素为 $c_j$ 的对角矩阵。引入归一化条件 $\mathbf{e}^T \mathbf{p} = N$（即平均 PageRank 为 1），我们可以将式 (14.108) 写为
+\begin{align}
+  \mathbf{p} &= \bigl[(1 - d)\mathbf{e}\mathbf{e}^T / N + d\mathbf{L}\mathbf{D}_c^{-1}\bigr]\mathbf{p} \notag \\
+             &= \mathbf{A}\mathbf{p} \tag{14.109}
+\end{align}
+其中矩阵 $\mathbf{A}$ 是方括号中的表达式。
+
+利用与马尔可夫链的联系（见下文），可以证明矩阵 $\mathbf{A}$ 有一个等于 1 的实特征值，且 1 是它的最大特征值。这意味着我们可以用幂法求得 $\hat{\mathbf{p}}$：从某个初值 $\mathbf{p} = \mathbf{p}_0$ 出发，我们迭代
+\begin{equation}
+  \mathbf{p}_k \leftarrow \mathbf{A}\mathbf{p}_{k-1}; \qquad \mathbf{p}_k \leftarrow N \frac{\mathbf{p}_k}{\mathbf{e}^T \mathbf{p}_k}. \tag{14.110}
+\end{equation}
+不动点 $\hat{\mathbf{p}}$ 即为所求的 PageRank 值。
+
+在 Page 等（1998）的原始论文中，作者将 PageRank 视为一种用户行为模型：一位随机网页浏览者不考虑内容，随机点击链接。该浏览者在万维网上进行随机游走，从可用的出链中随机选择。因子 $1 - d$ 是他不点击链接，而是随机跳转到某个网页的概率。
+
+有些对 PageRank 的描述将定义式 (14.107) 的第一项写作 $(1 - d)/N$，这与随机浏览者的解释更为吻合。此时，PageRank 解（除以 $N$）便是这 $N$ 个网页上一个不可约、非周期马尔可夫链的平稳分布。
+
+定义式 (14.107) 同样对应一个不可约、非周期的马尔可夫链，其转移概率与 $(1 - d)/N$ 版本有所不同。\footnote{译注：每个网页都至少有一条出链（$c_j \ge 1$）时，两种定义其实是同一个马尔可夫链。这时式 (14.107) 的解自动满足 $\mathbf{e}^T\mathbf{p} = N$（习题 14.22(a)），$(1 - d)/N$ 版本的解自动满足和为 1，本身就是平稳分布（上段括号里“除以 $N$”的应是式 (14.107) 的解）。两者化成齐次形式后都是式 (14.109) 的 $\mathbf{A}\mathbf{p} = \mathbf{p}$，转移矩阵都是 $\mathbf{A}$，解只差因子 $N$。图 14.46 的例子中，$(1 - d)/N$ 版本的解是 $(0.373, 0.196, 0.394, 0.0375)$，乘以 4 就是下文的 $\hat{\mathbf{p}}$。}将 PageRank 视为马尔可夫链，就能清楚地看到为什么矩阵 $\mathbf{A}$ 具有等于 1 的最大实特征值。由于 $\mathbf{A}$ 的元素均为正且每列之和为 1，马尔可夫链理论告诉我们，它存在唯一的特征值为 1 的特征向量，对应于该链的平稳分布（Bremaud，1999）。
+
+图 14.46 展示了一个用于说明的小型网络。其链接矩阵为
+\begin{equation}
+  \mathbf{L} = \begin{pmatrix}
+    0 & 0 & 1 & 0 \\
+    1 & 0 & 0 & 0 \\
+    1 & 1 & 0 & 1 \\
+    0 & 0 & 0 & 0
+  \end{pmatrix} \tag{14.111}
+\end{equation}
+出链数为 $\mathbf{c} = (2, 1, 1, 1)$。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig14-46.pdf}   % book: Figure 14.46
+  \caption{PageRank 算法：一个小型网络的示例。}
+\end{figure}
+
+PageRank 解为 $\hat{\mathbf{p}} = (1.49, 0.78, 1.58, 0.15)$。注意，网页 4 没有入链，因此得到最小的 PageRank 值 0.15。
+
+\begin{supnote}[补充理解：随机浏览者与幂法的收敛速度]
+把 $\mathbf{A}$ 看成一个“随机浏览者”的转移矩阵：在每个网页上，以概率 $d$ 从本页的 $c_j$ 条出链中随机点一条，以概率 $1 - d$ 随机跳到 $N$ 个网页中的任意一个。$\mathbf{A}$ 的第 $j$ 列是从网页 $j$ 出发、下一步到各网页的概率，PageRank 就是长期停留在各网页的时间比例。
+
+这个看法也说明了幂法为什么收敛得快。设 $\mathbf{p}$ 是和为 1 的平稳分布，初值 $\mathbf{p}_0$ 也取和为 1。$\mathbf{A}$ 的每列和为 1，所以每一步 $\mathbf{p}_k$ 的和保持为 1，$\mathbf{e}^T(\mathbf{p}_k - \mathbf{p}) = 0$，于是 $\mathbf{A}$ 里 $(1 - d)\mathbf{e}\mathbf{e}^T/N$ 这一项作用在误差上为零：
+\[
+  \mathbf{p}_{k+1} - \mathbf{p} = d\,\mathbf{L}\mathbf{D}_c^{-1}(\mathbf{p}_k - \mathbf{p}).
+\]
+$\mathbf{L}\mathbf{D}_c^{-1}$ 的元素非负、每列和为 1，不会放大 $L_1$ 范数，所以 $\|\mathbf{p}_k - \mathbf{p}\|_1 \le d^k\|\mathbf{p}_0 - \mathbf{p}\|_1$：误差至少按 $d^k$ 缩小，与网页多少无关。$d = 0.85$ 时，最多约 85 步误差就缩小到原来的百万分之一。$d$ 越接近 1，排名越接近“只看链接”，但收敛越慢，见下面的补充图。
+\end{supnote}
+
+\begin{supfig}{阻尼因子 $d$：排名、收敛与“陷阱”}
+\supgraphic[0.98]{S19-pagerank.pdf}
+代码见 \texttt{code/supfig\_S19.py}（\texttt{pagerank}，约 2 秒）。
+\begin{itemize}[leftmargin=1.5em]
+  \item (a) 图 14.46 的网络，PageRank 随 $d$ 的变化（按式 (14.107) 的尺度，和为 4）。$d = 0$ 时与链接无关，各页都是 1；$d = 0.85$（竖虚线）时就是上文的 $(1.49, 0.78, 1.58, 0.15)$。网页 4 没有入链，PageRank 恰为 $1 - d$。
+  \item (b) 幂法从均匀分布出发的 $L_1$ 误差。虚线是上面补充理解框里的上界 $\|\mathbf{p}_0 - \mathbf{p}\|_1 d^k$。本例比上界快：$\mathbf{A}$ 的第二大特征值的模只有 0.35、0.60、0.70（$d = 0.5$、0.85、0.99），误差降到 $10^{-6}$ 分别需 13、27、39 步。网络里有两块以上“只进不出”的部分时，第二大特征值的模等于 $d$（Haveliwala 与 Kamvar，2003），上界就是实际的速度。
+  \item (c) 自造的 5 页网络：网页 1 链向 2 和 3，2 链向 1，3 链向 1 和 4，网页 4、5 只互相链接（“陷阱”）。$d$ 越接近 1，PageRank 越集中到陷阱里：$d = 0.85$ 时网页 4、5 共占 66\%，$d = 0.99$ 时占 96\%。$d = 1$ 时网页 1--3 的 PageRank 为 0；平稳分布虽然唯一（4、5 各占一半），但浏览者在 4、5 之间来回跳（周期为 2），幂法一般不收敛；网络里若有两个这样的陷阱，平稳分布也不再唯一。$1 - d$ 的随机跳转使 $\mathbf{A}$ 的元素全为正，链不可约、非周期，平稳分布唯一，幂法一定收敛。
+\end{itemize}
+\end{supfig}

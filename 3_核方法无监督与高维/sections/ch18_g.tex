@@ -1,0 +1,109 @@
+\subsection{特征不可用时的分类}
+
+在某些应用中，研究对象本质上较为抽象，如何定义特征向量并不显然。事实证明，只要能填出一个由数据库中两两对象相似度构成的 $N \times N$ \term{邻近矩阵}{proximity matrix}，并将这些邻近度解释为内积，我们便能运用已有的许多分类器。蛋白质结构即属于此类，我们在下文 18.5.1 节中探讨一个例子。
+
+在另一些应用中（例如文档分类），特征向量虽然可得，维数却可能极高。此时，我们可能不愿直接对如此高维的数据进行计算，而是改为存储两两文档之间的内积。这些内积通常可以通过抽样技术来近似。
+
+两两距离也能起到类似作用，因为它们可以转化为中心化的内积。第 14 章对邻近矩阵作了更详细的讨论。
+
+\subsubsection{例：字符串核与蛋白质分类}
+
+计算生物学中的一个重要问题，是根据序列相似度将蛋白质划分到功能类别和结构类别中。蛋白质分子是由氨基酸组成的字符串，在长度与组成上各不相同。在我们考虑的例子中，蛋白质的长度在 75--160 个氨基酸分子之间变化，每个氨基酸分子属于 20 种不同类型之一，用字母标记。下面给出两个例子，长度分别为 110 和 153：\footnote{译注：照原书。按下面印出的字母计数，两条序列分别只有 108 和 150 个。}
+
+\medskip
+\noindent{\footnotesize
+IPTSALVKETLALLSTHRTLLIANETLRIPVPVHKNHQLCTEEIFQGIGTLESQTVQGGTV\\
+ERLFKNLSLIKKYIDGQKKKCGEERRRVNQFLDY\textbf{LQE}FLGVMNTEWI
+
+\smallskip
+\noindent
+PHRRDLCSRSIWLARKIRSDLTALTESYVKHQGLWSELTEAER\textbf{LQE}NLQAYRTFHVLLA\\
+RLLEDQQVHFTPTEGDFHQAIHTLLLQVAAFAYQIEELMILLEYKIPRNEADGMLFEKK\\
+LWGLKV\textbf{LQE}LSQWTVRSIHDLRFISSHQTGIP\par}
+\medskip
+
+度量一对蛋白质分子之间相似度的方法已有许多。这里我们聚焦于一种基于匹配子串计数（Leslie 等，2004）的度量，例如上面的 \textbf{LQE}。
+
+为构造特征，我们统计给定长度为 $m$ 的序列在字符串中出现的次数，并对全部可能的长度为 $m$ 的序列计算这一次数。形式上，对于字符串 $x$，我们定义特征映射
+\begin{equation}
+  \Phi_m(x) = \{\phi_a(x)\}_{a \in \mathcal{A}_m} \tag{18.25}
+\end{equation}
+其中 $\mathcal{A}_m$ 是长度为 $m$ 的子序列构成的集合，$\phi_a(x)$ 是“$a$”在字符串 $x$ 中出现的次数。利用这一映射，我们定义内积
+\begin{equation}
+  K_m(x_1, x_2) = \langle \Phi_m(x_1), \Phi_m(x_2) \rangle, \tag{18.26}
+\end{equation}
+它度量两个字符串 $x_1, x_2$ 之间的相似度。例如，这一内积可用于驱动支持向量分类器，将字符串分入不同的蛋白质类别。
+
+所有可能序列 $a$ 的个数为 $|\mathcal{A}_m| = 20^m$；即使 $m$ 取值适中，这一数目也可能非常庞大，且绝大多数子序列都不会与训练集中的字符串相匹配。实际上，我们可以借助树结构高效计算 $N \times N$ 内积矩阵或\term{字符串核}{string kernel}$\mathbf{K}_m$（式 (18.26)），而无需实际算出各个单独的向量。该方法及下文所用数据均来自 Leslie 等（2004）。\footnote{我们感谢 Christina Leslie 提供的帮助与数据，该数据可在本书网站获取。}
+
+该数据集包含分属两个类别的 1708 个蛋白质——阴性（1663）与阳性（45）。上面给出的两个例子（下文称作“$x_1$”和“$x_2$”）即取自该数据集。我们已标出子序列 \textbf{LQE} 的出现位置，它在两个蛋白质中均有出现。可能的子序列共有 $20^3$ 种，因此 $\Phi_3(x)$ 将是长度为 8000 的向量。对于这一例子，$\phi_{LQE}(x_1) = 1$，而 $\phi_{LQE}(x_2) = 2$。
+
+利用 Leslie 等（2004）提供的软件，我们计算了 $m = 4$ 时的字符串核，随后将其用于支持向量分类器，以在这一 $20^4 = 160{,}000$ 维特征空间中求得最大间隔解。我们采用 10 折交叉验证计算所有训练数据上的 SVM 预测值。图 18.9 中的橙色曲线展示了支持向量分类器的交叉验证 ROC 曲线，通过改变其交叉验证实值预测的切点计算得到。曲线下面积为 0.84。Leslie 等（2004）表明，字符串核方法具有竞争力，但准确度或许不及更专门的蛋白质字符串匹配方法。
+
+仅利用核矩阵中的信息还可以计算许多其他分类器，下一节将给出部分细节。图 18.9 展示了最近质心分类器（绿色）和距离加权 1 近邻（蓝色）\footnote{译注：照原书。图中这条曲线是紫色。另外，图 18.9 的横轴是特异度本身，从左到右增大，曲线越靠右上越好；医学文献多以 $1 - {}$特异度为横轴，曲线越靠左上越好，两种画法左右镜像。}的结果。它们的表现与支持向量分类器相近。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig18-9.pdf}   % book: Figure 18.9
+  \caption{蛋白质例子采用字符串核的交叉验证 ROC 曲线。图例中各方法旁的数字给出曲线下面积，它是衡量整体准确度的指标。SVM 取得了高于另外两种方法的灵敏度，而后两者取得了更高的特异度。}
+\end{figure}
+
+\subsubsection{使用内积核与两两距离的分类及其他模型}
+
+除了支持向量机之外，还有不少分类器仅利用内积矩阵即可实现。这也意味着它们可以像 SVM 一样“核化”。
+
+一个明显的例子是最近邻分类，因为我们可以将两两内积转化为两两距离：
+\begin{equation}
+  \|x_i - x_{i'}\|^2 = \langle x_i, x_i \rangle + \langle x_{i'}, x_{i'} \rangle - 2\langle x_i, x_{i'} \rangle. \tag{18.27}
+\end{equation}
+图 18.9 中采用了 1-NN 分类的一种变体，它产生构造 ROC 曲线所需的连续判别得分。这种距离加权 1-NN 利用了测试点到每个类别最近成员的距离；见习题 18.14。
+
+最近质心分类也同样易于实现。对于训练样本对 $(x_i, g_i)$（$i = 1, \ldots, N$）、测试点 $x_0$ 以及类别质心 $\bar{x}_k$（$k = 1, \ldots, K$），我们可以写出
+\begin{equation}
+  \|x_0 - \bar{x}_k\|^2 = \langle x_0, x_0 \rangle - \frac{2}{N_k} \sum_{g_i = k} \langle x_0, x_i \rangle + \frac{1}{N_k^2} \sum_{g_i = k} \sum_{g_{i'} = k} \langle x_i, x_{i'} \rangle, \tag{18.28}
+\end{equation}
+因此我们可以计算测试点到各个质心的距离，并执行最近质心分类。这也意味着仅利用数据点的内积，同样可以实现 $K$ 均值聚类等方法。
+
+带二次正则化的 logistic 回归与多项回归同样可以用内积核实现；见 12.3.3 节和习题 18.13。习题 12.10 推导了使用内积核的线性判别分析。
+
+主成分同样可以使用内积核来计算；由于这一做法十分常用，我们在此给出一些细节。首先假设我们有一个已中心化的数据矩阵 $\mathbf{X}$，并设 $\mathbf{X} = \mathbf{U}\mathbf{D}\mathbf{V}^T$ 为其 SVD（式 (18.12)）。于是 $\mathbf{Z} = \mathbf{U}\mathbf{D}$ 即为主成分变量构成的矩阵（见 14.5.1 节）。但如果 $\mathbf{K} = \mathbf{X}\mathbf{X}^T$，则可得 $\mathbf{K} = \mathbf{U}\mathbf{D}^2\mathbf{U}^T$，从而可以通过对 $\mathbf{K}$ 作特征分解来计算 $\mathbf{Z}$。若 $\mathbf{X}$ \emph{未}中心化，则可用 $\tilde{\mathbf{X}} = (\mathbf{I} - \mathbf{M})\mathbf{X}$ 对其中心化，其中 $\mathbf{M} = \frac{1}{N}\mathbf{1}\mathbf{1}^T$ 为均值算子。因此，为从未中心化的内积矩阵求得主成分，我们计算\term{双重中心化}{double-centered}核 $(\mathbf{I} - \mathbf{M})\mathbf{K}(\mathbf{I} - \mathbf{M})$ 的特征向量。习题 18.15 对此作了进一步探讨，而 14.5.4 节更详细地讨论了一般核（例如 SVM 中使用的径向核）下的核 PCA。
+
+反之，如果我们只拥有观测之间的两两（平方）欧氏距离，
+\begin{equation}
+  \Delta_{ii'}^2 = \|x_i - x_{i'}\|^2, \tag{18.29}
+\end{equation}
+事实上上述所有方法也同样适用。诀窍在于将两两距离转化为中心化的内积，再按前文步骤进行。我们写出
+\begin{equation}
+  \Delta_{ii'}^2 = \|x_i - \bar{x}\|^2 + \|x_{i'} - \bar{x}\|^2 - 2\langle x_i - \bar{x}, x_{i'} - \bar{x} \rangle. \tag{18.30}
+\end{equation}
+定义 $\mathbf{B} = \{-\Delta_{ii'}^2 / 2\}$，并对 $\mathbf{B}$ 作双重中心化：
+\begin{equation}
+  \tilde{\mathbf{K}} = (\mathbf{I} - \mathbf{M})\mathbf{B}(\mathbf{I} - \mathbf{M}); \tag{18.31}
+\end{equation}
+容易验证 $\tilde{K}_{ii'} = \langle x_i - \bar{x}, x_{i'} - \bar{x} \rangle$，即中心化的内积矩阵。
+
+距离和内积还使我们能够计算每个类别中的中心点——即到该类其余观测平均距离最小的那个观测。这既可用于分类（最近中心点），也可用于驱动 $K$ 中心点聚类（14.3.10 节）。对于蛋白质这类抽象数据对象，中心点相比均值具有一项实际优势。中心点是训练样本之一，可以展示出来。我们在下一节的例子中尝试了最近中心点（见表 18.3），但其表现令人失望。
+
+\begin{table}[htbp]
+  \centering
+  \caption{摘要例子的交叉验证错误率。最近收缩质心最终未采用收缩，但使用了逐词标准化（18.2 节）。这种标准化使它相较其他方法具有明显优势。} % book: Table 18.3
+  \small
+  \begin{tabular}{rlr}
+    \toprule
+    & 方法 & CV 误差（标准误） \\
+    \midrule
+    1. & 最近收缩质心 & 0.17 (0.05) \\
+    2. & SVM & 0.23 (0.06) \\
+    3. & 最近中心点 & 0.65 (0.07) \\
+    4. & 1-NN & 0.44 (0.07) \\
+    5. & 最近质心 & 0.29 (0.07) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+考虑利用内积核与距离我们\emph{不能}做什么，同样很有益处：
+\begin{itemize}
+  \item 我们不能标准化变量；在下一节的例子中，标准化显著提升了性能。
+  \item 我们不能直接评估单个变量的贡献。特别地，无法逐个进行 $t$ 检验、拟合最近收缩质心模型，或拟合任何采用 lasso 惩罚的模型。
+  \item 我们不能将好的变量与噪声分离开来：所有变量的话语权相同。正如常见情形那样，如果有关变量与无关变量之比很小，使用核的方法就不太可能像执行特征选择的方法那样表现出色。
+\end{itemize}

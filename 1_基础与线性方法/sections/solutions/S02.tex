@@ -1,0 +1,9 @@
+% 第 2 章习题解答提要：只写标“推荐”的几道，每道几句思路（用户 2026-12-04 定，见 STYLE.md 第 6 节末）
+\subsection*{第 2 章}
+\begin{description}[leftmargin=2.6em, style=nextline]
+  \item[2.3] 单位球内均匀分布的点到原点的距离 $R$ 满足 $\Pr(R \le r) = r^p$（球体积与 $r^p$ 成正比）。$N$ 个点的最近距离大于 $r$ 的概率为 $(1 - r^p)^N$，令它等于 $1/2$，解出 $r$ 即得式 (2.24)。
+  \item[2.5] (a) 把 $y_0 - \hat{y}_0$ 拆成三项：新观测的噪声、$\hat{y}_0$ 偏离自身均值的部分、偏倚。三项互不相关，交叉项期望为 0。最小二乘在真实线性模型下无偏；先对 $\mathbf{X}$ 取条件，得 $\mathrm{Var}(\hat{y}_0 \mid \mathbf{X}) = x_0^T(\mathbf{X}^T\mathbf{X})^{-1}x_0\,\sigma^2$，再对 $\mathbf{X}$ 取期望。
+  (b) $N$ 大时 $\mathbf{X}^T\mathbf{X} \approx N\,\mathrm{Cov}(X)$。再用“标量等于自身的迹、迹可以轮换”，得 $\mathrm{E}_{x_0}[x_0^T \mathrm{Cov}(X)^{-1} x_0] = \mathrm{trace}(\mathbf{I}_p) = p$。
+  \item[2.8] 从 \texttt{zip.train}、\texttt{zip.test} 中只取数字 2 和 3。线性回归把 2、3 编码为 0、1，以 0.5 为界判类；$k$ 近邻用 R 的 \texttt{class::knn}。比较各方法的训练与测试误分类率，看 $k$ 增大时两者怎样变化，并与图 2.4 对照。
+  \item[2.9] 设 $\beta^*$ 是总体上最优的系数。$\hat{\beta}$ 使训练误差最小，所以 $R_{tr}(\hat{\beta}) \le R_{tr}(\beta^*)$；两边取期望，右边等于总体风险 $R(\beta^*)$。测试样本与 $\hat{\beta}$ 独立，所以 $\mathrm{E}[R_{te}(\hat{\beta})] = \mathrm{E}[R(\hat{\beta})] \ge R(\beta^*)$。两式连起来即得结论。
+\end{description}

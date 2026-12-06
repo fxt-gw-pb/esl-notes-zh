@@ -1,0 +1,171 @@
+\subsection{非参数 logistic 回归}
+
+5.4 节中的平滑样条问题 (5.9) 是在回归情形下提出的。通常可以很直接地将这一技术迁移到其他领域。这里我们考虑单个定量输入 $X$ 的 logistic 回归。模型为
+\begin{equation}
+  \log \frac{\Pr(Y = 1 \mid X = x)}{\Pr(Y = 0 \mid X = x)} = f(x), \tag{5.28}
+\end{equation}
+由此可得
+\begin{equation}
+  \Pr(Y = 1 \mid X = x) = \frac{e^{f(x)}}{1 + e^{f(x)}}. \tag{5.29}
+\end{equation}
+以光滑的方式拟合 $f(x)$，可以得到条件概率 $\Pr(Y = 1 \mid x)$ 的光滑估计，用于分类或风险评分。
+
+我们构造惩罚对数似然准则
+\begin{align}
+  \ell(f; \lambda) &= \sum_{i=1}^{N} [y_i \log p(x_i) + (1 - y_i)\log(1 - p(x_i))] - \frac{1}{2}\lambda \int \{f''(t)\}^2\,dt \notag \\
+  &= \sum_{i=1}^{N} \bigl[y_i f(x_i) - \log(1 + e^{f(x_i)})\bigr] - \frac{1}{2}\lambda \int \{f''(t)\}^2\,dt, \tag{5.30}
+\end{align}
+其中我们简记 $p(x) = \Pr(Y = 1 \mid x)$。该式的第一项是基于二项分布的对数似然（参见第 4 章，原书第 120 页）。与 5.4 节类似的论证表明，最优的 $f$ 是一个有限维自然样条，其结点位于 $x$ 的各个互异取值处。这意味着我们可以写作 $f(x) = \sum_{j=1}^{N} N_j(x)\theta_j$。我们计算一阶与二阶导数：
+\begin{align}
+  \frac{\partial \ell(\theta)}{\partial \theta} &= \mathbf{N}^T (\mathbf{y} - \mathbf{p}) - \lambda \symbf{\Omega}\theta, \tag{5.31} \\
+  \frac{\partial^2 \ell(\theta)}{\partial \theta \partial \theta^T} &= -\mathbf{N}^T \mathbf{W} \mathbf{N} - \lambda \symbf{\Omega}, \tag{5.32}
+\end{align}
+其中 $\mathbf{p}$ 是元素为 $p(x_i)$ 的 $N$ 维向量，$\mathbf{W}$ 是以 $p(x_i)(1 - p(x_i))$ 为权重的对角矩阵。一阶导数 (5.31) 关于 $\theta$ 是非线性的，因此我们需要像 4.4.1 节那样使用迭代算法。参照线性 logistic 回归中的式 (4.23) 和 (4.26)，采用 Newton-Raphson 法，更新方程可写作
+\begin{align}
+  \theta^{\mathrm{new}} &= (\mathbf{N}^T \mathbf{W} \mathbf{N} + \lambda \symbf{\Omega})^{-1} \mathbf{N}^T \mathbf{W} \bigl(\mathbf{N}\theta^{\mathrm{old}} + \mathbf{W}^{-1}(\mathbf{y} - \mathbf{p})\bigr) \notag \\
+  &= (\mathbf{N}^T \mathbf{W} \mathbf{N} + \lambda \symbf{\Omega})^{-1} \mathbf{N}^T \mathbf{W} \mathbf{z}. \tag{5.33}
+\end{align}
+我们也可以用拟合值来表示这一更新：
+\begin{align}
+  \mathbf{f}^{\mathrm{new}} &= \mathbf{N}(\mathbf{N}^T \mathbf{W} \mathbf{N} + \lambda \symbf{\Omega})^{-1} \mathbf{N}^T \mathbf{W} \bigl(\mathbf{f}^{\mathrm{old}} + \mathbf{W}^{-1}(\mathbf{y} - \mathbf{p})\bigr) \notag \\
+  &= \mathbf{S}_{\lambda, w} \mathbf{z}. \tag{5.34}
+\end{align}
+回顾式 (5.12) 和 (5.14)，我们看到每一步更新都是在对工作响应 $\mathbf{z}$ 拟合一个加权平滑样条（习题 5.12）。
+
+\begin{supderiv}[补充推导：惩罚对数似然 (5.30) 的导数 (5.31)--(5.32) 与 Newton--Raphson 步 (5.33)--(5.34)]
+由正文可知，式 (5.30) 的最优解为自然三次样条 $f(x) = \sum_{j=1}^{N} N_j(x)\theta_j$。沿用正文设定（假定 $x_1, \ldots, x_N$ 互异），记基矩阵 $\mathbf{N}$ 的第 $i$ 行为 $n_i^T = (N_1(x_i), \ldots, N_N(x_i))$，则 $f(x_i) = n_i^T \theta = \{\mathbf{N}\theta\}_i$；再记 $\{\symbf{\Omega}\}_{jk} = \int N_j''(t)N_k''(t)\,dt$（即 5.4 节中的对称半正定矩阵 $\symbf{\Omega}_N$），由 5.4 节结果有 $\int \{f''(t)\}^2\,dt = \theta^T \symbf{\Omega}\theta$。代入式 (5.30) 得
+\[
+  \ell(\theta) = \sum_{i=1}^{N} \bigl[y_i n_i^T \theta - \log(1 + e^{n_i^T \theta})\bigr] - \frac{1}{2}\lambda \theta^T \symbf{\Omega}\theta.
+\]
+
+第一步，对 $\theta$ 求一阶导数 (5.31) 与二阶导数 (5.32)。对数似然项的求导与 4.4.1 节完全相同，惩罚项利用 $\symbf{\Omega}$ 对称得 $\frac{\partial (\theta^T \symbf{\Omega}\theta)}{\partial \theta} = 2\symbf{\Omega}\theta$（式 (5.30) 中的因子 $\frac{1}{2}$ 恰好与 $2$ 抵消）：
+\begin{align*}
+\frac{\partial \ell(\theta)}{\partial \theta}
+&= \sum_{i=1}^{N} \left[ y_i n_i - \frac{e^{n_i^T \theta}}{1 + e^{n_i^T \theta}}\,n_i \right] - \frac{1}{2}\lambda \cdot 2\symbf{\Omega}\theta \tag*{\small （逐项用链式法则；$\symbf{\Omega}$ 对称）} \\
+&= \sum_{i=1}^{N} n_i \bigl(y_i - p(x_i)\bigr) - \lambda \symbf{\Omega}\theta \tag*{\small （代入式 (5.29) 的 $p(x_i) = \frac{e^{n_i^T \theta}}{1 + e^{n_i^T \theta}}$）} \\
+&= \mathbf{N}^T (\mathbf{y} - \mathbf{p}) - \lambda \symbf{\Omega}\theta. \tag*{\small （$\mathbf{N}^T$ 第 $i$ 列为 $n_i$，即式 (5.31)）}
+\end{align*}
+再与 4.4.1 节同理，由 $\frac{d}{d\eta}\!\left(\frac{e^\eta}{1 + e^\eta}\right) = \frac{e^\eta}{(1 + e^\eta)^2} = p(1 - p)$ 及链式法则得 $\frac{\partial p(x_i)}{\partial \theta^T} = p(x_i)\bigl(1 - p(x_i)\bigr)\,n_i^T$，对式 (5.31) 再关于 $\theta^T$ 求导：
+\begin{align*}
+\frac{\partial^2 \ell(\theta)}{\partial \theta \partial \theta^T}
+&= -\sum_{i=1}^{N} n_i \frac{\partial p(x_i)}{\partial \theta^T} - \lambda \symbf{\Omega} \tag*{\small （对式 (5.31) 关于 $\theta^T$ 求导；$\mathbf{y}$ 与 $\theta$ 无关）} \\
+&= -\sum_{i=1}^{N} n_i n_i^T\,p(x_i)\bigl(1 - p(x_i)\bigr) - \lambda \symbf{\Omega} \tag*{\small （代入 $\frac{\partial p(x_i)}{\partial \theta^T}$）} \\
+&= -\mathbf{N}^T \mathbf{W} \mathbf{N} - \lambda \symbf{\Omega}. \tag*{\small （$\mathbf{W} = \mathrm{diag}\bigl(p(x_i)(1 - p(x_i))\bigr)$，即式 (5.32)）}
+\end{align*}
+
+第二步，由式 (4.23) 做一步 Newton--Raphson 更新，整理为工作响应 $\mathbf{z}$ 的形式 (5.33)。在当前迭代点 $\theta^{\mathrm{old}}$ 处计算 $\mathbf{p}$ 与 $\mathbf{W}$；当 $x_i$ 互异且 $p(x_i) \in (0, 1)$ 时，$\mathbf{W}$ 与 $\mathbf{N}^T \mathbf{W}\mathbf{N}$ 均对称正定，加上半正定的 $\lambda \symbf{\Omega}$（$\lambda \ge 0$）后 $\mathbf{N}^T \mathbf{W}\mathbf{N} + \lambda \symbf{\Omega}$ 严格正定可逆：
+\begin{align*}
+\theta^{\mathrm{new}}
+&= \theta^{\mathrm{old}} - \left(\frac{\partial^2 \ell(\theta)}{\partial \theta \partial \theta^T}\right)^{-1} \frac{\partial \ell(\theta)}{\partial \theta} \tag*{\small （Newton--Raphson 更新式 (4.23)，导数在 $\theta^{\mathrm{old}}$ 处取值）} \\
+&= \theta^{\mathrm{old}} - (-\mathbf{N}^T \mathbf{W}\mathbf{N} - \lambda \symbf{\Omega})^{-1} \bigl(\mathbf{N}^T (\mathbf{y} - \mathbf{p}) - \lambda \symbf{\Omega}\theta^{\mathrm{old}}\bigr) \tag*{\small （代入式 (5.31)--(5.32)）} \\
+&= \theta^{\mathrm{old}} + (\mathbf{N}^T \mathbf{W}\mathbf{N} + \lambda \symbf{\Omega})^{-1} \bigl(\mathbf{N}^T (\mathbf{y} - \mathbf{p}) - \lambda \symbf{\Omega}\theta^{\mathrm{old}}\bigr) \tag*{\small （负号抵消）} \\
+&= (\mathbf{N}^T \mathbf{W}\mathbf{N} + \lambda \symbf{\Omega})^{-1} \Bigl[(\mathbf{N}^T \mathbf{W}\mathbf{N} + \lambda \symbf{\Omega})\theta^{\mathrm{old}} + \mathbf{N}^T (\mathbf{y} - \mathbf{p}) - \lambda \symbf{\Omega}\theta^{\mathrm{old}}\Bigr] \tag*{\small （配出左侧公因子并合并）} \\
+&= (\mathbf{N}^T \mathbf{W}\mathbf{N} + \lambda \symbf{\Omega})^{-1} \bigl(\mathbf{N}^T \mathbf{W}\mathbf{N}\theta^{\mathrm{old}} + \mathbf{N}^T (\mathbf{y} - \mathbf{p})\bigr) \tag*{\small （$+\lambda \symbf{\Omega}\theta^{\mathrm{old}}$ 与 $-\lambda \symbf{\Omega}\theta^{\mathrm{old}}$ 恰好抵消）} \\
+&= (\mathbf{N}^T \mathbf{W}\mathbf{N} + \lambda \symbf{\Omega})^{-1} \mathbf{N}^T \mathbf{W}\bigl(\mathbf{N}\theta^{\mathrm{old}} + \mathbf{W}^{-1}(\mathbf{y} - \mathbf{p})\bigr) \tag*{\small （提取公因子 $\mathbf{N}^T \mathbf{W}$，插入 $\mathbf{W}\mathbf{W}^{-1}$）} \\
+&= (\mathbf{N}^T \mathbf{W}\mathbf{N} + \lambda \symbf{\Omega})^{-1} \mathbf{N}^T \mathbf{W}\mathbf{z}. \tag*{\small （记工作响应 $\mathbf{z} = \mathbf{N}\theta^{\mathrm{old}} + \mathbf{W}^{-1}(\mathbf{y} - \mathbf{p})$，即式 (5.33)）}
+\end{align*}
+两端左乘 $\mathbf{N}$，记 $\mathbf{f} = \mathbf{N}\theta$，即得式 (5.34) 的 $\mathbf{f}^{\mathrm{new}} = \mathbf{S}_{\lambda, w}\mathbf{z}$。
+\end{supderiv}
+
+式 (5.34) 的形式很有启发性。人们很容易想到用任意非参数（加权）回归算子替换 $\mathbf{S}_{\lambda, w}$，从而得到一般族的非参数 logistic 回归模型。尽管这里 $x$ 是一维的，但这一过程可以自然地推广到更高维的 $x$。这些推广正是广义加性模型的核心，我们将在第 9 章深入探讨。
+
+\begin{supfig}{非参数 logistic 回归：每一步都是一次加权平滑样条}
+\supgraphic[0.98]{S09-logistic-ss.pdf}
+南非心脏病数据，只用收缩压 sbp 一个变量（62 个不同取值，重复值合并并加权），按式 (5.31)--(5.33) 手写 Newton--Raphson 迭代，用二分法取 $\lambda$ 使 $\mathrm{trace}\{(\mathbf{W} + \lambda\mathbf{K})^{-1}\mathbf{W}\}$ 等于指定的 df。代码见 \texttt{code/supfig\_S09.py}。
+\begin{itemize}[leftmargin=1.5em]
+  \item 左图：df = 2.5、4、8 的拟合概率，黑点是按八分位数分组的实际患病比例。数据多的中段三条曲线几乎重合；df = 8 在两端数据少处开始摆动。df = 4 时，sbp 为 110、140、180 mmHg 处的拟合概率是 0.27、0.34、0.56。只看这一个变量，风险随 sbp 大致单调上升：用 \texttt{mgcv} 按 REML 选平滑参数，平滑项的有效自由度是 1（\texttt{mgcv} 不把截距算在平滑项里，加上截距就是左图口径的 $\mathrm{df} = 2$），即一条直线。
+  \item 右图就是式 (5.34)：收敛时，拟合的 logit（红线）正是对工作响应 $z$（蓝点，面积正比于该取值处的权重 $\sum p_i(1 - p_i)$）做加权平滑样条的结果。每一步迭代都做一次这样的平滑，这里 5 步就收敛了。
+\end{itemize}
+\end{supfig}
+
+\subsection{多维样条}
+
+至此我们一直关注一维样条模型。每一种方法都有对应的多维推广。设 $X \in \mathbb{R}^2$，我们有一组基函数 $h_{1k}(X_1)$，$k = 1, \ldots, M_1$ 用于表示坐标 $X_1$ 的函数，同样还有一组 $M_2$ 个函数 $h_{2k}(X_2)$ 用于表示坐标 $X_2$ 的函数。于是，由下式定义的 $M_1 \times M_2$ 维\term{张量积基}{tensor product basis}
+\begin{equation}
+  g_{jk}(X) = h_{1j}(X_1) h_{2k}(X_2), \quad j = 1, \ldots, M_1,\; k = 1, \ldots, M_2 \tag{5.35}
+\end{equation}
+可用于表示一个二维函数：
+\begin{equation}
+  g(X) = \sum_{j=1}^{M_1} \sum_{k=1}^{M_2} \theta_{jk} g_{jk}(X). \tag{5.36}
+\end{equation}
+图 5.10 展示了使用 B 样条构造的张量积基。系数可以像之前一样通过最小二乘拟合。这一构造可以推广到 $d$ 维，但需要注意，基的维数会呈指数级迅速增长——这是维数灾难的又一体现。第 9 章讨论的 MARS 过程是一种向前贪心算法，它仅纳入那些在最小二乘意义下被认为必要的张量积项。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-10.pdf}   % book: Figure 5.10
+  \caption{B 样条的张量积基，图中展示了若干选定的函数对。每个二维函数都是相应一维边际函数的张量积。}
+\end{figure}
+
+图 5.11 在第 2 章的模拟分类例子上展示了加性与张量积（自然）样条的区别。对二分类响应拟合 logistic 回归模型 $\mathrm{logit}[\Pr(T \mid x)] = h(x)^T \theta$，估计出的决策边界是等高线 $h(x)^T \hat{\theta} = 0$。\footnote{译注：$T$ 原书未定义，指编码为 1 的那一类。}张量积基在决策边界处可以实现更高的灵活性，但也顺带引入了一些虚假结构。
+
+\begin{rcheck}[R 复现：图 5.11 的错误率]
+代码见 \texttt{code/S09\_fig511.R}，数据为 \texttt{ElemStatLearn} 的 \texttt{mixture.example}（200 个训练点）。每个坐标用 4 个自由度（\texttt{ns(x, df = 3)} 加截距，结点取分位数），加性模型 7 个参数、张量积 16 个参数。测试误差按原书的做法，用已知的真实条件概率在网格上积分。
+\begin{itemize}[leftmargin=1.5em]
+  \item 加性：训练 0.245、测试 0.282（原书 0.23、0.28）；张量积：训练 0.210、测试 0.286（原书 0.230、0.282）；贝叶斯错误率 0.21，与原书相同。
+  \item 测试误差与原书一致；训练误差差 3 个点左右（200 例中的 3 例），原书没有说明结点位置，换成等距结点也对不上。
+\end{itemize}
+结论与原书相同：张量积多用了 9 个参数，测试误差却没有改善，多出来的灵活性主要拟合了噪声（这里张量积的训练误差更低，原书两者相同）。
+\end{rcheck}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-11.pdf}   % book: Figure 5.11
+  \caption{图 2.1 中的模拟例子。上图展示了加性 logistic 回归模型的决策边界，在两个坐标上各自使用自然样条（总 $\mathrm{df} = 1 + (4 - 1) + (4 - 1) = 7$）。下图展示了在每个坐标上使用自然样条基的张量积所得的结果（总 $\mathrm{df} = 4 \times 4 = 16$）。紫色虚线边界为该问题的贝叶斯决策边界。}
+\end{figure}
+
+\begin{supnote}[补充理解：张量积基与加性模型的维数计数及维数灾难]
+设 $X_1, X_2$ 的一维基各含常数项 $1$，维数分别为 $M_1, M_2$。加性模型共用截距，有 $1 + (M_1 - 1) + (M_2 - 1)$ 个参数；式 (5.35)--(5.36) 的张量积基取成对乘积，共 $M_1 \times M_2$ 项，多出 $(M_1 - 1)(M_2 - 1)$ 个交互作用项。图 5.11 每坐标用 $4$ 自由度自然样条：加性模型有 $1 + (4 - 1) + (4 - 1) = 7$ 个参数，张量积基有 $4 \times 4 = 16$ 个，多出 $9$ 项未改善测试误差（0.282 对 0.28）反引入虚假结构。$d$ 维每维 $M$ 项时，加性模型仅 $1 + d(M - 1)$ 项，张量积基按 $M^d$ 指数增长：取 $M = 4$，$d = 5$ 时为 $1024$，$d = 10$ 时逾百万（$4^{10} = 1{,}048{,}576$），即维数灾难。
+\end{supnote}
+
+一维平滑样条（通过正则化）同样可以推广到更高维。设我们有数据对 $y_i, x_i$，其中 $x_i \in \mathbb{R}^d$，并寻求一个 $d$ 维回归函数 $f(x)$。其思路是建立如下问题：
+\begin{equation}
+  \min_{f} \sum_{i=1}^{N} \{y_i - f(x_i)\}^2 + \lambda J[f], \tag{5.37}
+\end{equation}
+其中 $J$ 是用于稳定 $\mathbb{R}^d$ 中函数 $f$ 的恰当惩罚泛函。例如，对于 $\mathbb{R}^2$ 上的函数，一维粗糙度惩罚 (5.9) 的自然推广为
+\begin{equation}
+  J[f] = \iint_{\mathbb{R}^2} \left[ \left(\frac{\partial^2 f(x)}{\partial x_1^2}\right)^2 + 2\left(\frac{\partial^2 f(x)}{\partial x_1 \partial x_2}\right)^2 + \left(\frac{\partial^2 f(x)}{\partial x_2^2}\right)^2 \right] \,dx_1 dx_2. \tag{5.38}
+\end{equation}
+以该惩罚优化式 (5.37) 会得到一个光滑的二维曲面，称为\term{薄板样条}{thin-plate spline}。它与一维三次平滑样条具有许多共同性质：
+\begin{itemize}
+  \item 当 $\lambda \to 0$ 时，解趋近于一个插值函数（即惩罚 (5.38) 最小的那个）；
+  \item 当 $\lambda \to \infty$ 时，解趋近于最小二乘平面；
+  \item 当 $\lambda$ 取中间值时，解可表示为基函数的线性展开，其系数通过某种形式的广义岭回归求得。
+\end{itemize}
+该解具有如下形式：
+\begin{equation}
+  f(x) = \beta_0 + \beta^T x + \sum_{j=1}^{N} \alpha_j h_j(x), \tag{5.39}
+\end{equation}
+其中 $h_j(x) = \|x - x_j\|^2 \log \|x - x_j\|$。这些 $h_j$ 是\term{径向基函数}{radial basis functions}的例子，下一节将作更详细的讨论。将式 (5.39) 代入式 (5.37) 即可求得系数，这会归结为一个有限维惩罚最小二乘问题。为使惩罚有限，系数 $\alpha_j$ 必须满足一组线性约束；参见习题 5.14。
+
+薄板样条可以更一般地定义在任意维数 $d$ 上，此时采用相应更一般的 $J$。
+
+实践中流行若干组合方法，既为了计算简便，也为了概念清晰。与一维平滑样条不同，薄板样条的计算复杂度为 $O(N^3)$，因为一般而言没有稀疏结构可以利用。不过，与单变量平滑样条一样，我们可以只使用远少于解 (5.39) 所规定的 $N$ 个结点。实践中，通常使用覆盖定义域的结点网格就已足够。惩罚项针对这一缩减后的展开按与之前相同的方式计算。使用 $K$ 个结点可将计算量降至 $O(NK^2 + K^3)$。图 5.12 展示了对若干心脏病危险因素拟合薄板样条的结果，并以等高线图呈现该曲面。图中标出了输入特征的位置以及拟合所用的结点。注意 $\lambda$ 是通过 $\mathrm{df}_\lambda = \mathrm{trace}(\mathbf{S}_\lambda) = 15$ 指定的。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig5-12.pdf}   % book: Figure 5.12
+  \caption{对心脏病数据的薄板样条拟合，以等高线图展示。响应变量为 \texttt{systolic blood pressure}，建模为 \texttt{age} 和 \texttt{obesity} 的函数。图中标出了数据点，以及用作结点的网格点。需要注意应使用位于数据凸包内部的网格结点（红色），并忽略位于外部的结点（绿色）。}
+\end{figure}
+
+更一般地，可以将 $f \in \mathbb{R}^d$ 表示为任意大规模基函数集合的展开，并通过施加诸如式 (5.38) 的正则化器来控制复杂度。例如，我们可以像式 (5.35) 那样，取所有成对单变量平滑样条基函数的张量积来构造基，譬如以本章附录推荐的单变量 B 样条作为基本构件。\footnote{译注：原书写“5.9.2 节”。第 2 版的 5.9.2 节讲小波滤波，B 样条在本章附录。}随着维数增加，这会导致基函数数量呈指数级增长，通常我们必须相应减少每个坐标上的函数个数。
+
+第 9 章讨论的加性样条模型是一类受限的多维样条。它们同样可以在这一一般框架下表示；也就是说，存在一个惩罚 $J[f]$，保证解具有 $f(X) = \alpha + f_1(X_1) + \cdots + f_d(X_d)$ 的形式，且每个函数 $f_j$ 都是单变量样条。在此情形下，该惩罚在某种程度上是退化的，更自然的做法是\emph{假定} $f$ 为加性，然后只需对每个分量函数施加额外的惩罚：
+\begin{align}
+  J[f] &= J(f_1 + f_2 + \cdots + f_d) \notag \\
+  &= \sum_{j=1}^{d} \int f_j''(t_j)^2\,dt_j. \tag{5.40}
+\end{align}
+这可自然地推广到 ANOVA 样条分解：
+\begin{equation}
+  f(X) = \alpha + \sum_{j} f_j(X_j) + \sum_{j < k} f_{jk}(X_j, X_k) + \cdots, \tag{5.41}
+\end{equation}
+其中每个分量都是所需维数的样条。这里需要做出多项选择：
+\begin{itemize}
+  \item 交互作用的最高阶数——上文展示到 2 阶。
+  \item 纳入哪些项——并非所有主效应和交互作用都一定需要。
+  \item 采用何种表示——若干选择包括：
+  \begin{itemize}
+    \item 回归样条，每个坐标使用相对较少的基函数，并用它们的张量积表示交互作用；
+    \item 像平滑样条那样使用完备基，并为展开中的每一项包含恰当的正则化器。
+  \end{itemize}
+\end{itemize}
+在许多潜在维数（特征）数量很大的情形下，自动化方法更为可取。MARS 和 MART 过程（分别见第 9 章和第 10 章）均属于此类方法。

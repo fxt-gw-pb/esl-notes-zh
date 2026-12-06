@@ -1,0 +1,241 @@
+% 配套译读：Steyerberg《Clinical Prediction Models》（第 2 版，2019）第 15 章
+% 精译改写版（Gemini 初稿，Claude 核对改定），置于卷一末专题“模型性能的评价与验证”（C05）。
+
+
+\compstart{Steyerberg 第 15 章}{性能评价}{Evaluation of Performance}
+\begin{supnote}[导读]
+\textbf{出处}：E.~W.~Steyerberg, \emph{Clinical Prediction Models}（第 2 版，Springer，2019），第 15 章，精译改写。收 15.1--15.3 节的主体、15.4 节和思考题；生存结局的三节（15.1.4、15.2.11、15.3.6 节）和标 * 的 Lorenz 曲线、证实偏倚两节（15.2.6、15.2.9 节）各用一句话带过，15.2.7、15.2.13、15.2.14 节压缩，R 代码和文献注记不收。原书的图只收 15.2、15.4、15.11、15.12，表 15.1--15.6、15.8、15.10 的内容写进正文。
+
+\textbf{要点}：模型性能分三层：整体性能（15.1 节）、区分度（15.2 节）、校准（15.3 节）。原书几处公式和数字的错误已在正文改正，均有译注。15.2.12 节和表 15.9 分别汇总区分度和校准的指标，可以先看这两处再读正文；表 15.7 的校准层级是本章最常被引用的内容。
+
+\end{supnote}
+
+\compsub{Steyerberg 15.1}{整体性能指标}
+
+整体性能看预测 $\hat{y}$ 与实际结局 $y$ 的距离：连续结局是残差 $y - \hat{y}$；二分类结局的 $\hat{y}$ 是预测概率 $p$；生存结局的 $\hat{y}$ 是预测的事件时间。模型越好，距离越小。
+
+\paragraph{15.1.1 解释变异：$R^2$}
+\term{解释变异}{explained variation}（$R^2$）衡量模型在给定数据上所含的信息量，可用来比较变量编码、非线性形式、变量选择与交互项。
+
+连续结局最常用 $R^2$；广义线性模型可用 Nagelkerke $R^2$（也有其他定义）。它基于\term{对数评分规则}{logarithmic scoring rule}：\footnote{译注：原书印作 $(y - 1)\log(1 - p) + y\log(p)$，$y = 0$ 时得 $-\log(1-p)$，与下一句“无结局者的对数似然为 $\log(1-p)$”矛盾，改为 $(1-y)$。原书图 15.1 的图注把这一项写成 $(1-y)(1-p)$，也漏了对数。}
+\[
+  (1 - y) \log(1 - p) + y \log(p),
+\]
+即以预测概率 $p$ 的对数对照实际结局 $Y$：发生结局者对数似然为 $\log(p)$，未发生者为 $\log(1 - p)$。对实际发生结局者给出极低概率会受严厉惩罚（原书图 15.1）；若给出 0 或 1 的预测而结局相反，惩罚趋于无穷大。
+
+\paragraph{15.1.2 Brier 分数}
+二分类结局亦可采用\term{二次评分规则}{quadratic scoring rule}，即 Brier 分数：
+\[
+  (y - p)^2 = y (1 - p)^2 + (1 - y) p^2,
+\]
+其中 $y$、$p$ 为个体结局与预测概率。个体分数介于 0（完全吻合）与 1（相反）之间；预测 50\% 时无论结局为 0 或 1 均为 0.25。故对接近 0\% 或 100\% 的错误预测，Brier 分数惩罚弱于 Nagelkerke $R^2$（原书图 15.1）。
+
+整个模型的 Brier 分数从完美模型的 0 到无信息模型的上限不等，上限在 50\% 发生率时为 0.25，10\% 时为 0.090，依赖结局发生率。仿照 Nagelkerke 的做法，除以最大可能值得到\term{尺度化 Brier 分数}{scaled Brier score}：
+\begin{align*}
+  \mathrm{Brier}_{\mathrm{scaled}} &= 1 - \frac{\mathrm{Brier}}{\mathrm{Brier}_{\max}}, \\
+  \mathrm{Brier}_{\max} &= \mathrm{mean}(p)\,(1 - \mathrm{mean}(p))^2 + (1 - \mathrm{mean}(p))\,\mathrm{mean}(p)^2,
+\end{align*}
+其中 $\mathrm{mean}(p)$ 表示平均结局概率。$\mathrm{Brier}_{\mathrm{scaled}}$ 介于 0--100\%，可解释性更好。\footnote{译注：严格说，在外部数据上，校准很差的模型的 Brier 分数可以超过 $\mathrm{Brier}_{\max}$，这时尺度化后的值为负。本专题 RMS 5.3.3 节对测试样本上的 $R^2$ 有同样的提醒。}
+
+\paragraph{15.1.3 睾丸癌预测模型的性能}
+考虑睾丸癌化疗后残余肿块良恶性（坏死与否）预测模型：开发集含 544 例患者，外部验证集为印第安纳大学医学中心 273 例患者。logistic 模型纳入 5 个预测变量：原发肿瘤畸胎瘤成分、化疗前 AFP 与 HCG 水平、化疗后肿块大小及肿块缩小程度。内部验证经 500 次自助法重抽样估计（自助样本拟合、原始样本测试）。
+
+按原书表 15.1（内部验证为 500 次自助法），Nagelkerke $R^2$ 从开发样本的 38.9\% 略降到内部验证的 37.4\%，外部验证大幅降至 26.7\%；注意这里的 $R^2$ 是在预测值经再校准（$\text{截距} + \text{校准斜率} \times \text{预测值的 logit}$）后估计的。Brier 分数在开发、内部验证中为 0.174、0.178，外部验证看似更好（0.161），实因验证集坏死率更低（28\% 对 45\%），$\mathrm{Brier}_{\max}$ 更小（0.201 对 0.248）；尺度化后依次为 29.8\%、28.2\%、20.0\%，外部验证明显较低。原书 15.1.4 节（生存结局的整体性能指标）从略。
+
+\paragraph{15.1.5 区分度与校准的分解}
+整体性能指标混合了\term{校准}{calibration}（观测与预测的一致性，外部验证中尤为关键）与\term{区分度}{discrimination}（把有无结局的人分开的能力），Brier 分数可以形式地分解为这两部分；评价个体预测时分别考察二者更有意义。
+
+\compsub{Steyerberg 15.2}{区分能力}
+
+最常用的区分度指标是\term{一致性统计量}{concordance statistic}（$c$ 统计量），对二分类结局，它与 \term{ROC 曲线}{receiver operating characteristic (ROC) curve}（医学文献常称“受试者工作特征曲线”）下面积（AUC）完全相同。ROC 曲线是各个切点上灵敏度对 $1 - \text{特异度}$ 的图，故先讨论灵敏度与特异度。
+
+\paragraph{15.2.1 预测模型的灵敏度与特异度}
+对预测概率设定切点即可分类：高于切点判阳性，否则判阴性。按判定结果和有无事件，研究对象分成真阳性（TP）、假阳性（FP）、假阴性（FN）、真阴性（TN）四格（原书表 15.2）。\term{灵敏度}{sensitivity}是有结局者中被判阳性的比例 $\mathrm{TP}/N_{\text{事件}}$，\term{特异度}{specificity}是无结局者中被判阴性的比例 $\mathrm{TN}/N_{\text{无事件}}$。实践中常以 50\% 为切点，但在医学决策语境下往往站不住脚（见 Steyerberg 第 16 章）。考察 0--100\% 全范围切点的灵敏度与特异度，即得 ROC 曲线。
+
+\paragraph{15.2.2 示例：睾丸癌预测模型的灵敏度与特异度}
+在 544 例睾丸癌患者中，若以残余肿瘤概率超过 50\% 为阳性切点，灵敏度为 77\%，特异度为 68\%（假阳性率 32\%）；\footnote{译注：原书写“特异度 32\%（假阳性率 68\%）”。切点从 50\% 降到 30\% 时特异度只会下降，而 30\% 切点的特异度是 42\%（Steyerberg 表 16.4 可以核对），所以 50\% 切点的特异度不可能是 32\%；图 15.2 上灵敏度 0.77 处的假阳性率也约为 0.32。两个数应是写反了。}若将切点降至 30\%，灵敏度与特异度变为 92\% 与 42\%。降低切点虽提高了灵敏度，却以降低特异度为代价，这一权衡见 Steyerberg 图 15.2。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.5]{steyerberg15-2.png} % book: Figure 15.2
+  \caption*{\textbf{Steyerberg 图 15.2}\quad 睾丸癌模型在开发集（544 例）与验证集（273 例）中的 ROC 曲线；每个切点对应一组灵敏度与假阳性率。开发集 AUC 为 0.82 [0.78--0.85]。}
+\end{figure}
+
+\paragraph{15.2.3 ROC 曲线}
+切点从 0\% 移到 100\%，ROC 曲线就从右上角（全判阳性：灵敏度 100\%、特异度 0\%）走到左下角（全判阴性：灵敏度 0\%、特异度 100\%，Steyerberg 图 15.2）。
+
+有无结局两组预测分布越分离，曲线越靠近左上角（原书图 15.3）。对角线代表无信息模型，在任一切点上灵敏度与特异度之和都是 1；合理的模型这个和大于 1，即 \term{Youden 指数}{Youden's index}（$\text{灵敏度} + \text{特异度} - 1$）大于 0，它在 ROC 图的左上角取最大。\footnote{译注：原书写“TP 与 TN 之和为 1”，并说这个和（即 Youden 指数）大于 1。按定义，为 1 的是真阳性率与真阴性率（灵敏度与特异度）之和，Youden 指数是这个和减 1，合理的模型大于 0。}
+
+AUC 解释为：随机抽取一例事件者与一例无事件者，模型赋予事件者更高预测概率的概率；抛硬币为 0.5，完美模型为 1。不标切点的 ROC 曲线本身信息有限，AUC 才是核心。
+
+对 AUC 有两类质疑：一是以“事件--无事件”配对为条件太人为，但这恰好使它不受结局发生率影响；二是加入新标志物时反应迟钝，但只要模型正确，加入真实的预测变量时 AUC 也会改善，只是基准已高时增量有限。$c$ 统计量是 AUC 的推广，对平均风险偏移等校准误差不敏感；灵敏度或特异度接近 0 或 100\% 时渐近置信区间不准，用自助法更稳妥，也可用来比较同一数据上乐观度校正后的 $c$ 之差。
+
+\paragraph{15.2.4 $R^2$ 与 $c$ 的对比}
+Steyerberg 图 15.4 对比了 50\% 与 10\% 发生率下多个假想模型的 Nagelkerke $R^2$ 与 $c$ 统计量。在 50\% 发生率下，$c = 0.98$ 对应 $R^2 = 84\%$；\footnote{译注：原书正文印作 87\%；图 15.4 和原书表 15.6 中同一个模型都是 84\%。}一般而言，$c$ 在 0.7--0.8 的模型 $R^2$ 约为 10\%--20\%，$R^2 > 50\%$ 大致对应 $c > 0.9$。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.5]{steyerberg15-4.png} % book: Figure 15.4
+  \caption*{\textbf{Steyerberg 图 15.4}\quad 假想 logistic 模型下两种结局的预测概率分布（上：发生率 50\%；下：10\%），各图标出 Nagelkerke $R^2$ 与 $c$。$c = 0.5$ 时所有预测都等于发生率；$c$ 趋近 1 时两组预测分别趋近 0 与 1。}
+\end{figure}
+
+\paragraph{15.2.5 箱线图与区分斜率}
+Yates 提出的\term{区分斜率}{discrimination slope}定义为有无结局两组平均预测概率之差的绝对值，可用箱线图展示（原书图 15.5），信息与直方图（Steyerberg 图 15.4）一致：区分度越高，两组重叠越少。
+
+平均预测之差联系着比较事件组（$y = 1$）与无事件组（$y = 0$）两个方差为 1 的正态分布的 AUC 公式：
+\[
+  \mathrm{AUC} = \Phi\!\left(\frac{\mu_{y=1} - \mu_{y=0}}{\sqrt{2}}\right),
+\]
+其中 $\Phi$ 为标准正态累积分布函数。当 $\mu_{y=1} - \mu_{y=0} = 1$ 时，$\mathrm{AUC} = 0.76$；差为 0.5 时，$\mathrm{AUC} = 0.64$；差约为 2.8 时，$\mathrm{AUC} = 0.98$。\footnote{译注：原书写“标准化差为 0.25 时 AUC = 0.64，差为 8 时 AUC = 0.98”，按上式应是 0.570 和 1.000。原书表 15.6 的数值对应另一种设定：两组 logit 的均值差与方差都是 $d$，这时 $\mathrm{AUC} = \Phi(\sqrt{d/2})$，$d = 0.25, 1, 8$ 时为 0.638、0.760、0.977。正文按上式改写。}因此，AUC 可视为在对数比值尺度上比较 $y = 1$ 与 $y = 0$，Yates 区分斜率则在概率尺度上比较二者。此外，Pearson $R^2$ 渐近等于 Yates 斜率，二者增量等价于\term{综合区分指数（IDI）}{integrated discrimination index}。
+
+原书 15.2.6 节讲以\term{Lorenz 曲线}{Lorenz curve}（按预测风险排序，横轴为累积判阴性的比例，纵轴为其中结局者的累积比例）及 \term{Gini 指数}{Gini index}（$G = 2A$，$A$ 为曲线与无信息模型直线之间的面积）衡量区分度，并指出该曲线外观强烈依赖结局发生率，此处从略。
+
+\paragraph{15.2.7 比较风险分位数}
+只报告极端风险亚组之间的比值比（原书表 15.3），数字很耀眼（$c = 0.84$ 时最高与最低 10\% 风险组的 $\mathrm{OR} = 26$），作者称之为统计上的“作弊”；更公允的是在中位数处对半切分（类似 \term{Royston $D$ 统计量}{Royston's $D$ statistic}），$c = 0.76$ 时比值比仅为 3.3（均为 50\% 发生率）。
+
+\paragraph{15.2.8 示例：睾丸癌预测模型的区分度\hardmark}
+继续考察睾丸癌的模型（原书表 15.4）。开发样本（544 例，245 例坏死）的 $c$ 统计量为 0.818 [0.78--0.85]，500 次自助法内部验证显示乐观度很小（降至 0.812）；外部验证（273 例，76 例坏死）$c = 0.79$，95\% 置信区间较宽，为 0.73--0.84。
+
+区分斜率由开发样本的 0.30 [0.27--0.34] 略降至内部验证的 0.29，外部验证则明显降至 0.24 [0.18--0.30]，部分原因是验证集坏死比例更低（76/273，28\%；开发样本为 245/544，45\%；原书图 15.7）。
+
+现行的“残余肿块 $> 10\text{ mm}$ 即切除”只用到 1 个预测变量，区分度较弱：开发集有 165/544（30\%）例肿块 $\le 10\text{ mm}$，\footnote{译注：原书写 20\%；$165/544 = 30.3\%$。}其中 48 例实为肿瘤（漏检 16\%）；验证集仅 9/273 例 $\le 10\text{ mm}$，漏检 3\%。
+
+原书 15.2.9 节讲\term{证实偏倚}{verification bias}（只有切除了肿块的患者才知道病理结果）对系数、灵敏度、特异度和 $c$ 统计量的影响，15.2.11 节讲生存结局的区分度指标（Harrell 与 Uno 的 $c$ 统计量、时间依赖 $\mathrm{AUC}_t$ 等），此处都从略。
+
+\paragraph{15.2.12 区分度指标小结}
+常用区分度指标有三种（原书表 15.5）：$c$ 统计量（秩次统计量，配 ROC 曲线；不受结局发生率影响，可解释为随机一对事件者与无事件者中事件者预测更高的概率）、区分斜率（两组平均预测概率之差，配箱线图，直观易懂）、Gini 指数（配 Lorenz 曲线，反映漏检结局集中的程度）。$c$ 统计量不受校准不良影响，区分斜率与 Gini 指数则受影响；不标切点的 ROC 曲线信息量有限。因此，二分类结局首选 $c$ 统计量（AUC）。
+
+\paragraph{15.2.13--15.2.14 标志物的增量价值}
+评估\term{生物标志物}{biomarker}的\term{增量价值}{incremental value}时，先在当前数据上重新拟合参照模型，再加入标志物做似然比检验。AUC 的增量取决于标志物的 OR 与阳性率，基准 AUC 越高增量越小；阳性率 $< 5\%$ 的罕见标志物即使 $\mathrm{OR} = 4$，也只让 AUC 升约 0.01（原书图 15.9）。\term{重分类}{reclassification}分事件、无事件两组比较加入标志物前后的风险分类，汇总为\term{净重分类改善（NRI）}{net reclassification improvement}；二分类时两组的 NRI 就是灵敏度和特异度的变化，之和为总体 NRI。同样让 AUC 升高 0.019 的两个标志物，总体 NRI 可以是 0.30 或 0.15（原书图 15.10）；它不是“正确重分类者的比例”，不能写成百分比。更有意义的是\term{预测度曲线}{predictiveness curve}和决策分析指标：与\term{净获益}{net benefit}、\term{相对效用}{relative utility}一致的\term{加权 NRI（wNRI）}{weighted NRI}（第 16 章）。
+
+\compsub{Steyerberg 15.3}{校准}
+
+预测模型的另一核心性质是校准，即观测结局与预测概率之间的一致性。最常见的定义是：预测风险为 $p\%$ 的患者中，实际也约有 $p\%$ 发生结局（如预测残余肿瘤概率为 70\% 的 100 名患者中约 70 例有肿瘤）。较弱形式的校准仅要求平均预测风险准确（\term{均值校准}{mean calibration}）或预测变量的平均效应准确（\term{弱校准}{weak calibration}）；\term{强校准}{strong calibration}则要求每一种协变量模式下事件率均等于预测风险，即模型在验证环境中完全正确（Steyerberg 表 15.7）。图形检查（\term{校准图}{calibration plot}）极为有效。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{Steyerberg 表 15.7}\quad 二分类结局风险预测模型的校准层级体系} % book: Table 15.7
+  \small
+  \begin{tabularx}{\textwidth}{@{}lYY@{}}
+    \toprule
+    校准强度 & 定义 & 评估方法 \\
+    \midrule
+    均值校准 & 观测事件率等于平均预测风险 & 比较观测事件率与平均预测风险；以 $a = 0 \mid b = 1$ 的 1 自由度检验评估整体校准 \\
+    弱校准 & 无系统性过拟合或欠拟合，且无系统性高估或低估风险 & 分析整体校准与校准斜率；以 Cox 再校准检验评估（原假设 $a = 0$ 且 $b = 1$ 的 2 自由度检验） \\
+    中等校准 & 预测风险与观测事件率相符 & 带平滑曲线的校准图，和（或）按预测概率分组检查 \\
+    强校准 & 每一种协变量模式下的预测风险均与观测事件率相符 & 按每种协变量模式绘制预测风险与观测事件率散点图；含连续预测变量时无法实现 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{15.3.1 校准图}
+校准图以预测值为横轴、实际结局为纵轴，以 $45^\circ$ 恒等线为参照（完美预测应落在线上）。线性回归的校准图就是散点图；二分类结局纵轴仅取 0/1，无法直接观测概率，须用 loess 等平滑算法合并预测概率相近个体的 0/1 结局以估计观测概率 $p(y = 1)$，并可计算平滑曲线的置信带（Steyerberg 图 15.11）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.5]{steyerberg15-11.png} % book: Figure 15.11
+  \caption*{\textbf{Steyerberg 图 15.11}\quad 假想模型（$c = 0.76$，$n = 500$）的校准图，左右只是分组数不同（4 组每组 125 人，10 组每组 50 人）。图底是 0 与 1 结局的分布；loess 曲线（附 95\% 置信带）贴近 $45^\circ$ 线。}
+\end{figure}
+
+校准图可同时展示均值校准（实测是否系统性偏高或偏低）、弱校准（预测是否总体过于极端，提示建模过拟合）、\term{中等校准}{moderate calibration}（按五分位数或十分位数分组比较各组平均观测比例与平均预测概率，即 Hosmer--Lemeshow 拟合优度检验的图示，Steyerberg 图 15.11），以及区分度（区分度越高，各组实测比例跨度越大）。分组越细、每组样本越少，组间波动越大（右图）。
+
+\paragraph{15.3.2 内部验证与外部验证中的均值校准与弱校准}
+建模样本（以及交叉验证、自助法等内部验证）中观测均值与预测均值通常完全一致，均值校准没有信息量；外部验证时平均风险的校准往往远非完美，即“\term{整体校准}{calibration-in-the-large}不良”。
+
+弱校准反映预测变量效应的平均强度：线性回归为 $y_{\mathrm{new}} = a + b_{\mathrm{overall}} \cdot \hat{y}$，广义线性模型为 $f(y_{\mathrm{new}}) = a + b_{\mathrm{overall}} \cdot \text{线性预测子}$（$f$ 为连接函数，如 logit）。$b_{\mathrm{overall}}$ 称校准斜率，理想值为 1。表观验证中必有 $b_{\mathrm{overall}} = 1$；内部验证中 $b_{\mathrm{overall}} < 1$ 反映所需收缩量，可直接用作收缩因子；外部验证中则叠加了过拟合与两总体间效应的真实差异。
+
+\paragraph{15.3.3 评估整体校准与校准斜率}
+对连续结局，整体校准可用单样本 $t$ 检验检验 $y_{\mathrm{new}} - \hat{y}$ 的均值。\term{再校准}{recalibration}模型为 $y_{\mathrm{new}} = a + b_{\mathrm{overall}} \cdot \hat{y}$；检验斜率偏离 1 可拟合残差模型 $y_{\mathrm{new}} - \hat{y} = a + b_{\mathrm{miscalibration}} \cdot \hat{y}$，其中 $b_{\mathrm{miscalibration}} = b_{\mathrm{overall}} - 1$，按常规回归检验它是否为 0。\footnote{译注：这里的残差模型，以及下文 logistic 偏移量模型后面的说明句，原书都把这个斜率记作 $b_{\mathrm{overall}}$；由 $y_{\mathrm{new}} = a + b_{\mathrm{overall}}\hat y$ 两边减去 $\hat y$ 可知它是 $b_{\mathrm{overall}} - 1$，即原书 logistic 与生存偏移量模型公式中的 $b_{\mathrm{miscalibration}}$。}
+
+对二分类结局，可以先比较 $\mathrm{mean}(\hat{y})$ 与 $\mathrm{mean}(y_{\mathrm{new}})$ 的比值（odds）之比，直观看整体校准；但 logit 是非线性的，“先取 logit 再平均”与“先平均再取 logit”不同，\footnote{译注：原书在这里写了一个不等式，左边是 $\mathrm{mean}(\mathrm{logit}(y_{\mathrm{new}}=1) - \mathrm{logit}(\hat y))$，右边却印作 $\mathrm{mean}(\mathrm{logit}(y_{\mathrm{new}}=1)) - \mathrm{mean}(\mathrm{logit}(\hat y))$，两边恒等；按上下文应是均值的 logit 之差 $\mathrm{logit}(\mathrm{mean}(y_{\mathrm{new}})) - \mathrm{logit}(\mathrm{mean}(\hat y))$。}所以检验要在模型里做：
+\[
+  \mathrm{logit}(y_{\mathrm{new}} = 1) = a + \mathrm{offset}(\text{线性预测子}),
+\]
+偏移量相当于将原线性预测子的回归系数固定为 1（直接沿用原预测值），截距 $a$ 反映调整线性预测子后观测结局与预测之间的对数比值差，可用 Wald 检验或似然比（LR）检验评估。
+
+$\exp(a)$ 可解释为\term{观测-期望比（O/E 比）}{observed-to-expected (O/E) ratio}，但它比直接算的 $O/E$（观测事件数除以预测概率之和）更偏离 1：\footnote{译注：原书写“大于”，只在 $O/E > 1$ 时如此；$O/E < 1$ 时 $\exp(a)$ 更小。}前者是以线性预测子为偏移量的条件比值比，后者是总体平均\term{校准不良}{miscalibration}的边际估计。
+
+校准斜率由再校准模型 $\mathrm{logit}(y_{\mathrm{new}} = 1) = a + b_{\mathrm{overall}} \cdot \text{线性预测子}$ 估计；检验其偏离 1 则引入偏移量：
+\[
+  \mathrm{logit}(y_{\mathrm{new}} = 1) = a + b_{\mathrm{miscalibration}} \cdot \text{线性预测子} + \mathrm{offset}(\text{线性预测子}),
+\]
+斜率系数 $b_{\mathrm{miscalibration}}$ 反映相对理想斜率 1 的偏离，可用 Wald 或 LR 统计量检验。于是有三种校准检验（原书表 15.8）：整体校准检验 $H_0: a = 0 \mid b_{\mathrm{overall}} = 1$（1 个自由度）；校准斜率检验 $H_0: b_{\mathrm{overall}} = 1$（1 个自由度）；再校准检验 $H_0: a = 0$ 且 $b_{\mathrm{overall}} = 1$（2 个自由度）。
+
+对生存结局，把 logit 换成对数风险、截距换成基线风险的对数 $\log h_0(t)$，校准斜率和偏离检验的写法相同。
+
+再校准检验能同时检出新旧数据间的系统差异与预测变量效应的过拟合，参数也易于解释，前提是报告 $a \mid b_{\mathrm{overall}} = 1$（而不是 $b_{\mathrm{overall}}$ 自由估计时的 $a$），斜率则取自 $a$ 自由估计的再校准模型。
+
+\paragraph{15.3.4 中等校准的评估}
+中等校准首选校准图（loess 或限制性立方样条平滑）。此外常用 Hosmer--Lemeshow（HL）卡方检验：按预测概率十分位数分 10 组，比较每组观测数与期望数，开发阶段自由度为 8，外部验证自由度为 10。\footnote{译注：原书写外部验证时自由度为 9。Hosmer 与 Lemeshow 的书里，外部验证（验证数据上没有估计任何参数）用 $g = 10$ 个自由度；若先在验证数据上重估截距，才减为 9。}
+
+HL 检验有两大缺陷：分组任意；对系统差异与过拟合这两类最常见的校准不良效能很低。表观验证中不显著的 HL 检验只有表面效度，没有科学意义。其他指标有 \term{Harrell $E$ 统计量}{Harrell's $E$ statistic}（平滑后观测与预测之差的绝对值）和\term{估计校准指数（ECI）}{estimated calibration index}（平滑校准曲线与 $45^\circ$ 线的距离）。
+
+\paragraph{15.3.5 强校准的评估}
+强校准对应拟合优度。找到真实模型近乎乌托邦；样本量允许时应直接加项检验或考察其他连接函数。\term{Goeman--Le Cessie 检验}{Goeman–Le Cessie test}平滑 logistic 回归的残差，检验其方差是否超出原假设下的预期（有未建模的非线性或交互作用时，协变量空间里相邻观测的残差同向相关）。按预测变量（如性别）分亚组比较观测与期望，主要用于表面效度。各校准指标汇总于 Steyerberg 表 15.9。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{Steyerberg 表 15.9}\quad 二分类结局预测模型的校准指标（原表的“可视化”一列从略：除 Goeman--Le Cessie 检验外都可用校准图）} % book: Table 15.9
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}lYYY@{}}
+    \toprule
+    指标 & 计算方式 & 优点 & 缺点 \\
+    \midrule
+    整体校准 & 比较 $\mathrm{mean}(y)$ 与 $\mathrm{mean}(\hat{y})$ & 针对核心问题；可检验 & 建模数据上按定义良好 \\
+    校准斜率 & 线性预测子的回归斜率 & 针对核心问题；可检验 & 建模数据上按定义良好 \\
+    校准检验 & 整体校准与校准斜率联合检验 & 高效检验两大核心问题 & 对细微的校准不良不敏感 \\
+    Harrell $E$ & 平滑后 $y$ 与 $\hat{y}$ 的绝对差 & 直观，汇总整条曲线 & 依赖平滑算法 \\
+    Hosmer--Lemeshow & 分组比较观测与预测 & 直观 & 难解释；小样本效能低 \\
+    Goeman--Le Cessie & 残差间的相关性 & 整体检验；补充校准图 & 过于笼统 \\
+    亚组校准 & 各亚组比较观测与预测 & 直观 & 对多种校准不良不敏感 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+原书 15.3.6 节讲生存预测的校准评估（基于 带偏移量的 Poisson 模型估计整体校准与校准斜率、Grønnesby--Borgan 与 Nam--D'Agostino 检验，以及固定时间点或基于 Cox--Snell 残差的校准图），此处从略。
+
+\paragraph{15.3.7 示例：睾丸癌预测模型的校准}
+Steyerberg 图 15.12 绘出睾丸癌模型的校准图，图底附预测风险分布以同时判读区分度，并标出五个风险组的观测结果。按原书表 15.10，外部验证的整体校准为 $-0.03$，校准斜率为 0.74（开发样本经自助法内部验证为 0.97）；总体校准不良检验、Hosmer--Lemeshow 检验与 Goeman--Le Cessie 检验在开发样本中 $p = 1$、0.66、0.63，在外部验证中 $p = 0.13$、0.42、0.94，均不显著。在开发数据上评估校准意义有限，但在外部验证中不可或缺。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.52]{steyerberg15-12.png} % book: Figure 15.12
+  \caption*{\textbf{Steyerberg 图 15.12}\quad 睾丸癌开发样本与验证样本的验证图。图底是肿瘤（Tum）与坏死（Nec）两组的预测分布；三角形是按预测概率分成五组的观测频率（原图注误作“十分位”）。}
+\end{figure}
+
+\paragraph{15.3.9 校准与区分度}
+校准图可扩展为\term{验证图}{validation plot}：观测贴近 $45^\circ$ 线体现中等校准，图底按有无结局分绘的预测分布和分组点的跨度体现区分度（Steyerberg 图 15.12）。整体校准与区分度完全独立（如病例对照研究改变结局发生率，不影响区分度）；校准斜率则与区分度直接相关：外部验证斜率低于 1 会伴随区分度下降，所以过拟合的模型在新患者上校准差、区分度也低。反过来，校准良好可以与区分度差并存（如预测概率全挤在 9\%--11\%），外部验证中常因病例组合过于同质。因此外部验证的区分度下降，既可能来自过拟合（校准不良），也可能来自病例组合更同质（与校准无关）；区分度好而校准不良的模型，可以用模型更新的方法修正。
+
+\compsub{Steyerberg 15.4}{结语}
+
+预后模型的 $R^2$ 往往只有 20\%--30\%，只能给出概率。$c$ 统计量虽被批评对新标志物不敏感、不应作为唯一标准，但它是核心指标。校准应得到更多重视：再校准检验及其两个组成部分（整体校准 $a$ 与校准斜率 $b$）应当成为外部验证的常规报告内容。
+
+\compsub{Steyerberg 第 15 章}{思考题}
+
+\begin{enumerate}[label=\textbf{15.\arabic*}, leftmargin=*]
+  \item \recmark{} \textbf{整体性能指标}\par
+  logistic 回归模型的整体性能指标包括 Brier 分数以及 $R^2$ 类指标（如 Nagelkerke $R^2$）。
+  \begin{enumerate}[label=(\alph*)]
+    \item Brier 分数和 $R^2$ 可取哪些值？
+    \item Brier 分数和 $R^2$ 分别属于哪类评分规则？
+    \item Brier 分数和 $R^2$ 各有哪些缺点？
+  \end{enumerate}
+
+  \item \textbf{Lorenz 曲线与发生率}\par
+  在 Lorenz 曲线中，$c$ 统计量为 0.80 的模型所呈现的视觉效果依赖于结局发生率。
+  \begin{enumerate}[label=(\alph*)]
+    \item 若结局发生率为 1\%（如筛查场景），绘制出的 Lorenz 曲线会呈现什么情形？
+    \item 若结局发生率为 99\%，又会如何？
+  \end{enumerate}
+
+  \item \recmark{} \textbf{验证图的判读}\par
+  预测的有效性可借助图形直观判断。如何从验证图中判断：
+  \begin{enumerate}[label=(\alph*)]
+    \item 整体校准？
+    \item 校准斜率？
+    \item 区分度？
+  \end{enumerate}
+
+  \item \textbf{校准、区分度与整体性能之间的关系}\par
+  说明校准指标、区分度指标与整体性能指标之间的区别与联系。
+\end{enumerate}
