@@ -42,15 +42,6 @@ $\mathrm{Err}_{\mathcal{T}}$ 与 $\mathrm{Err}$ 各对什么取平均，见 7.4 
 
 在 7.3 节的四种实验条件中，这一“reg/linear”情景下实际测试误差与预测测试误差之间的相关性最高。这种现象同样出现在误差的自助法估计中，而且我们猜测，对条件预测误差的任何其他估计也是如此。
 
-\begin{rcheck}[R 复现：图 7.14 与图 7.15]
-代码见 \texttt{code/S07\_fig714.R}（约 1 分钟）：reg/linear 情景，100 个训练集；每个训练集上算 $\mathrm{Err}_{\mathcal{T}}(p)$（5000 个测试点）以及 10 折、留一交叉验证（每折都重新做最优子集选择）。
-\begin{itemize}[leftmargin=1.5em]
-  \item 两种 CV 的平均曲线都贴着 $\mathrm{Err}$：$p = 10$ 时 $\mathrm{Err} = 0.116$，$\mathrm{E}\,\mathrm{CV}_{10} = 0.124$，$\mathrm{E}\,\mathrm{CV}_N = 0.119$。
-  \item 平均绝对离差（图 7.14 右下图）：$p = 2$ 时 $\mathrm{E}|\mathrm{CV}_{10} - \mathrm{Err}| = 0.033$，$\mathrm{E}|\mathrm{CV}_{10} - \mathrm{Err}_{\mathcal{T}}| = 0.037$，$\mathrm{E}|\mathrm{CV}_N - \mathrm{Err}_{\mathcal{T}}| = 0.051$，排序与原书相同；$p \ge 10$ 后三者都在 0.013--0.022 之间。
-  \item 相关（图 7.15 右下图）：10 折 CV 与 $\mathrm{Err}_{\mathcal{T}}$ 的相关在 20 个子集大小中有 14 个为负，$p = 1$ 时为 $-0.48$；为正的集中在 $p = 6$--12（其中 $p = 8$ 为 $-0.02$），最高约 0.2。形状与原书一致。
-\end{itemize}
-\end{rcheck}
-
 我们得出结论：仅凭同一训练集的数据，通常并不容易估计特定训练集的测试误差。相反，交叉验证及相关方法可以为\emph{期望}误差 $\mathrm{Err}$ 提供合理的估计。
 
 \begin{extbox}[延伸：交叉验证估计的是什么，误差区间怎么给（Bates、Hastie 与 Tibshirani，2024）]

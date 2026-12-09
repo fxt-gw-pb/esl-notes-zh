@@ -15,7 +15,7 @@
 
 \textbf{动手}
 \begin{enumerate}[label=\arabic*.,leftmargin=2em,resume]
-  \item 不用 \texttt{lm()}，用 R 的矩阵运算实现算法 3.1。在 prostate 训练集（按“R 复现”框的方式标准化）上验证：最后一个系数等于表 3.2 中该变量的系数；
+  \item 不用 \texttt{lm()}，用 R 的矩阵运算实现算法 3.1。在 prostate 训练集（8 个预测变量用全部 97 例的均值和标准差标准化）上验证：最后一个系数等于表 3.2 中该变量的系数；
         改变变量顺序，可以依次得到每个系数。再用 \texttt{qr()} 按式 (3.32) 一次求出全部系数，并用式 (3.29) 算出各系数的方差，与表 3.2 的标准误对照。
 \end{enumerate}
 

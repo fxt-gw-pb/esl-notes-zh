@@ -3,6 +3,6 @@
 8.4 节，式 (8.30) 之后 & the larger we take $\tau$, the more concentrated the posterior becomes around $\hat{\theta} = z$ & 照原书，加译注 & $\tau$ 越大后验均值越靠近 $z$，但后验方差 $1/(1 + 1/\tau)$ 增大，分布变宽而不是更集中\\
 8.4 节，式 (8.32) 之后 & the prior probability mass function & 先验密度 & Dirichlet 分布是单纯形上的连续分布，下一句也写作 posterior density\\
 8.6 节，算法 8.4 第 2(a) 步 & $\hat{\gamma}_i(\theta^{(t)})$ & $\hat{\gamma}_i(\theta^{(t-1)})$ & $\theta^{(t)}$ 要到第 2(b) 步才生成\\
-8.6 节，算法 8.4 第 2(b) 步 & $\mu_k^{(t)} \sim N(\hat{\mu}_k, \hat{\sigma}_k^2)$ & $N(\hat{\mu}_k, \hat{\sigma}_k^2 / N_k)$ & 均值取平坦先验时，给定 $\symbf{\Delta}$ 的条件后验方差是 $\hat{\sigma}_k^2 / N_k$；图 8.8 是按原书写法画的（R 复现：按原书写法、未出现标号互换的链中均值的标准差约 0.95，按条件后验抽约 0.3）\\
+8.6 节，算法 8.4 第 2(b) 步 & $\mu_k^{(t)} \sim N(\hat{\mu}_k, \hat{\sigma}_k^2)$ & $N(\hat{\mu}_k, \hat{\sigma}_k^2 / N_k)$ & 均值取平坦先验时，给定 $\symbf{\Delta}$ 的条件后验方差是 $\hat{\sigma}_k^2 / N_k$；图 8.8 是按原书写法画的（按原书写法、未出现标号互换的链中均值的标准差约 0.95，按条件后验抽约 0.3）\\
 8.6 节，图 8.8 之前 & $\mu_1$ (lower) and $\mu_2$ (upper) & $\mu_1$（上方）和 $\mu_2$（下方） & 与 8.5.1 节 $\hat{\mu}_1 = 4.62$、$\hat{\mu}_2 = 1.06$ 一致\\
 8.7.1 节，图 8.12 前后 & 边界 $x_1 + x_2 = 1$；在 0（$x_1$ 或 $x_2$ 取值范围的中点）附近切分 & 照原书，加译注 & 两处不一致：中点为 0 时对角线应为 $x_1 + x_2 = 0$，边界为 $x_1 + x_2 = 1$ 时中点应为 0.5；图 8.12 没有刻度，无法判定哪处是笔误\\

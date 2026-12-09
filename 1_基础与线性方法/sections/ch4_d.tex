@@ -204,16 +204,6 @@ logistic 回归模型大多用作数据分析与推断工具，目标是理解�
 
 一种更好但更耗时的策略是，从当前模型中分别剔除每一个变量、各自重新拟合，然后通过\term{偏差分析}{analysis of deviance}来决定排除哪一个变量。拟合模型的残差偏差为其对数似然的负两倍，而两个模型之间的偏差则是它们各自残差偏差之差（类似于平方和）。这一策略得到了与上述相同的最终模型。
 
-\begin{rcheck}[R 复现：表 4.2、表 4.3 与图 4.13]
-代码见 \texttt{code/S05\_tables.R}。
-\begin{itemize}[leftmargin=1.5em]
-  \item \textbf{表 4.2}：用 \texttt{glm(chd \textasciitilde{} ., binomial)} 拟合 7 个预测变量，系数与标准误同表 4.2 完全一致，如 \texttt{famhist} 0.939（0.225）、\texttt{obesity} $-0.035$（0.029）。$Z$ 分数末位偶差 0.001--0.003，原书没有说明计算细节，这点差别不影响结论。
-  \item \textbf{表 4.3}：只留 \texttt{tobacco}、\texttt{ldl}、\texttt{famhist}、\texttt{age}，结果同表 4.3。用 \texttt{step()} 按 AIC 逐步删除，也得到这 4 个变量，与上文“同样的最终模型”相符。
-  \item \textbf{单变量模型}：单独放 \texttt{sbp} 时系数 0.020（$Z = 4.01$），单独放 \texttt{obesity} 时系数 0.049（$Z = 2.13$），都显著为正，与上文的说法一致。
-  \item \textbf{图 4.13}：在标准化输入上用 \texttt{glmnet} 拟合 $L_1$ 路径，变量进入的先后是 \texttt{age}、\texttt{tobacco}、\texttt{famhist}、\texttt{ldl}、\texttt{sbp}、\texttt{obesity}、\texttt{alcohol}，与图中一致。
-\end{itemize}
-\end{rcheck}
-
 例如，如何解释 \texttt{tobacco} 的系数 0.081（标准误 $= 0.026$）？烟草消耗量以终身累计千克数计量，对照的中位数为 1.0 kg，病例的中位数为 4.1 kg。因此，终身烟草消耗量每增加 1 kg，冠心病的比值便增至原来的 $\exp(0.081) = 1.084$ 倍，即增加 8.4\%。将标准误纳入考虑后，我们得到近似的 95\% 置信区间 $\exp(0.081 \pm 2 \times 0.026) = (1.03, 1.14)$。
 
 我们将在第 5 章回到这组数据，届时会看到其中部分变量具有非线性效应，只要建模得当，它们并不会被排除在模型之外。

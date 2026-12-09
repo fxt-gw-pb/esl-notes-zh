@@ -42,15 +42,6 @@
 将系数约束 $\beta = \mathbf{H}\theta$（$\mathbf{H}$ 为 $256 \times 12$ 自然三次样条基矩阵）代入 logistic 回归的线性预测子，由转置法则 $(\mathbf{H}^T x)^T = x^T \mathbf{H}$ 得 $x^T \beta = x^T (\mathbf{H}\theta) = (\mathbf{H}^T x)^T \theta = (x^*)^T \theta$。因对数似然 (4.20) 仅通过内积 $x_i^T \beta$（及截距）依赖输入与系数，在受限空间 $\{\mathbf{H}\theta\}$ 上最大化似然，与直接用 $12$ 维滤波特征 $x^* = \mathbf{H}^T x$ 做普通 logistic 回归完全等价（设计矩阵由 $\mathbf{X}$ 变为 $\mathbf{X}\mathbf{H}$），求得 $\hat{\theta}$ 后再算 $\hat{\beta} = \mathbf{H}\hat{\theta}$ 即得光滑红线。图 5.5 下图原始灰线剧烈上下振荡，则源于输入在相邻频率高度正相关（强共线性）：因 $x_j \approx x_{j+1}$，将 $\beta_j$ 增 $c$ 同时将 $\beta_{j+1}$ 减 $c$ 几乎不改变 $x_j \beta_j + x_{j+1}\beta_{j+1}$；从矩阵看，信息矩阵 $\mathbf{X}^T \mathbf{W}\mathbf{X}$ 相邻非对角元大且为正，求逆后协方差矩阵 $(\mathbf{X}^T \mathbf{W}\mathbf{X})^{-1}$ 对角元急剧膨胀、相邻非对角元转为强负值（系数呈负自相关），再加 $1000$ 例样本估计 $256$ 个系数（每系数仅约 $4$ 个观测），极大似然估计便沿频率正负交替跳动。
 \end{supnote}
 
-\begin{rcheck}[R 复现：音素例子的错误率]
-代码见 \texttt{code/S08\_tables.R}，数据为 \texttt{ElemStatLearn} 的 \texttt{phoneme}（aa 695 例、ao 1022 例）。光滑限制用 \texttt{ns(1:256, df = 12)} 作 $\mathbf{H}$，对 $x^* = \mathbf{H}^T x$ 做 logistic 回归。原书说训练集是从全部 1717 例中抽出的 1000 例，但没有给出具体是哪 1000 例。这里做了 100 次随机的 1000 / 717 划分，平均错误率（括号内为标准差）如下：
-\begin{itemize}[leftmargin=1.5em]
-  \item 原始 logistic 回归：训练 0.074（0.013），测试 0.256（0.016），与原书的 0.080、0.255 很接近；
-  \item 光滑限制：训练 0.172（0.008），测试 0.178（0.011）。原书为 0.185、0.158；0.158 比平均水平低约 2 个标准差，大概是恰好碰上一次较有利的划分。
-\end{itemize}
-结论与原书一致：光滑限制使训练误差上升，测试误差明显下降。
-\end{rcheck}
-
 \subsection{滤波与特征提取}
 
 在上例中，我们构造了一个 $p \times M$ 基矩阵 $\mathbf{H}$，随后将特征 $x$ 变换为新特征 $x^* = \mathbf{H}^T x$。这些经滤波的特征版本随后作为输入送入学习程序：在上例中，这是线性 logistic 回归。

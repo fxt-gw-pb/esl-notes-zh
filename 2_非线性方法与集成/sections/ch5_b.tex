@@ -81,10 +81,7 @@ AIC 统计量比似然比检验（偏差检验）略宽松一些。\texttt{sbp} 
   \end{tabular}
 \end{table}
 
-\begin{rcheck}[R 复现：表 5.1]
-代码见 \texttt{code/S08\_tables.R}，数据为 \texttt{ElemStatLearn} 的 \texttt{SAheart}。除 famhist 外，每个连续变量用 \texttt{splines::ns(x, df = 4)}（4 个基函数，结点取分位数），从 sbp、tobacco、ldl、famhist、obesity、alcohol、age 出发，用 \texttt{step()} 按 AIC 逐组向后删除，再用 \texttt{drop1(test = "LRT")} 做似然比检验。
-结果：只删去了 alcohol；表 5.1 的偏差、AIC、LRT 和 P 值全部一致（例如全模型偏差 458.09、AIC 502.09，age 的 LRT 为 23.768）。
-
-表里也能看出正文说的“AIC 比似然比检验宽松”：删去一个含 4 个参数的项，AIC 只在偏差增加超过 $2 \times 4 = 8$ 时才变大，而 5\% 水平的似然比检验要求超过 $\chi^2_{4,\,0.95} = 9.49$。sbp（LRT 9.08，P = 0.059）和 obesity（8.15，P = 0.086）正好落在 8 与 9.49 之间，所以 AIC 留下了它们，而按 0.05 的检验会删掉。
-\end{rcheck}
+\begin{supnote}[补充理解：AIC 比似然比检验宽松]
+表 5.1 能看出正文说的“AIC 比似然比检验宽松”：删去一个含 4 个参数的项，AIC 只在偏差增加超过 $2 \times 4 = 8$ 时才变大，而 5\% 水平的似然比检验要求超过 $\chi^2_{4,\,0.95} = 9.49$。sbp（LRT 9.08，P = 0.059）和 obesity（8.15，P = 0.086）正好落在 8 与 9.49 之间，所以 AIC 留下了它们，而按 0.05 的检验会删掉。
+\end{supnote}
 

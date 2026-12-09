@@ -33,15 +33,6 @@
 \end{figure}
 
 
-\begin{rcheck}[R 复现：人口统计数据]
-代码见 \texttt{code/S15\_boost.R}。数据用 ElemStatLearn 的 \texttt{marketing}，去掉职业缺失的后有 8857 人（原书 9243 份问卷）。随机 80\% 训练、20\% 测试，6 个终端结点的树、$\nu = 0.1$、每棵树用一半样本（\texttt{gbm} 的默认值，原书没有说明），树的棵数由训练集上 5 折交叉验证选出（53 棵）。
-\begin{itemize}[leftmargin=1.5em]
-  \item 测试误分类率 0.442，都猜人数最多的 \texttt{Prof/Man} 时为 0.676；原书分别是 0.425 和 0.69。
-  \item 各职业的错误率：\texttt{Student} 0.17、\texttt{Retired} 0.19、\texttt{Prof/Man} 0.24、\texttt{Homemaker} 0.42，其余 5 类在 0.65--0.95 之间，最好的四类与图 10.22 相同。
-  \item 平均相对重要性前三位是年龄（100）、教育（69）、收入（65），与图 10.23 的前三位相同（顺序略有不同）。
-\end{itemize}
-\end{rcheck}
-
 \subsection{文献注记}
 
 Schapire（1990）在 PAC 学习框架（Valiant，1984；Kearns 与 Vazirani，1994）下提出了第一个简单的 boosting 过程。Schapire 证明，\term{弱学习器}{weak learner}总能通过在经过滤的输入数据流版本上再训练两个分类器来改进自身性能。弱学习器是一种生成两类分类器的算法，其性能（以高概率）保证显著优于抛硬币。在前 $N$ 个训练点上学习初始分类器 $G_1$ 之后，

@@ -27,14 +27,14 @@
 % ---- errata.d/S03.tex ----
 3.2.3 节，式 (3.29) 后一段 & the precision with which we can estimate $\hat\beta_p$ & 估计 $\beta_p$ 的精度 & 被估计的是参数 $\beta_p$，不是估计量 $\hat\beta_p$\\
 3.3.4 节第 3 段 & \texttt{lcvol} & \texttt{lcavol} & 变量名印错；第 1 章、3.2.1 节和表 3.3 都写作 lcavol\\
-3.4.1 节式 (3.50) 后一段 & the minimum occurs at $\mathrm{df}(\lambda)=5.0$ & 照译“最小值出现在 $\mathrm{df}(\lambda)=5.0$” & 未改动，只作说明。按图 3.7 的图注，紫色竖线标的是“一倍标准误”规则选出的模型，不一定是交叉验证曲线的最低点；见 3.4.2 节末的“R 复现”框\\
+3.4.1 节式 (3.50) 后一段 & the minimum occurs at $\mathrm{df}(\lambda)=5.0$ & 照译“最小值出现在 $\mathrm{df}(\lambda)=5.0$” & 未改动，只作说明。按图 3.7 的图注，紫色竖线标的是“一倍标准误”规则选出的模型，不一定是交叉验证曲线的最低点；见 3.4.2 节末的补充理解框\\
 3.4.3 节图 3.11 图注 & $\beta_1^2+\beta_2^2\le t^2$ & 照原书 & 未改动，只作说明。正文和式 (3.42) 写作 $\le t$；两种写法只差 $t$ 的定义，不影响结论\\
 3.4.4 节“LAR 与 lasso 的自由度公式” & $\mathrm{df}(\hat{\mathbf y})=\mathrm{tr}(\mathbf S_\lambda)$ & $\mathrm{tr}(\mathbf H_\lambda)$ & 记号笔误：岭回归的帽子矩阵在式 (3.50) 和下一句都记作 $\mathbf H_\lambda$（$\mathbf S_\lambda$ 是第 5 章平滑矩阵的记号）\\
 3.4.4 节式 (3.58) 后 & Exercise 3.23 shows that these equations imply a piecewise-linear coefficient profile & 习题 3.27 & 交叉引用错误：系数剖面分段线性是习题 3.27(c) 的内容；习题 3.23 讲的是 LAR 中相关系数保持相等并递减（式 (3.55) 后正文引用的正是它）\\
 3.2.2 节末 & The proof (Exercise 3.3) uses the triangle inequality & 照原书 & 未改动，只作说明。常见的证明用的是正交分解（勾股定理）：$\mathrm{Var}(\mathbf c^T\mathbf y)=\sigma^2(\|\mathbf c_0\|^2+\|\mathbf d\|^2)$，见卷末习题 3.3 的解答提要\\
 3.4.3 节式 (3.53) 后 & Laplace 先验中 $\tau=1/\lambda$ & 照原书 & 未改动，只作说明。要使后验众数恰为式 (3.53) 的解，先验应取 $\exp(-\lambda|\beta_j|/(2\sigma^2))$，即 $\tau=2\sigma^2/\lambda$；按式 (3.52) 的写法（RSS 前有 $\frac12$）则 $\tau=\sigma^2/\lambda$。原书相当于取 $2\sigma^2=1$\\
 % ---- errata.d/S04.tex ----
-3.5.1 节，图 3.17 & 图注说收缩因子“对应图 3.7” & 未改动，只作说明 & 图中岭回归 8 个点之和为 4.48，对应 $\mathrm{df}\approx4.5$，而图 3.7、图 3.8 选定的是 $\mathrm{df}=5$；形状不变（见该节 R 复现）\\
+3.5.1 节，图 3.17 & 图注说收缩因子“对应图 3.7” & 未改动，只作说明 & 图中岭回归 8 个点之和为 4.48，对应 $\mathrm{df}\approx4.5$，而图 3.7、图 3.8 选定的是 $\mathrm{df}=5$；形状不变\\
 3.5.2 节，算法 3.3 第 3 步 & $\hat{\mathbf{y}}^{(m)}=\mathbf{X}\hat\beta^{\mathrm{pls}}(m)$ & 未改动，只作说明 & 省去了第 1 步的截距项 $\bar y\mathbf{1}$，相当于 $\mathbf{y}$ 已中心化（见该处补充推导）\\
 3.7 节第 2 段 & $k$ separate \ldots{} $\lambda_1,\ldots,\lambda_k$；all $k$ outputs & $K$，$\lambda_1,\ldots,\lambda_K$ & 本节输出个数记为 $K$\\
 3.7 节，式 (3.70) & $\hat{\mathbf{B}}^{\mathrm{rr}}(M)$ & $\hat{\mathbf{B}}^{\mathrm{rr}}(m)$ & 与式 (3.69)、(3.71) 一致\\

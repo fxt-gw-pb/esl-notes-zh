@@ -106,14 +106,3 @@
     \bottomrule
   \end{tabular}
 \end{table}
-
-\begin{rcheck}[R 复现：表 4.1]
-代码见 \texttt{code/S05\_tables.R}，数据为 \texttt{ElemStatLearn} 的 \texttt{vowel.train}、\texttt{vowel.test}。四种方法的训练、测试错误率如下：
-\begin{itemize}[leftmargin=1.5em]
-  \item 线性回归（对指示矩阵做最小二乘，取拟合值最大的类）：0.48、0.67；
-  \item LDA（\texttt{MASS::lda}）：0.32、0.56；
-  \item QDA（\texttt{MASS::qda}）：0.01、0.53；
-  \item 多项 logistic 回归（\texttt{nnet::multinom}）：0.22、0.51。
-\end{itemize}
-四行都与表 4.1 一致。
-\end{rcheck}

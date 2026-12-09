@@ -50,7 +50,7 @@
 \begin{equation}
   \bar{f}_{\mathcal{S}}(X_{\mathcal{S}}) = \frac{1}{N} \sum_{i=1}^{N} f(X_{\mathcal{S}}, x_{i\mathcal{C}}), \tag{10.48}
 \end{equation}
-其中 $\{x_{1\mathcal{C}}, x_{2\mathcal{C}}, \ldots, x_{N\mathcal{C}}\}$ 是训练数据中出现的 $X_{\mathcal{C}}$ 取值。每计算一组 $X_{\mathcal{S}}$ 联合取值处的 $\bar{f}_{\mathcal{S}}(X_{\mathcal{S}})$，都需要遍历一次数据。即使对中等规模的数据集，这在计算上也可能十分耗费资源。幸运的是，对于决策树，可以直接由树本身快速计算 $\bar{f}_{\mathcal{S}}(X_{\mathcal{S}})$ (10.48)，而无需访问数据（习题 10.11）。\footnote{译注：这里指 Friedman（2001）的加权遍历：遇到按 $X_{\mathcal{S}}$ 中变量切分的结点，按给定的 $x_{\mathcal{S}}$ 走一边；遇到按其他变量切分的结点，两边都走，按落到该结点的训练样本比例加权。若后一种结点位于某个按 $X_{\mathcal{S}}$ 切分的结点之下，这些样本已按 $X_{\mathcal{S}}$ 筛选过，比例反映的是给定 $X_{\mathcal{S}}$ 的条件分布，不是式 (10.48) 要的边际分布。所以只有 $X_{\mathcal{S}}$ 与 $X_{\mathcal{C}}$ 独立时，两者才（在样本波动之内）相同；相关较强时可能差得不少\ifshowsup （卷二末专题的复现框 E：相关系数 0.9 时最大相差 0.63，偏依赖本身的变化幅度约 3.1）\fi 。}
+其中 $\{x_{1\mathcal{C}}, x_{2\mathcal{C}}, \ldots, x_{N\mathcal{C}}\}$ 是训练数据中出现的 $X_{\mathcal{C}}$ 取值。每计算一组 $X_{\mathcal{S}}$ 联合取值处的 $\bar{f}_{\mathcal{S}}(X_{\mathcal{S}})$，都需要遍历一次数据。即使对中等规模的数据集，这在计算上也可能十分耗费资源。幸运的是，对于决策树，可以直接由树本身快速计算 $\bar{f}_{\mathcal{S}}(X_{\mathcal{S}})$ (10.48)，而无需访问数据（习题 10.11）。\footnote{译注：这里指 Friedman（2001）的加权遍历：遇到按 $X_{\mathcal{S}}$ 中变量切分的结点，按给定的 $x_{\mathcal{S}}$ 走一边；遇到按其他变量切分的结点，两边都走，按落到该结点的训练样本比例加权。若后一种结点位于某个按 $X_{\mathcal{S}}$ 切分的结点之下，这些样本已按 $X_{\mathcal{S}}$ 筛选过，比例反映的是给定 $X_{\mathcal{S}}$ 的条件分布，不是式 (10.48) 要的边际分布。所以只有 $X_{\mathcal{S}}$ 与 $X_{\mathcal{C}}$ 独立时，两者才（在样本波动之内）相同；相关较强时可能差得不少\ifshowsup （见卷二末专题补充理解框的末条）\fi 。}
 
 应当注意，式 (10.47) 定义的偏依赖函数表示的是在计入其他变量 $X_{\mathcal{C}}$ 对 $f(X)$ 的（平均）效应之后，$X_{\mathcal{S}}$ 对 $f(X)$ 的效应。它们\emph{并非}在\emph{忽略} $X_{\mathcal{C}}$ 效应时 $X_{\mathcal{S}}$ 对 $f(X)$ 的效应。后者由条件期望
 \begin{equation}

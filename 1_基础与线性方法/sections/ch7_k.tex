@@ -110,11 +110,11 @@ $\hat{R}$ 由样本算出，可能落在 $[0, 1]$ 之外（例如 $\widehat{\mat
 \end{itemize}
 \end{supfig}
 
-\begin{rcheck}[R 复现：1 近邻、无信息数据上的四种自助法估计]
-代码同上一个 R 复现（\texttt{code/S07\_cv\_sims.R}）：两类各 25 个观测，5 个与类别独立的 Gaussian 输入，$B = 200$，50 个数据集取平均。自助样本含某一观测的比例为 0.636（$1 - (1 - 1/50)^{50} = 0.636$）。$\widehat{\mathrm{Err}}_{\mathrm{boot}} = 0.182$（原书 0.184），$\widehat{\mathrm{Err}}^{(1)} = 0.500$，$\widehat{\mathrm{Err}}^{(0.632)} = 0.316$，$\widehat{\mathrm{Err}}^{(0.632+)} = 0.507$，与原书的 0.5、0.316、0.5 一致。最后一个略高于 0.5，是因为这里照原书公式、没有截断：$\widehat{\mathrm{Err}}^{(1)}$ 偶然超过 0.5 的数据集上 $\hat{R} > 1$，$\hat{w} > 1$。
+\begin{supnote}[补充理解：.632+ 估计为何可能略高于 0.5]
+在无信息数据上，按原书公式、不加截断时，$\widehat{\mathrm{Err}}^{(0.632+)}$ 的平均值会略高于 0.5：$\widehat{\mathrm{Err}}^{(1)}$ 偶然超过 0.5 的数据集上，$\hat{R} > 1$，$\hat{w} > 1$。
 
 医学预测模型的内部验证更常用另一种自助法，即乐观度校正（文献注记中 Efron（1983）的“乐观度估计”），做法和例子见章末配套译读 Steyerberg 第 5 章 5.3 节。
-\end{rcheck}
+\end{supnote}
 
 \subsubsection{例（续）}
 
